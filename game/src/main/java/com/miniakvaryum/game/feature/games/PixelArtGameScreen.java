@@ -101,13 +101,15 @@ final class PixelArtGameScreen extends PlayScreen {
             Color.rgb888ToColor(dot.getColor(), pattern.rgb(color));
             addTool(dot, x, y, SWATCH, color);
         }
-        float toolY = GRID_Y + 10f;
+        float toolY = GRID_Y + 20f;
         addTool(GamesLook.picture(pictures.file("games/pixelart/icon-eraser.png")), left - 6f, toolY + TOOL + 10f,
                 TOOL, PixelBoard.WATER);
         Image check = GamesLook.picture(pictures.file("games/pixelart/icon-check.png"));
         check.setBounds(left + SWATCH + 12f, toolY + TOOL + 10f, TOOL, TOOL);
-        GamesLook.onTap(check, () -> grid.blink(board.wrongCells()));
+        GamesLook.onTap(check, this::check);
         play.addActor(check);
+        label(GamesStrings.ERASER, left - 6f, toolY);
+        label(GamesStrings.CHECK, left + SWATCH + 12f, toolY);
         select(1);
     }
 
@@ -120,6 +122,25 @@ final class PixelArtGameScreen extends PlayScreen {
         Vector2 to = grid.localToStageCoordinates(new Vector2((cell[1] + 0.5f) * size,
                 (grid.size() - cell[0] - 0.5f) * size));
         showHand(HowToPlayHand.drag(pictures, from, to, pictures.file("games/pixelart/icon-brush.png"), 50, 64));
+    }
+
+    /** "Check": the wrong cells blink; when there are none, the child hears so. Never a mistake. */
+    private void check() {
+        hideHand();
+        java.util.List<int[]> wrong = board.wrongCells();
+        if (wrong.isEmpty()) {
+            showMessage(GamesStrings.NO_WRONG_SQUARES, 2f);
+        } else {
+            grid.blink(wrong);
+            showMessage(String.format(GamesStrings.WRONG_SQUARES, wrong.size()), 2f);
+        }
+    }
+
+    private void label(String text, float x, float y) {
+        com.badlogic.gdx.scenes.scene2d.ui.Label label = GamesLook.label(skin, text, 20f, Color.WHITE);
+        label.setBounds(x - 10f, y - 6f, TOOL + 20f, 24f);
+        label.setTouchable(Touchable.disabled);
+        play.addActor(label);
     }
 
     private Image card(float x, float y, float w, float h) {
