@@ -43,7 +43,11 @@ final class OtherGamesScreen extends BaseScreen {
         scene.setSize(stage.getWidth(), stage.getHeight());
         stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
-        content.add(GamesLook.label(skin, GamesStrings.CHOOSE_GROUP, GamesLook.TITLE, Color.WHITE)).left().row();
+        Table head = new Table();
+        head.setBackground(GamesLook.rounded(skin, GamesLook.DIM));
+        head.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
+        head.add(GamesLook.label(skin, GamesStrings.CHOOSE_GROUP, GamesLook.TITLE, Color.WHITE));
+        content.add(head).left().row();
         Table cards = new Table();
         AgeGroup own = flow.ownGroup();
         for (AgeGroup group : AgeGroup.values()) {
