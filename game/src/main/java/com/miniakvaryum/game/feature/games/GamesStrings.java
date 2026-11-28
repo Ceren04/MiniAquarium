@@ -31,6 +31,7 @@ final class GamesStrings {
     static final String TIME = "Time %s";
     static final String PLAY_AGAIN = "Play again";
     static final String HINT = "Hint";
+    static final String WHICH_FISH = "Which fish finds the treasure?";
     static final String ERASER = "Eraser";
     static final String CHECK = "Check";
     static final String NO_WRONG_SQUARES = "No wrong squares so far!";
