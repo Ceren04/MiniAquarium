@@ -51,7 +51,7 @@ final class GroupScreen extends BaseScreen {
         if (scene != null) {
             scene.remove();
         }
-        scene = Scene.sea(pictures, group);
+        scene = Scene.sea(pictures, group, flow.games()::isBedtime);
         scene.setSize(stage.getWidth(), stage.getHeight());
         stage.getRoot().addActorAt(0, scene);
         content.clearChildren();

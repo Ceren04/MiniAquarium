@@ -47,7 +47,12 @@ abstract class AccountScreen extends BaseScreen {
     protected final AccountUi ui;
 
     AccountScreen(AccountUi ui) {
-        super(ui.skin());
+        this(ui, true);
+    }
+
+    /** @param fillWindow see {@link BaseScreen#BaseScreen(com.badlogic.gdx.scenes.scene2d.ui.Skin, boolean)} */
+    AccountScreen(AccountUi ui, boolean fillWindow) {
+        super(ui.skin(), fillWindow);
         this.ui = ui;
     }
 

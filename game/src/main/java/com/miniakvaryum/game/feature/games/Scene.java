@@ -13,6 +13,7 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.feature.games.SceneCreature.Move;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * Everything that moves in front of a background picture: light rays, plants swaying from their
@@ -25,7 +26,15 @@ final class Scene extends Group {
 
     private static final float GOLDEN = 0.618034f;
 
+    /** How dark the night makes the scene. */
+    private static final Color NIGHT = new Color(0.02f, 0.04f, 0.18f, 0.5f);
+    private static final float CHECK_SECONDS = 1f;
+
     private final GamesPictures pictures;
+    private final BooleanSupplier bedtime;
+    private boolean sleeping;
+    private float night;
+    private float sinceCheck = CHECK_SECONDS;
     private final List<Plant> plants = new ArrayList<>();
     private final Group plantLayer = new Group();
     private final Group creatureLayer = new Group();
@@ -33,15 +42,21 @@ final class Scene extends Group {
     private record Plant(MovingPicture picture, float atX, float height) {
     }
 
-    private Scene(GamesPictures pictures) {
+    private Scene(GamesPictures pictures, BooleanSupplier bedtime) {
         this.pictures = pictures;
+        this.bedtime = bedtime;
         setTouchable(Touchable.disabled);
         setSize(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
     }
 
-    /** The sea of an age group, with its plants and animals. */
-    static Scene sea(GamesPictures pictures, AgeGroup group) {
-        Scene scene = new Scene(pictures);
+    /**
+     * The sea of an age group, with its plants and animals.
+     *
+     * @param bedtime true from 21:00 to 07:00: then the animals sleep (stand still) and the scene
+     *                gets darker
+     */
+    static Scene sea(GamesPictures pictures, AgeGroup group, BooleanSupplier bedtime) {
+        Scene scene = new Scene(pictures, bedtime);
         switch (group) {
             case LITTLE_EXPLORERS -> scene.little();
             case SMART_FISH -> scene.smart();
@@ -51,8 +66,8 @@ final class Scene extends Group {
     }
 
     /** The children's room of "Fish home" (and of the practice game): sunlight and dust. */
-    static Scene room(GamesPictures pictures) {
-        Scene scene = new Scene(pictures);
+    static Scene room(GamesPictures pictures, BooleanSupplier bedtime) {
+        Scene scene = new Scene(pictures, bedtime);
         scene.addActor(new Rays(pictures.ray, new Color(1f, 0.92f, 0.7f, 0.22f), new float[] {0.06f, 0.13f}, -28f));
         scene.addActor(new Sparkles(pictures.glow, new Color(1f, 0.95f, 0.8f, 0.55f), 22, 7f, 10f, 0f, 1f));
         return scene;
@@ -138,6 +153,41 @@ final class Scene extends Group {
         creature(g, "octopus", Move.HOVER, 66, 50, 0.55f, 10, 0.04f, false);
         addActor(new Sparkles(pictures.glow, new Color(0.55f, 0.95f, 1f, 0.8f), 46, 5f, 6f, 0.05f, 0.95f));
         addActor(new Bubbles(pictures.bubble, 10));
+    }
+
+    // ------------------------------------------------------------ night
+
+    /** True while the animals sleep. */
+    boolean sleeping() {
+        return sleeping;
+    }
+
+    @Override
+    public void act(float delta) {
+        sinceCheck += delta;
+        if (sinceCheck >= CHECK_SECONDS) {
+            sinceCheck = 0f;
+            sleeping = bedtime.getAsBoolean();
+        }
+        // The night comes and goes softly, in about two seconds.
+        night = MathUtils.clamp(night + (sleeping ? delta : -delta) * 0.5f, 0f, 1f);
+        super.act(sleeping ? delta * 0.25f : delta);
+        // Sleeping animals do not move at all.
+        if (sleeping) {
+            for (Actor creature : creatureLayer.getChildren()) {
+                ((SceneCreature) creature).holdStill();
+            }
+        }
+    }
+
+    @Override
+    public void draw(Batch batch, float parentAlpha) {
+        super.draw(batch, parentAlpha);
+        if (night > 0f) {
+            batch.setColor(NIGHT.r, NIGHT.g, NIGHT.b, NIGHT.a * night * parentAlpha);
+            batch.draw(pictures.white, getX(), getY(), getWidth(), getHeight());
+            batch.setColor(Color.WHITE);
+        }
     }
 
     // ------------------------------------------------------------ building blocks
