@@ -9,7 +9,9 @@ import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
 import com.miniakvaryum.domain.feature.games.animals.AnimalGenerator;
+import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator;
 import com.miniakvaryum.domain.feature.games.maze.MazeGenerator;
+import com.miniakvaryum.domain.feature.games.monsters.MonsterGenerator;
 import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
 import com.miniakvaryum.domain.feature.games.pixelart.PixelContent;
@@ -45,6 +47,8 @@ public final class GamesService {
     private final EventBus events;
     private final RandomSource random;
     private final Runnable onChange;
+    private final MonsterGenerator monsters = new MonsterGenerator();
+    private final FishHomeGenerator fishHomes = new FishHomeGenerator();
     private final AnimalGenerator animals = new AnimalGenerator();
     private final MazeGenerator mazes = new MazeGenerator();
     private final SumsGenerator sums = new SumsGenerator();
@@ -126,6 +130,16 @@ public final class GamesService {
     /** Makes the sounds of "Who says that?". */
     public AnimalGenerator animals() {
         return animals;
+    }
+
+    /** Makes the games of "Hungry sea monsters". */
+    public MonsterGenerator monsters() {
+        return monsters;
+    }
+
+    /** Makes the games of "Fish home". */
+    public FishHomeGenerator fishHomes() {
+        return fishHomes;
     }
 
     /** The random source for the puzzles of the games. */

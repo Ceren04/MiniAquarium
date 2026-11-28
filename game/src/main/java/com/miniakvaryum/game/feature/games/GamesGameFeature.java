@@ -7,8 +7,7 @@ import com.miniakvaryum.game.core.ui.Sounds;
 
 /**
  * UI of the learning games: the games fish in the top bar, the group screen ("games"), "Other
- * games", the level choice and one play screen per game. Games that are not built yet open the
- * {@link PracticeGameScreen}.
+ * games", the level choice and one play screen per game. 
  */
 public final class GamesGameFeature implements GameFeature {
 
@@ -36,7 +35,8 @@ public final class GamesGameFeature implements GameFeature {
                 case SEA_SUMS -> new SumsGameScreen(flow, pictures, sounds);
                 case FIND_THE_WAY -> new MazeGameScreen(flow, pictures, sounds);
                 case WHO_SAYS_THAT -> new AnimalSoundsGameScreen(flow, pictures, sounds);
-                default -> new PracticeGameScreen(flow, pictures, sounds, game);
+                case FISH_HOME -> new FishHomeGameScreen(flow, pictures, sounds);
+                case HUNGRY_SEA_MONSTERS -> new MonsterGameScreen(flow, pictures, sounds);
             });
         }
         ui.main().addPictureButton(pictures.button, BUTTON_PICTURE_HEIGHT, () -> {
