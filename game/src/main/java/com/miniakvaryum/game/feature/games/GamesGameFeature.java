@@ -33,6 +33,7 @@ public final class GamesGameFeature implements GameFeature {
                 case PIXEL_ART -> new PixelArtGameScreen(flow, pictures, sounds);
                 case MATH_CROSSWORD -> new CrosswordGameScreen(flow, pictures, sounds);
                 case COUNT_THE_FISH -> new CountGameScreen(flow, pictures, sounds);
+                case SEA_SUMS -> new SumsGameScreen(flow, pictures, sounds);
                 default -> new PracticeGameScreen(flow, pictures, sounds, game);
             });
         }

@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.feature.games.count.CountGenerator;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
+import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
 import com.miniakvaryum.domain.feature.games.pixelart.PixelContent;
 import com.miniakvaryum.domain.feature.games.pixelart.PixelPicker;
@@ -42,6 +43,7 @@ public final class GamesService {
     private final EventBus events;
     private final RandomSource random;
     private final Runnable onChange;
+    private final SumsGenerator sums = new SumsGenerator();
     private final CountGenerator counting = new CountGenerator();
     private final CrosswordGenerator crosswords = new CrosswordGenerator(CrosswordLayouts.defaults());
     private final PixelPicker pixelArt = new PixelPicker(PixelContent.defaults());
@@ -105,6 +107,11 @@ public final class GamesService {
     /** Makes the games of "Count the fish". */
     public CountGenerator counting() {
         return counting;
+    }
+
+    /** Makes the questions of "Sea sums". */
+    public SumsGenerator sums() {
+        return sums;
     }
 
     /** The random source for the puzzles of the games. */
