@@ -144,7 +144,7 @@ final class PixelArtGameScreen extends PlayScreen {
     }
 
     private Image card(float x, float y, float w, float h) {
-        Image card = new Image(GamesLook.fill(skin, Color.WHITE));
+        Image card = new Image(GamesLook.rounded(skin, Color.WHITE));
         card.setBounds(x - FRAME, y - FRAME, w + 2 * FRAME, h + 2 * FRAME);
         card.setTouchable(Touchable.disabled);
         return card;

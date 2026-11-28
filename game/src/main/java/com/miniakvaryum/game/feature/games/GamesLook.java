@@ -5,6 +5,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -15,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.game.core.ui.UiSkin;
@@ -37,6 +39,10 @@ final class GamesLook {
 
     /** Label style with the crisp games font (Poppins Bold, baked at 64 px). */
     private static final String STYLE = "games";
+    private static final String ROUNDED = "games-rounded";
+    private static final String ROUNDED_FILE = "games/common/rounded.png";
+    /** Size of a corner in {@code rounded.png}. */
+    private static final int CORNER = 22;
     private static final String FONT_FILE = "games/common/poppins-bold.fnt";
     private static final String FONT_SIZE = "games-size";
     private static final float BAKED_SIZE = 64f;
@@ -70,8 +76,27 @@ final class GamesLook {
         }
     }
 
+    /** A white card with rounded corners. */
     static Drawable card(Skin skin) {
-        return skin.newDrawable(UiSkin.WHITE, CARD);
+        return rounded(skin, CARD);
+    }
+
+    /**
+     * A box with rounded corners in any color (a nine-patch of {@code rounded.png}, so the
+     * corners keep their size however big the box is).
+     */
+    static Drawable rounded(Skin skin, Color color) {
+        if (!skin.has(ROUNDED, NinePatch.class)) {
+            FileHandle file = Gdx.files.internal(ROUNDED_FILE);
+            if (!file.exists()) {
+                return skin.newDrawable(UiSkin.WHITE, color);
+            }
+            Texture texture = new Texture(file);
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            skin.add(ROUNDED + "-page", texture);
+            skin.add(ROUNDED, new NinePatch(texture, CORNER, CORNER, CORNER, CORNER), NinePatch.class);
+        }
+        return new NinePatchDrawable(skin.get(ROUNDED, NinePatch.class)).tint(color);
     }
 
     static Drawable fill(Skin skin, Color color) {

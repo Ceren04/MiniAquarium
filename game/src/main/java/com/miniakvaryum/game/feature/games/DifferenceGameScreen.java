@@ -66,7 +66,7 @@ final class DifferenceGameScreen extends PlayScreen {
         Texture background = pictures.file("games/difference/diff-bg-" + puzzle.background() + ".jpg");
         for (int side = 0; side < 2; side++) {
             float x = left + side * (PICTURE_WIDTH + GAP);
-            Image frame = new Image(GamesLook.fill(skin, Color.WHITE));
+            Image frame = new Image(GamesLook.rounded(skin, Color.WHITE));
             frame.setBounds(x - FRAME, PICTURE_Y - FRAME, PICTURE_WIDTH + 2 * FRAME, PICTURE_HEIGHT + 2 * FRAME);
             frame.setTouchable(Touchable.disabled);
             play.addActor(frame);
