@@ -30,16 +30,16 @@ final class ResultCard extends Group {
     private static final float BUTTON_WIDTH = 220f;
     private static final Color ORANGE = new Color(0.92f, 0.42f, 0.08f, 1f);
 
-    ResultCard(Skin skin, GamesPictures pictures, Sounds sounds, FinishResult result, String time,
-            TextButton playAgain, TextButton back) {
-        setSize(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
-        Image dim = new Image(GamesLook.fill(skin, GamesLook.DIM));
-        dim.setFillParent(true);
+    private final Image dim;
+    private final Group panel = new Group();
+    private final Table buttons = new Table();
+
+    ResultCard(float width, float height, Skin skin, GamesPictures pictures, Sounds sounds, FinishResult result,
+            String time, TextButton playAgain, TextButton back) {
+        dim = new Image(GamesLook.fill(skin, GamesLook.DIM));
         addActor(dim);
 
-        Group panel = new Group();
-        panel.setBounds((UiConfig.VIEW_WIDTH - RIBBON_WIDTH) / 2f, CARD_BOTTOM, RIBBON_WIDTH,
-                CARD_HEIGHT + RIBBON_HEIGHT / 2f);
+        panel.setSize(RIBBON_WIDTH, CARD_HEIGHT + RIBBON_HEIGHT / 2f);
         panel.setOrigin(Align.center);
         addActor(panel);
         float cardX = (RIBBON_WIDTH - CARD_WIDTH) / 2f;
@@ -83,12 +83,11 @@ final class ResultCard extends Group {
         }
         panel.addActor(content);
 
-        Table buttons = new Table();
-        buttons.setBounds(0, CARD_BOTTOM - UiConfig.MIN_TOUCH_SIZE - UiConfig.GAP * 3,
-                UiConfig.VIEW_WIDTH, UiConfig.MIN_TOUCH_SIZE);
+        buttons.setHeight(UiConfig.MIN_TOUCH_SIZE);
         buttons.add(back).size(BUTTON_WIDTH * 0.75f, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP * 2);
         buttons.add(playAgain).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
         addActor(buttons);
+        setSize(width, height);
 
         // Appear, then fill the stars one by one.
         getColor().a = 0f;
@@ -107,5 +106,15 @@ final class ResultCard extends Group {
                     Actions.scaleTo(1.35f, 1.35f, 0.12f), Actions.scaleTo(1f, 1f, 0.2f, Interpolation.swingOut)));
         }
         best.addAction(Actions.sequence(Actions.delay(at + result.stars() * 0.45f + 0.1f), Actions.fadeIn(0.3f)));
+    }
+
+    /** Keeps the card in the middle of the screen, also after the window changed its size. */
+    @Override
+    protected void sizeChanged() {
+        super.sizeChanged();
+        dim.setSize(getWidth(), getHeight());
+        float bottom = CARD_BOTTOM + Math.max(0f, (getHeight() - UiConfig.VIEW_HEIGHT) / 2f);
+        panel.setPosition((getWidth() - RIBBON_WIDTH) / 2f, bottom);
+        buttons.setBounds(0, bottom - UiConfig.MIN_TOUCH_SIZE - UiConfig.GAP * 3, getWidth(), UiConfig.MIN_TOUCH_SIZE);
     }
 }
