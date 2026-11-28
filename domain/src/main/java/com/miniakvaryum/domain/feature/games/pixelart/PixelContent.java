@@ -30,7 +30,7 @@ public final class PixelContent {
                         "....YYY...",
                         "..........")));
         patterns.add(new PixelPattern("crab", Level.EASY, PixelPattern.Motion.WALK,
-                List.of("RE63C32", "WFFFFFF", "K1E2846", "DA01E1E"),
+                List.of("REB3C32", "WFFFFFF", "K1E2846", "D7D1923"),
                 List.of("..........",
                         "RR......RR",
                         "R.R....R.R",
@@ -54,7 +54,7 @@ public final class PixelContent {
                         ".OYO..OYO.",
                         ".OO....OO.")));
         patterns.add(new PixelPattern("shell", Level.EASY, PixelPattern.Motion.BOB,
-                List.of("PF06E96", "LFFBED2", "WFFFFFF", "OE68C50"),
+                List.of("PD73C78", "LFFAAC8", "WFFFFFF", "OE68C50"),
                 List.of("..........",
                         "....PP....",
                         "...PLWP...",
@@ -78,7 +78,7 @@ public final class PixelContent {
                         "..O.O.O...",
                         "..........")));
         patterns.add(new PixelPattern("jellyfish", Level.MEDIUM, PixelPattern.Motion.PULSE,
-                List.of("WFFFFFF", "PF08CC8", "K1E2846", "RE6506E", "LFFBEE6", "VB46EDC"),
+                List.of("WFFFFFF", "PEB5AB4", "K1E2846", "RE6506E", "LFFAFE1", "VB46EDC"),
                 List.of("..............",
                         "...WWPPPPPP...",
                         "..WPPPPPPPPP..",
@@ -94,7 +94,7 @@ public final class PixelContent {
                         ".L.V.L.V.L.V..",
                         "..............")));
         patterns.add(new PixelPattern("turtle", Level.MEDIUM, PixelPattern.Motion.SWIM,
-                List.of("L8CD278", "G46A050", "D286E37", "K1E2846", "B785A3C", "YF0DC8C"),
+                List.of("LAAE66E", "G3C9646", "D144B23", "K1E2846", "B785A3C", "YF0DC8C"),
                 List.of("..............",
                         "..............",
                         ".........LL...",
@@ -110,7 +110,7 @@ public final class PixelContent {
                         "..LL.....LL...",
                         "..............")));
         patterns.add(new PixelPattern("octopus", Level.MEDIUM, PixelPattern.Motion.BOB,
-                List.of("LD2AAF0", "VA064D2", "WFFFFFF", "K1E2846", "PFA96BE", "RC83C64"),
+                List.of("LFFC878", "VA064D2", "WFFFFFF", "K1E2846", "PFF96B4", "RA01946"),
                 List.of("..............",
                         ".....LLLL.....",
                         "....VVVVVV....",
@@ -126,7 +126,7 @@ public final class PixelContent {
                         "VV.VV.VV.VV.VV",
                         ".L..L.LL.L..L.")));
         patterns.add(new PixelPattern("seahorse", Level.MEDIUM, PixelPattern.Motion.BOB,
-                List.of("YFABE32", "OE68228", "K1E2846", "RF0783C", "LFFE678", "FFFE68C"),
+                List.of("YFAC31E", "OD76E14", "K1E2846", "RE63C3C", "LFFF0AA", "FFA78AA"),
                 List.of("..............",
                         ".....YYYO.....",
                         "....YYYYYO....",
@@ -142,7 +142,7 @@ public final class PixelContent {
                         "...O..YY......",
                         "....OYY.......")));
         patterns.add(new PixelPattern("anchor", Level.MEDIUM, PixelPattern.Motion.SWING,
-                List.of("RC8463C", "G5A6E8C", "D3C4B64", "L96AAC8", "SF0DCA0", "BA07846"),
+                List.of("RC8463C", "G6E7891", "D232332", "LFFFFFF", "SF0DCA0", "BA07846"),
                 List.of("....RGGGGR....",
                         ".....G..G.....",
                         ".....GGGG.....",
@@ -158,7 +158,7 @@ public final class PixelContent {
                         "...GGGGLGGGG..",
                         ".SSSS.BB.SSSS.")));
         patterns.add(new PixelPattern("whale", Level.HARD, PixelPattern.Motion.SWIM,
-                List.of("C8CD2FA", "B466EBE", "K1E2846", "YFFDC5A", "WFFFFFF", "LAAC8F0", "PFA96AA", "D28468C"),
+                List.of("C1EA0EB", "B325ABE", "K1E2846", "YFFC828", "WFFFFFF", "LBEAAF5", "PFA96AA", "D141E64"),
                 List.of(".....C...C........",
                         "......C.C.........",
                         ".......C..........",
@@ -178,7 +178,7 @@ public final class PixelContent {
                         "..................",
                         "..................")));
         patterns.add(new PixelPattern("submarine", Level.HARD, PixelPattern.Motion.SWIM,
-                List.of("G788296", "YFAC832", "K1E2846", "ODC9628", "RDC463C", "WFFFFFF", "LFFF5B4", "C6EBEF0"),
+                List.of("G788296", "YFAC832", "K1E2846", "OC86E14", "RDC463C", "WFFFFFF", "LFFF5B4", "C288CDC"),
                 List.of("..................",
                         ".......GGG........",
                         ".......G..........",
@@ -198,7 +198,7 @@ public final class PixelContent {
                         "..................",
                         "..................")));
         patterns.add(new PixelPattern("treasure chest", Level.HARD, PixelPattern.Motion.SHAKE,
-                List.of("WFFFFE6", "B965F32", "GFFD73C", "RE63C50", "P78C8FF", "YF0BE3C", "K1E2846", "D6E4123"),
+                List.of("WFFFFE6", "BA5642D", "GFFF078", "RE63C50", "P326EE6", "YE6A01E", "K1E2846", "D4B230F"),
                 List.of("..................",
                         "..................",
                         ".........W........",
@@ -218,7 +218,7 @@ public final class PixelContent {
                         "..................",
                         "..................")));
         patterns.add(new PixelPattern("lighthouse", Level.HARD, PixelPattern.Motion.GLOW,
-                List.of("RDC3C3C", "D465064", "LFFFABE", "YFFE65A", "WFFFFFF", "B64A0DC", "G6E965A", "SF0DCA0"),
+                List.of("RDC3C3C", "D465064", "LFFFABE", "YFFA01E", "WFFFFFF", "B2850A0", "G6E965A", "SD2A55F"),
                 List.of("......RRRRRR......",
                         ".......DDDD.......",
                         ".LLLLL.DYYD.LLLLL.",
@@ -238,7 +238,7 @@ public final class PixelContent {
                         "GGGSSSSSSSSSSSSGGG",
                         "GGGSSSSSSSSSSSSGGG")));
         patterns.add(new PixelPattern("coral reef", Level.HARD, PixelPattern.Motion.SWAY,
-                List.of("BC8EBFF", "RDC3C46", "OFA963C", "PFA78A0", "G50AA5A", "VAA6EDC", "SF0D796", "YFFD73C"),
+                List.of("BFFFFFF", "RDC3C46", "OFA963C", "PFA78A0", "G50AA5A", "VAA6EDC", "SF0D796", "YFFD73C"),
                 List.of("..................",
                         "..................",
                         "...........B......",
