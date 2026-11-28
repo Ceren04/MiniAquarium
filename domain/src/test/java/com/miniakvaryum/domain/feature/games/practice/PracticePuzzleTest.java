@@ -23,13 +23,13 @@ class PracticePuzzleTest {
     };
 
     @Test
-    void twoFishPerTankAndOneTankMorePerLevel() {
+    void everyTankGetsOneToFourFishAndOneTankMorePerLevel() {
         for (Level level : Level.values()) {
             PracticePuzzle puzzle = PracticePuzzle.make(level, LAST);
             assertThat(puzzle.tanks()).hasSize(3 + level.ordinal()).doesNotHaveDuplicates();
             assertThat(puzzle.fish()).hasSize(2 * puzzle.tanks().size());
             for (int tank : puzzle.tanks()) {
-                assertThat(Collections.frequency(puzzle.fish(), tank)).isEqualTo(2);
+                assertThat(Collections.frequency(puzzle.fish(), tank)).isBetween(1, PracticePuzzle.MAX_PER_TANK);
                 assertThat(tank).isBetween(0, PracticePuzzle.COLORS - 1);
             }
         }

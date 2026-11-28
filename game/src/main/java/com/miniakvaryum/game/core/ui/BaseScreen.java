@@ -3,6 +3,8 @@ package com.miniakvaryum.game.core.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -41,6 +43,9 @@ public abstract class BaseScreen extends ScreenAdapter {
     protected final Stage stage;
 
     private final Label message;
+    private final Color backdropTint = new Color(Color.WHITE);
+    private Texture backdrop;
+    private SpriteBatch backdropBatch;
     private float messageSecondsLeft;
 
     /**
@@ -64,6 +69,18 @@ public abstract class BaseScreen extends ScreenAdapter {
 
     /** Called every frame before drawing. Update texts that change continuously here. */
     protected void update(float delta) {
+    }
+
+    /**
+     * Sets a picture behind everything that always fills the whole window, also the strips
+     * that the 16:9 view leaves free when the window has another shape. The picture keeps its
+     * proportions and is cut at the edges. {@code null} removes it.
+     *
+     * @param tint multiplied with the picture, for example gray to make it darker
+     */
+    protected void setBackdrop(Texture picture, Color tint) {
+        backdrop = picture;
+        backdropTint.set(tint);
     }
 
     /** Color behind the widgets. */
@@ -146,9 +163,30 @@ public abstract class BaseScreen extends ScreenAdapter {
             }
         }
         ScreenUtils.clear(background());
+        drawBackdrop();
         stage.getViewport().apply();
         stage.act(delta);
         stage.draw();
+    }
+
+    private void drawBackdrop() {
+        if (backdrop == null) {
+            return;
+        }
+        int width = Gdx.graphics.getBackBufferWidth();
+        int height = Gdx.graphics.getBackBufferHeight();
+        if (backdropBatch == null) {
+            backdropBatch = new SpriteBatch();
+        }
+        Gdx.gl.glViewport(0, 0, width, height);
+        backdropBatch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+        float scale = Math.max((float) width / backdrop.getWidth(), (float) height / backdrop.getHeight());
+        float w = backdrop.getWidth() * scale;
+        float h = backdrop.getHeight() * scale;
+        backdropBatch.begin();
+        backdropBatch.setColor(backdropTint);
+        backdropBatch.draw(backdrop, (width - w) / 2f, (height - h) / 2f, w, h);
+        backdropBatch.end();
     }
 
     @Override
@@ -159,5 +197,8 @@ public abstract class BaseScreen extends ScreenAdapter {
     @Override
     public void dispose() {
         stage.dispose();
+        if (backdropBatch != null) {
+            backdropBatch.dispose();
+        }
     }
 }

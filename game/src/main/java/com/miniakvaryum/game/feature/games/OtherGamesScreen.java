@@ -10,12 +10,14 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 /** "Other games": the three groups; the child's own is marked "Your games". */
 final class OtherGamesScreen extends BaseScreen {
 
+    private static final Color DARKER = new Color(0.45f, 0.5f, 0.6f, 1f);
     private static final float CARD_WIDTH = 380f;
     private static final float CARD_HEIGHT = 340f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
     private final Table content = new Table();
+    private SeaLife life;
 
     OtherGamesScreen(GamesFlow flow, GamesPictures pictures) {
         super(flow.ui().skin());
@@ -26,14 +28,15 @@ final class OtherGamesScreen extends BaseScreen {
     }
 
     @Override
-    protected Color background() {
-        return GamesLook.TOP_BAR;
-    }
-
-    @Override
     protected void onShow() {
+        setBackdrop(pictures.header(flow.ownGroup()), DARKER);
+        if (life != null) {
+            life.remove();
+        }
+        life = new SeaLife(pictures, flow.ownGroup(), false);
+        stage.getRoot().addActorAt(0, life);
         content.clearChildren();
-        content.add(GamesLook.title(skin, GamesStrings.CHOOSE_GROUP)).left().row();
+        content.add(GamesLook.label(skin, GamesStrings.CHOOSE_GROUP, GamesLook.TITLE, Color.WHITE)).left().row();
         Table cards = new Table();
         AgeGroup own = flow.ownGroup();
         for (AgeGroup group : AgeGroup.values()) {
@@ -48,9 +51,8 @@ final class OtherGamesScreen extends BaseScreen {
         Table card = new Table();
         card.setBackground(GamesLook.card(skin));
         card.pad(UiConfig.GAP);
-        card.add(GamesLook.picture(pictures.header(group))).size(CARD_WIDTH - 30, 150).row();
-        card.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.BIG, GamesLook.NAVY)).padTop(6).row();
-        card.add(GamesLook.label(skin, GamesStrings.ages(group), GamesLook.TEXT, GamesLook.SOFT)).row();
+        card.add(GamesLook.picture(pictures.header(group))).size(CARD_WIDTH - 30, 160).row();
+        card.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.BIG, GamesLook.NAVY)).padTop(UiConfig.GAP).row();
         Label mark = GamesLook.label(skin, own ? GamesStrings.YOUR_GAMES : "", GamesLook.TEXT, new Color(0.85f, 0.45f, 0.1f, 1f));
         card.add(mark).padTop(4);
         return GamesLook.onTap(card, () -> {

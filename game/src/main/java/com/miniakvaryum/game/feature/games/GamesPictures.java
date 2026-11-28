@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import java.util.EnumMap;
 import java.util.Map;
@@ -25,16 +26,23 @@ final class GamesPictures {
     final Texture hand;
     final Texture button;
     final Texture card;
+    final Texture ribbon;
     final Texture coins;
+    final Texture bubble;
+    final Texture seaweed;
 
-    GamesPictures(ShapeTextures shapes) {
+    GamesPictures(ShapeTextures shapes, Skin skin) {
         this.shapes = shapes;
+        GamesLook.installFont(skin);
         starFull = shapes.smoothFileOr("games/common/star-full.png", () -> shapes.circle(64, Color.GOLD));
         starEmpty = shapes.smoothFileOr("games/common/star-empty.png", () -> shapes.circle(64, Color.LIGHT_GRAY));
         hand = shapes.smoothFileOr("games/common/hand.png", () -> shapes.circle(64, Color.WHITE));
         button = shapes.smoothFileOr("games/common/games-button.png", () -> shapes.circle(64, Color.SKY));
-        card = shapes.smoothFileOr("trophies/frame-claimed.png", () -> shapes.rect(8, 8, Color.WHITE));
+        card = shapes.smoothFileOr("games/common/result-card.png", () -> shapes.rect(8, 8, Color.WHITE));
+        ribbon = shapes.smoothFileOr("games/common/result-ribbon.png", () -> shapes.rect(8, 2, Color.CORAL));
         coins = shapes.smoothFileOr("trophies/coins.png", () -> shapes.circle(64, Color.GOLD));
+        bubble = shapes.smoothFileOr("trophies/bubble.png", () -> shapes.circle(32, new Color(1f, 1f, 1f, 0.5f)));
+        seaweed = shapes.smoothFileOr("games/difference/diff-seaweed.png", () -> shapes.rect(4, 8, Color.FOREST));
     }
 
     Texture header(AgeGroup group) {
