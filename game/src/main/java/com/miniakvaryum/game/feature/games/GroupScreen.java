@@ -23,12 +23,12 @@ final class GroupScreen extends BaseScreen {
     private final GamesFlow flow;
     private final GamesPictures pictures;
     private final EnergyService energy;
-    private SeaLife life;
+    private Scene scene;
     private final Table content = new Table();
     private final Label energyLabel;
 
     GroupScreen(GamesFlow flow, GamesPictures pictures) {
-        super(flow.ui().skin());
+        super(flow.ui().skin(), true);
         this.flow = flow;
         this.pictures = pictures;
         this.energy = flow.ui().session().get(EnergyService.class);
@@ -38,14 +38,22 @@ final class GroupScreen extends BaseScreen {
     }
 
     @Override
+    protected void onResize(float width, float height) {
+        if (scene != null) {
+            scene.setSize(width, height);
+        }
+    }
+
+    @Override
     protected void onShow() {
         AgeGroup group = flow.shownGroup();
-        setBackdrop(pictures.header(group), Color.WHITE);
-        if (life != null) {
-            life.remove();
+        setBackdrop(pictures.sea(group), Color.WHITE);
+        if (scene != null) {
+            scene.remove();
         }
-        life = new SeaLife(pictures, group, true);
-        stage.getRoot().addActorAt(0, life);
+        scene = Scene.sea(pictures, group);
+        scene.setSize(stage.getWidth(), stage.getHeight());
+        stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
         content.top();
 

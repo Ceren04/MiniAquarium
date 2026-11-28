@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.miniakvaryum.game.core.CoreStrings;
 import java.util.Objects;
@@ -52,8 +53,20 @@ public abstract class BaseScreen extends ScreenAdapter {
      * @param skin look of the widgets, normally {@code ui.skin()}
      */
     protected BaseScreen(Skin skin) {
+        this(skin, false);
+    }
+
+    /**
+     * @param fillWindow false: the usual 1280 x 720 view, with strips when the window has another
+     *                   shape; true: the view grows to the shape of the window (at least
+     *                   1280 x 720), so the screen fills it. Such a screen lays out by
+     *                   {@code stage.getWidth()} and reacts in {@link #onResize}.
+     */
+    protected BaseScreen(Skin skin, boolean fillWindow) {
         this.skin = Objects.requireNonNull(skin, "skin");
-        this.stage = new Stage(new FitViewport(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT));
+        this.stage = new Stage(fillWindow
+                ? new ExtendViewport(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT)
+                : new FitViewport(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT));
 
         message = new Label("", skin, UiSkin.MESSAGE);
         message.setAlignment(Align.center);
@@ -65,6 +78,13 @@ public abstract class BaseScreen extends ScreenAdapter {
 
     /** Called every time this screen becomes visible. Refresh lists and texts here. */
     protected void onShow() {
+    }
+
+    /**
+     * Called after the size of the view changed (and before the screen is first shown), with the
+     * width and height of the stage. Only screens that fill the window need it.
+     */
+    protected void onResize(float width, float height) {
     }
 
     /** Called every frame before drawing. Update texts that change continuously here. */
@@ -126,7 +146,7 @@ public abstract class BaseScreen extends ScreenAdapter {
         stage.addActor(message);
         message.pack();
         float width = message.getWidth() + UiConfig.GAP * 4;
-        message.setBounds((UiConfig.VIEW_WIDTH - width) / 2, UiConfig.GAP * 2, width, UiConfig.MIN_TOUCH_SIZE);
+        message.setBounds((stage.getWidth() - width) / 2, UiConfig.GAP * 2, width, UiConfig.MIN_TOUCH_SIZE);
         messageSecondsLeft = seconds;
     }
 
@@ -150,6 +170,9 @@ public abstract class BaseScreen extends ScreenAdapter {
     @Override
     public final void show() {
         Gdx.input.setInputProcessor(stage);
+        if (Gdx.graphics != null) {
+            resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        }
         onShow();
     }
 
@@ -191,7 +214,16 @@ public abstract class BaseScreen extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return; // minimized
+        }
         stage.getViewport().update(width, height, true);
+        for (Actor actor : stage.getRoot().getChildren()) {
+            if (actor instanceof com.badlogic.gdx.scenes.scene2d.utils.Layout layout) {
+                layout.invalidateHierarchy();
+            }
+        }
+        onResize(stage.getWidth(), stage.getHeight());
     }
 
     @Override

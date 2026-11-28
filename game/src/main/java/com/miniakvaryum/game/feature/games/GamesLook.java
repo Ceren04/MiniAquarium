@@ -24,7 +24,7 @@ final class GamesLook {
 
     static final Color NAVY = new Color(0.10f, 0.22f, 0.42f, 1f);
     static final Color SOFT = new Color(0.30f, 0.40f, 0.55f, 1f);
-    static final Color CARD = new Color(1f, 1f, 1f, 0.90f);
+    static final Color CARD = new Color(1f, 1f, 1f, 1f);
     static final Color DIM = new Color(0f, 0.05f, 0.15f, 0.55f);
     static final Color PLAY_BACKGROUND = new Color(0.55f, 0.80f, 0.95f, 1f);
     static final Color TOP_BAR = new Color(0.08f, 0.24f, 0.40f, 0.92f);

@@ -10,17 +10,16 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 /** Easy, Medium, Hard: best stars, the coins it pays and the energy it costs. A tap starts it. */
 final class LevelScreen extends BaseScreen {
 
-    private static final Color DARKER = new Color(0.6f, 0.6f, 0.7f, 1f);
     private static final float LEVEL_WIDTH = 600f;
     private static final float LEVEL_HEIGHT = 140f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
-    private SeaLife life;
+    private Scene scene;
     private final Table content = new Table();
 
     LevelScreen(GamesFlow flow, GamesPictures pictures) {
-        super(flow.ui().skin());
+        super(flow.ui().skin(), true);
         this.flow = flow;
         this.pictures = pictures;
         Table root = newRootTable();
@@ -28,14 +27,22 @@ final class LevelScreen extends BaseScreen {
     }
 
     @Override
+    protected void onResize(float width, float height) {
+        if (scene != null) {
+            scene.setSize(width, height);
+        }
+    }
+
+    @Override
     protected void onShow() {
         GameId game = flow.game();
-        setBackdrop(pictures.header(game.group()), DARKER);
-        if (life != null) {
-            life.remove();
+        setBackdrop(pictures.sea(game.group()), Color.WHITE);
+        if (scene != null) {
+            scene.remove();
         }
-        life = new SeaLife(pictures, game.group(), true);
-        stage.getRoot().addActorAt(0, life);
+        scene = Scene.sea(pictures, game.group());
+        scene.setSize(stage.getWidth(), stage.getHeight());
+        stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
 
         Table left = new Table();
