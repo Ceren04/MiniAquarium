@@ -58,12 +58,12 @@ final class GroupScreen extends BaseScreen {
         content.top();
 
         Table head = new Table();
-        head.setBackground(GamesLook.fill(skin, GamesLook.DIM));
+        head.setBackground(GamesLook.rounded(skin, GamesLook.DIM));
         head.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
         head.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.TITLE, Color.WHITE)).left();
         content.add(head).left().top().expandX();
         Table energyBox = new Table();
-        energyBox.setBackground(GamesLook.fill(skin, GamesLook.DIM));
+        energyBox.setBackground(GamesLook.rounded(skin, GamesLook.DIM));
         energyBox.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
         energyBox.add(energyLabel);
         content.add(energyBox).right().top().row();
