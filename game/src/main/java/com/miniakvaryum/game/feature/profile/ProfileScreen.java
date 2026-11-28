@@ -19,6 +19,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.profile.api.ProfileService;
 import com.miniakvaryum.domain.feature.stats.api.Stats;
 import com.miniakvaryum.domain.feature.stats.api.StatsService;
+import com.miniakvaryum.domain.feature.games.api.GamesService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.account.AccountScreens;
@@ -41,11 +42,13 @@ final class ProfileScreen extends BaseScreen {
 
     /** Screen id of the trophy road (feature "trophies"); UI features open each other's screens by id. */
     private static final String TROPHY_ROAD = "trophies";
+    /** Screen id of the games (feature "games"); screens are opened by id. */
+    private static final String GAMES = "games";
     private static final float PICTURE = 150f;
     private static final float FISH_BOX_WIDTH = 420f;
     private static final float FISH_BOX_HEIGHT = 150f;
     private static final float SMALL_FISH = 70f;
-    private static final float TILE_WIDTH = 158f;
+    private static final float TILE_WIDTH = 140f;
     private static final float TILE_HEIGHT = 92f;
     private static final float BUTTON_WIDTH = 220f;
     private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
@@ -61,6 +64,7 @@ final class ProfileScreen extends BaseScreen {
     private final StatsService stats;
     private final AquariumWorld world;
     private final TrophyService trophies;
+    private final GamesService games;
     private final Table content = new Table();
     /** The birthday frame, or null when the image file is missing. Owned by {@code ui.shapes()}. */
     private final Texture birthdayFrame;
@@ -72,6 +76,7 @@ final class ProfileScreen extends BaseScreen {
         this.stats = ui.session().get(StatsService.class);
         this.world = ui.session().get(AquariumWorld.class);
         this.trophies = ui.session().get(TrophyService.class);
+        this.games = ui.session().get(GamesService.class);
         this.birthdayFrame = ui.shapes().fileOr(BirthdayFrame.FILE, () -> null);
         Table root = newRootTable();
         root.add(content).grow();
@@ -195,7 +200,7 @@ final class ProfileScreen extends BaseScreen {
     private Table statsTiles() {
         Stats now = stats.snapshot();
         Table tiles = new Table();
-        tiles.add(new Label(ProfileStrings.MY_STATS, skin)).colspan(7).left().padBottom(6).row();
+        tiles.add(new Label(ProfileStrings.MY_STATS, skin)).colspan(8).left().padBottom(6).row();
         tile(tiles, now.tasksDone(), ProfileStrings.TASKS_DONE);
         tile(tiles, now.foodGiven(), ProfileStrings.FOOD_GIVEN);
         tile(tiles, now.coinsEarned(), ProfileStrings.COINS_EARNED);
@@ -209,6 +214,14 @@ final class ProfileScreen extends BaseScreen {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 ui.nav().show(TROPHY_ROAD);
+            }
+        });
+        Table gamesTile = tile(tiles, games.totalStars(), ProfileStrings.GAME_STARS);
+        gamesTile.setTouchable(Touchable.enabled);
+        gamesTile.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                ui.nav().show(GAMES);
             }
         });
         return tiles;
