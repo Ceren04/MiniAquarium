@@ -93,9 +93,21 @@ final class SceneCreature extends Actor {
         return this;
     }
 
+    private boolean still;
+
+    /** For this frame: stay where you are (the animal sleeps). */
+    void holdStill() {
+        still = true;
+    }
+
     @Override
     public void act(float delta) {
         super.act(delta);
+        if (still && !Float.isNaN(x)) {
+            still = false;
+            return;
+        }
+        still = false;
         time += delta;
         float sceneWidth = getParent() == null ? 1280f : getParent().getWidth();
         if (Float.isNaN(x)) {

@@ -53,14 +53,15 @@ public abstract class BaseScreen extends ScreenAdapter {
      * @param skin look of the widgets, normally {@code ui.skin()}
      */
     protected BaseScreen(Skin skin) {
-        this(skin, false);
+        this(skin, true);
     }
 
     /**
-     * @param fillWindow false: the usual 1280 x 720 view, with strips when the window has another
-     *                   shape; true: the view grows to the shape of the window (at least
-     *                   1280 x 720), so the screen fills it. Such a screen lays out by
-     *                   {@code stage.getWidth()} and reacts in {@link #onResize}.
+     * @param fillWindow true (the default): the view grows to the shape of the window (at least
+     *                   1280 x 720), so the screen fills it; such a screen lays out by
+     *                   {@code stage.getWidth()} (tables that fill their parent do that by
+     *                   themselves) and reacts in {@link #onResize}. false: a fixed 1280 x 720
+     *                   view with dark strips when the window has another shape.
      */
     protected BaseScreen(Skin skin, boolean fillWindow) {
         this.skin = Objects.requireNonNull(skin, "skin");

@@ -35,6 +35,8 @@ final class GamesPictures {
     final Texture ray;
     final Texture beam;
     final Texture room;
+    /** A white pixel, tinted to fill areas. */
+    final Texture white;
 
     GamesPictures(ShapeTextures shapes, Skin skin) {
         this.shapes = shapes;
@@ -50,6 +52,7 @@ final class GamesPictures {
         glow = shapes.smoothFileOr("games/scenes/glow.png", () -> shapes.circle(32, new Color(1f, 1f, 1f, 0.3f)));
         ray = shapes.smoothFileOr("games/scenes/ray.png", () -> shapes.rect(4, 16, new Color(1f, 1f, 1f, 0.1f)));
         beam = shapes.smoothFileOr("games/scenes/beam.png", () -> shapes.rect(16, 8, new Color(1f, 1f, 1f, 0.1f)));
+        white = shapes.rect(1, 1, Color.WHITE);
         room = shapes.smoothFileOr("games/fishhome/room.jpg", () -> shapes.rect(16, 9, Color.SKY));
     }
 

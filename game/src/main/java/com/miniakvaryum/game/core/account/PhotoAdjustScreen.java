@@ -49,7 +49,8 @@ final class PhotoAdjustScreen extends AccountScreen {
     private PhotoFrame frame;
 
     PhotoAdjustScreen(AccountUi accountUi, UiContext game) {
-        super(accountUi);
+        // Fixed 1280 x 720 view: the round frame and its shade are drawn for that size.
+        super(accountUi, false);
         this.game = game;
 
         photoImage.setTouchable(Touchable.disabled);

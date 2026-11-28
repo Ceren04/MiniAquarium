@@ -40,15 +40,17 @@ final class LevelScreen extends BaseScreen {
         if (scene != null) {
             scene.remove();
         }
-        scene = Scene.sea(pictures, game.group());
+        scene = Scene.sea(pictures, game.group(), flow.games()::isBedtime);
         scene.setSize(stage.getWidth(), stage.getHeight());
         stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
 
         Table left = new Table();
-        left.add(GamesLook.picture(pictures.tile(game))).size(420, 320).row();
-        left.add(GamesLook.label(skin, GamesStrings.game(game), GamesLook.TITLE, Color.WHITE)).padTop(UiConfig.GAP);
-        content.add(left).expand();
+        left.setBackground(GamesLook.card(skin));
+        left.pad(UiConfig.GAP * 2);
+        left.add(GamesLook.picture(pictures.tile(game))).size(400, 300).row();
+        left.add(GamesLook.label(skin, GamesStrings.game(game), GamesLook.TITLE, GamesLook.NAVY)).padTop(UiConfig.GAP);
+        content.add(left).width(460).expand();
 
         Table levels = new Table();
         for (Level level : Level.values()) {
