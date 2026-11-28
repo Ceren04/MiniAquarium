@@ -28,7 +28,10 @@ public final class GamesGameFeature implements GameFeature {
         ui.nav().register(GamesFlow.OTHER, () -> new OtherGamesScreen(flow, pictures));
         ui.nav().register(GamesFlow.LEVELS, () -> new LevelScreen(flow, pictures));
         for (GameId game : GameId.values()) {
-            ui.nav().register(GamesFlow.playScreen(game), () -> new PracticeGameScreen(flow, pictures, sounds, game));
+            ui.nav().register(GamesFlow.playScreen(game), () -> switch (game) {
+                case SPOT_THE_DIFFERENCE -> new DifferenceGameScreen(flow, pictures, sounds);
+                default -> new PracticeGameScreen(flow, pictures, sounds, game);
+            });
         }
         ui.main().addPictureButton(pictures.button, BUTTON_PICTURE_HEIGHT, () -> {
             flow.forgetPickedGroup();
