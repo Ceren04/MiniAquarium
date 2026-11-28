@@ -4,6 +4,7 @@ import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
+import com.miniakvaryum.domain.feature.games.count.CountGenerator;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
@@ -41,6 +42,7 @@ public final class GamesService {
     private final EventBus events;
     private final RandomSource random;
     private final Runnable onChange;
+    private final CountGenerator counting = new CountGenerator();
     private final CrosswordGenerator crosswords = new CrosswordGenerator(CrosswordLayouts.defaults());
     private final PixelPicker pixelArt = new PixelPicker(PixelContent.defaults());
     private final DifferenceGenerator differences = new DifferenceGenerator(DifferenceContent.defaults());
@@ -98,6 +100,11 @@ public final class GamesService {
     /** Makes the puzzles of "Math crossword". */
     public CrosswordGenerator crosswords() {
         return crosswords;
+    }
+
+    /** Makes the games of "Count the fish". */
+    public CountGenerator counting() {
+        return counting;
     }
 
     /** The random source for the puzzles of the games. */
