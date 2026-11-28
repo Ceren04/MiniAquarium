@@ -4,6 +4,8 @@ import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
+import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
+import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
 import com.miniakvaryum.domain.feature.economy.api.TxResult;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
@@ -35,6 +37,7 @@ public final class GamesService {
     private final EventBus events;
     private final RandomSource random;
     private final Runnable onChange;
+    private final DifferenceGenerator differences = new DifferenceGenerator(DifferenceContent.defaults());
     private final Map<GameId, Map<Level, GameRecord>> records = new EnumMap<>(GameId.class);
     private final Set<GameId> tutorialsSeen = new HashSet<>();
     private long nextRun;
@@ -74,6 +77,11 @@ public final class GamesService {
     /** True between 21:00 and 07:00, when no game starts. */
     public boolean isBedtime() {
         return bedtime.isBedtime();
+    }
+
+    /** Makes the rounds of "Spot the difference". */
+    public DifferenceGenerator differences() {
+        return differences;
     }
 
     /** The random source for the puzzles of the games. */

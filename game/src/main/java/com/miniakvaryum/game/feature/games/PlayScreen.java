@@ -130,6 +130,11 @@ abstract class PlayScreen extends BaseScreen {
         mistakesLabel.setText(String.format(GamesStrings.MISTAKES, mistakes));
     }
 
+    /** Seconds since the round began (it stops while the quit question is open). */
+    protected float elapsedSeconds() {
+        return elapsed;
+    }
+
     protected int mistakes() {
         return mistakes;
     }
