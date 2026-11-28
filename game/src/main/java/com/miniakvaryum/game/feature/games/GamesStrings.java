@@ -30,6 +30,8 @@ final class GamesStrings {
     static final String PLUS_COINS = "+%d";
     static final String TIME = "Time %s";
     static final String PLAY_AGAIN = "Play again";
+    static final String HINT = "Hint";
+    static final String LOOK_CAREFULLY = "Look carefully!";
     static final String PRACTICE = "Practice game: %s is coming soon. Put each fish into its tank!";
 
     private GamesStrings() {
