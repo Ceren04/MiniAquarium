@@ -16,12 +16,18 @@ class GamesRulesTest {
     @Test
     void ageGroupsFollowThePlan() {
         LocalDate today = LocalDate.of(2026, 11, 28);
-        assertThat(AgeGroup.of(LocalDate.of(2023, 1, 1), today)).isEqualTo(AgeGroup.LITTLE_EXPLORERS);
-        assertThat(AgeGroup.of(LocalDate.of(2020, 11, 29), today)).isEqualTo(AgeGroup.LITTLE_EXPLORERS);
-        assertThat(AgeGroup.of(LocalDate.of(2020, 11, 28), today)).isEqualTo(AgeGroup.SMART_FISH);
-        assertThat(AgeGroup.of(LocalDate.of(2017, 1, 1), today)).isEqualTo(AgeGroup.SMART_FISH);
-        assertThat(AgeGroup.of(LocalDate.of(2016, 11, 28), today)).isEqualTo(AgeGroup.OCEAN_SCIENTISTS);
-        assertThat(AgeGroup.of(LocalDate.of(2010, 1, 1), today)).isEqualTo(AgeGroup.OCEAN_SCIENTISTS);
+        assertThat(AgeGroup.of(LocalDate.of(2024, 1, 1), today)).isEqualTo(AgeGroup.LITTLE_EXPLORERS);
+        assertThat(AgeGroup.of(LocalDate.of(2019, 11, 29), today)).isEqualTo(AgeGroup.LITTLE_EXPLORERS);
+        assertThat(AgeGroup.of(LocalDate.of(2019, 11, 28), today)).isEqualTo(AgeGroup.SMART_FISH);
+        assertThat(AgeGroup.of(LocalDate.of(2015, 11, 29), today)).isEqualTo(AgeGroup.SMART_FISH);
+        assertThat(AgeGroup.of(LocalDate.of(2015, 11, 28), today)).isEqualTo(AgeGroup.OCEAN_SCIENTISTS);
+        assertThat(AgeGroup.of(LocalDate.of(2009, 1, 1), today)).isEqualTo(AgeGroup.OCEAN_SCIENTISTS);
+        assertThat(AgeGroup.LITTLE_EXPLORERS.fromAge()).isEqualTo(3);
+        assertThat(AgeGroup.LITTLE_EXPLORERS.toAge()).isEqualTo(6);
+        assertThat(AgeGroup.SMART_FISH.fromAge()).isEqualTo(7);
+        assertThat(AgeGroup.SMART_FISH.toAge()).isEqualTo(10);
+        assertThat(AgeGroup.OCEAN_SCIENTISTS.fromAge()).isEqualTo(11);
+        assertThat(AgeGroup.OCEAN_SCIENTISTS.toAge()).isEqualTo(17);
     }
 
     @Test

@@ -1,8 +1,7 @@
 package com.miniakvaryum.game.feature.games;
 
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.game.core.ui.BaseScreen;
@@ -11,22 +10,19 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 /** Easy, Medium, Hard: best stars, the coins it pays and the energy it costs. A tap starts it. */
 final class LevelScreen extends BaseScreen {
 
+    private static final Color DARKER = new Color(0.6f, 0.6f, 0.7f, 1f);
     private static final float LEVEL_WIDTH = 600f;
     private static final float LEVEL_HEIGHT = 140f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
-    private final Image background = new Image();
+    private SeaLife life;
     private final Table content = new Table();
 
     LevelScreen(GamesFlow flow, GamesPictures pictures) {
         super(flow.ui().skin());
         this.flow = flow;
         this.pictures = pictures;
-        background.setScaling(Scaling.fill);
-        background.setFillParent(true);
-        background.setColor(0.6f, 0.6f, 0.7f, 1f);
-        stage.addActor(background);
         Table root = newRootTable();
         root.add(content).grow();
     }
@@ -34,12 +30,17 @@ final class LevelScreen extends BaseScreen {
     @Override
     protected void onShow() {
         GameId game = flow.game();
-        background.setDrawable(new Image(pictures.header(game.group())).getDrawable());
+        setBackdrop(pictures.header(game.group()), DARKER);
+        if (life != null) {
+            life.remove();
+        }
+        life = new SeaLife(pictures, game.group(), true);
+        stage.getRoot().addActorAt(0, life);
         content.clearChildren();
 
         Table left = new Table();
         left.add(GamesLook.picture(pictures.tile(game))).size(420, 320).row();
-        left.add(GamesLook.title(skin, GamesStrings.game(game))).padTop(UiConfig.GAP);
+        left.add(GamesLook.label(skin, GamesStrings.game(game), GamesLook.TITLE, Color.WHITE)).padTop(UiConfig.GAP);
         content.add(left).expand();
 
         Table levels = new Table();

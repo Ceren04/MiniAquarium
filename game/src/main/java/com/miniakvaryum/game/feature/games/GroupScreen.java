@@ -1,11 +1,9 @@
 package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
-import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
@@ -25,7 +23,7 @@ final class GroupScreen extends BaseScreen {
     private final GamesFlow flow;
     private final GamesPictures pictures;
     private final EnergyService energy;
-    private final Image background = new Image();
+    private SeaLife life;
     private final Table content = new Table();
     private final Label energyLabel;
 
@@ -34,9 +32,6 @@ final class GroupScreen extends BaseScreen {
         this.flow = flow;
         this.pictures = pictures;
         this.energy = flow.ui().session().get(EnergyService.class);
-        background.setScaling(Scaling.fill);
-        background.setFillParent(true);
-        stage.addActor(background);
         energyLabel = GamesLook.label(skin, "", GamesLook.TEXT, Color.WHITE);
         Table root = newRootTable();
         root.add(content).grow();
@@ -45,15 +40,19 @@ final class GroupScreen extends BaseScreen {
     @Override
     protected void onShow() {
         AgeGroup group = flow.shownGroup();
-        background.setDrawable(new Image(pictures.header(group)).getDrawable());
+        setBackdrop(pictures.header(group), Color.WHITE);
+        if (life != null) {
+            life.remove();
+        }
+        life = new SeaLife(pictures, group, true);
+        stage.getRoot().addActorAt(0, life);
         content.clearChildren();
         content.top();
 
         Table head = new Table();
         head.setBackground(GamesLook.fill(skin, GamesLook.DIM));
         head.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
-        head.add(GamesLook.title(skin, GamesStrings.group(group))).left().row();
-        head.add(GamesLook.label(skin, GamesStrings.ages(group), GamesLook.TEXT, Color.WHITE)).left();
+        head.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.TITLE, Color.WHITE)).left();
         content.add(head).left().top().expandX();
         Table energyBox = new Table();
         energyBox.setBackground(GamesLook.fill(skin, GamesLook.DIM));

@@ -55,6 +55,8 @@ abstract class PlayScreen extends BaseScreen {
         this.sounds = sounds;
         this.game = game;
 
+        setBackdrop(pictures.header(game.group()), Color.WHITE);
+        stage.addActor(new SeaLife(pictures, game.group(), false));
         play.setBounds(0, 0, UiConfig.VIEW_WIDTH, PLAY_HEIGHT);
         stage.addActor(play);
 
@@ -64,7 +66,7 @@ abstract class PlayScreen extends BaseScreen {
         bar.pad(0, UiConfig.GAP * 2, 0, UiConfig.GAP);
         Label name = GamesLook.label(skin, GamesStrings.game(game), GamesLook.TEXT, Color.WHITE);
         name.setAlignment(Align.left);
-        progress = GamesLook.label(skin, "", 2.0f, Color.WHITE);
+        progress = GamesLook.label(skin, "", 30f, Color.WHITE);
         mistakesLabel = GamesLook.label(skin, "", GamesLook.TEXT, Color.WHITE);
         timeLabel = GamesLook.label(skin, "", GamesLook.TEXT, Color.WHITE);
         bar.add(name).width(330).left();
@@ -227,7 +229,7 @@ abstract class PlayScreen extends BaseScreen {
         Table card = new Table();
         card.setBackground(GamesLook.card(skin));
         card.pad(UiConfig.GAP * 3);
-        Label question = GamesLook.label(skin, GamesStrings.QUIT_QUESTION, 2.0f, GamesLook.NAVY);
+        Label question = GamesLook.label(skin, GamesStrings.QUIT_QUESTION, 30f, GamesLook.NAVY);
         card.add(question).colspan(2).padBottom(UiConfig.GAP * 3).row();
         card.add(button(GamesStrings.QUIT, this::leave)).size(180, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP * 2);
         card.add(button(GamesStrings.KEEP_PLAYING, () -> {

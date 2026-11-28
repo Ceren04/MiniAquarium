@@ -8,7 +8,8 @@ import java.util.Objects;
 
 /**
  * The practice game that stands in for a learning game until it is built: colored fish go into
- * the tank of the same color. Two fish per tank; Easy has 3 tanks, Medium 4, Hard 5.
+ * the tank of the same color. Easy has 3 tanks and 6 fish, Medium 4 and 8, Hard 5 and 10; every
+ * tank gets at least one fish and at most {@link #MAX_PER_TANK}, the rest is random.
  *
  * @param tanks colors of the tanks, left to right (indices into the color list of the screen)
  * @param fish  colors of the fish, in the order they are shown
@@ -17,6 +18,8 @@ public record PracticePuzzle(List<Integer> tanks, List<Integer> fish) {
 
     /** Number of colors the screen must offer. */
     public static final int COLORS = 6;
+    /** Most fish in one tank. */
+    public static final int MAX_PER_TANK = 4;
     private static final int FISH_PER_TANK = 2;
 
     public PracticePuzzle {
@@ -33,9 +36,14 @@ public record PracticePuzzle(List<Integer> tanks, List<Integer> fish) {
         }
         shuffle(colors, random);
         List<Integer> tanks = colors.subList(0, tankCount);
-        List<Integer> fish = new ArrayList<>();
-        for (int i = 0; i < FISH_PER_TANK; i++) {
-            fish.addAll(tanks);
+        List<Integer> fish = new ArrayList<>(tanks);
+        int[] count = new int[COLORS];
+        tanks.forEach(t -> count[t]++);
+        for (int extra = tankCount * (FISH_PER_TANK - 1); extra > 0; extra--) {
+            List<Integer> room = tanks.stream().filter(t -> count[t] < MAX_PER_TANK).toList();
+            int tank = room.get(random.nextInt(room.size()));
+            count[tank]++;
+            fish.add(tank);
         }
         shuffle(fish, random);
         return new PracticePuzzle(tanks, fish);

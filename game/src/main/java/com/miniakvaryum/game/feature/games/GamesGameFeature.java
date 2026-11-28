@@ -22,7 +22,7 @@ public final class GamesGameFeature implements GameFeature {
     @Override
     public void install(UiContext ui) {
         GamesFlow flow = new GamesFlow(ui);
-        GamesPictures pictures = new GamesPictures(ui.shapes());
+        GamesPictures pictures = new GamesPictures(ui.shapes(), ui.skin());
         Sounds sounds = new Sounds();
         ui.nav().register(GamesFlow.GROUP, () -> new GroupScreen(flow, pictures));
         ui.nav().register(GamesFlow.OTHER, () -> new OtherGamesScreen(flow, pictures));
