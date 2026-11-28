@@ -47,7 +47,7 @@ final class PracticeGameScreen extends PlayScreen {
     private int firstColor;
 
     PracticeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds, GameId game) {
-        super(flow, pictures, sounds, game, pictures.room, Scene.room(pictures));
+        super(flow, pictures, sounds, game, pictures.room, Scene.room(pictures, flow.games()::isBedtime));
         for (int c = 0; c < COLORS.length; c++) {
             fishPictures[c] = pictures.file("games/fishhome/fish-" + COLORS[c] + ".png");
             tankPictures[c] = pictures.file("games/fishhome/tank-" + COLORS[c] + ".png");
@@ -122,7 +122,7 @@ final class PracticeGameScreen extends PlayScreen {
                 Actions.parallel(
                         Actions.moveToAligned(middleX, waterY, Align.center, 0.25f),
                         Actions.scaleTo(IN_TANK, IN_TANK, 0.25f)),
-                Actions.run(() -> fish.addAction(new SwimInTank(tank, waterY, inTank)))));
+                Actions.run(() -> fish.addAction(new SwimInTank(tank, waterY, inTank, this::sleeping)))));
         placed++;
         progress(placed, total);
         if (placed == total) {
@@ -145,7 +145,10 @@ final class PracticeGameScreen extends PlayScreen {
         private float time;
         private int direction;
 
-        SwimInTank(Actor tank, float waterY, int number) {
+        private final java.util.function.BooleanSupplier sleeping;
+
+        SwimInTank(Actor tank, float waterY, int number, java.util.function.BooleanSupplier sleeping) {
+            this.sleeping = sleeping;
             left = tank.getX() + tank.getWidth() * 0.32f;
             right = tank.getX() + tank.getWidth() * 0.68f;
             baseY = waterY;
@@ -156,6 +159,9 @@ final class PracticeGameScreen extends PlayScreen {
 
         @Override
         public boolean act(float delta) {
+            if (sleeping.getAsBoolean()) {
+                return false; // the fish sleeps
+            }
             Actor fish = getActor();
             time += delta;
             float x = fish.getX(Align.center) + direction * speed * delta;

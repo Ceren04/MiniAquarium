@@ -3,6 +3,7 @@ package com.miniakvaryum.game.core.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
@@ -53,6 +54,8 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     private final float[] lastFingerY = new float[MAX_FINGERS];
     private final List<Supplier<String>> debugLines = new ArrayList<>();
     private final Label debug;
+    private final Actor tapArea = new Actor();
+    private final Table bar = new Table();
 
     /**
      * @param session used for the built-in lines of the debug overlay
@@ -66,7 +69,6 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         stage.addActor(world);
 
         // 2. Middle: an invisible actor over the whole screen that receives taps into the water.
-        Actor tapArea = new Actor();
         tapArea.setBounds(0, 0, UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
         tapArea.addListener(new InputListener() {
             @Override
@@ -90,7 +92,6 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         stage.addActor(tapArea);
 
         // 3. Front: the top bar. Empty parts of it let taps fall through.
-        Table bar = new Table();
         bar.setBackground(skin.newDrawable(UiSkin.WHITE, BAR_COLOR));
         bar.setBounds(0, UiConfig.VIEW_HEIGHT - BAR_HEIGHT, UiConfig.VIEW_WIDTH, BAR_HEIGHT);
         bar.pad(0, UiConfig.GAP * 2, 0, UiConfig.GAP);
@@ -134,7 +135,30 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         }
     }
 
-    private void dispatchDrag(float fromX, float fromY, float toX, float toY) {
+    /**
+     * The world (aquarium, fish, dirt, night, dev bar) is made for 1280 x 720 and is stretched to
+     * the window, so the aquarium always fills it; the top bar keeps its normal size and is as wide
+     * as the window. Handlers get world coordinates.
+     */
+    @Override
+    protected void onResize(float width, float height) {
+        world.setScale(width / UiConfig.VIEW_WIDTH, height / UiConfig.VIEW_HEIGHT);
+        tapArea.setBounds(0, 0, width, height);
+        bar.setBounds(0, height - BAR_HEIGHT, width, BAR_HEIGHT);
+        debug.setBounds(UiConfig.GAP * 2, 0, width, height - BAR_HEIGHT - UiConfig.GAP);
+    }
+
+    private Vector2 toWorld(float x, float y) {
+        return world.stageToLocalCoordinates(new Vector2(x, y));
+    }
+
+    private void dispatchDrag(float stageFromX, float stageFromY, float stageToX, float stageToY) {
+        Vector2 from = toWorld(stageFromX, stageFromY);
+        Vector2 to = toWorld(stageToX, stageToY);
+        float fromX = from.x;
+        float fromY = from.y;
+        float toX = to.x;
+        float toY = to.y;
         for (WorldDragHandler handler : dragHandlers) {
             if (handler.onDrag(fromX, fromY, toX, toY)) {
                 return;
@@ -142,9 +166,10 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         }
     }
 
-    private void dispatchTap(float x, float y) {
+    private void dispatchTap(float stageX, float stageY) {
+        Vector2 at = toWorld(stageX, stageY);
         for (WorldTapHandler handler : tapHandlers) {
-            if (handler.onTap(x, y)) {
+            if (handler.onTap(at.x, at.y)) {
                 return;
             }
         }

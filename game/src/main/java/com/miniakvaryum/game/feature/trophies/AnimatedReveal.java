@@ -67,10 +67,13 @@ final class AnimatedReveal implements RewardReveal {
 
     @Override
     public void show(Stage stage, Content content, Runnable onClose) {
+        // The reveal is laid out for 1280 x 720, in the middle of a screen that may be wider.
+        float offsetX = (stage.getWidth() - UiConfig.VIEW_WIDTH) / 2f;
+        float offsetY = (stage.getHeight() - UiConfig.VIEW_HEIGHT) / 2f;
         Group layer = new Group();
-        layer.setSize(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
+        layer.setBounds(offsetX, offsetY, UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
         Image shade = new Image(skin.newDrawable(UiSkin.WHITE, SHADE));
-        shade.setSize(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
+        shade.setBounds(-offsetX, -offsetY, stage.getWidth(), stage.getHeight());
         layer.addActor(shade);
 
         // Light rays behind everything; they turn slowly.

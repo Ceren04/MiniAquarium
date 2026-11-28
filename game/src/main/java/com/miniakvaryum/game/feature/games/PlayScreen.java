@@ -108,6 +108,11 @@ abstract class PlayScreen extends BaseScreen {
         return GamesLook.PLAY_BACKGROUND;
     }
 
+    /** True while the animals of the scene sleep (21:00 to 07:00); game animals stand still too. */
+    protected boolean sleeping() {
+        return scene.sleeping();
+    }
+
     /** The running game. */
     protected GameRun run() {
         return run;
