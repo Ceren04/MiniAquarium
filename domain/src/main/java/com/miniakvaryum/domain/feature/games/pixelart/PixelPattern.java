@@ -13,6 +13,9 @@ import java.util.Objects;
  */
 public record PixelPattern(String name, Level level, Motion motion, List<Integer> colors, int[][] cells) {
 
+    /** The color of water cells, 0xRRGGBB. Every color of a picture must be easy to tell from it. */
+    public static final int WATER_RGB = 0x96CDF0;
+
     /** How a finished picture comes to life. */
     public enum Motion { SWIM, WALK, SPIN, BOB, PUFF, PULSE, SWING, SHAKE, GLOW, SWAY }
 

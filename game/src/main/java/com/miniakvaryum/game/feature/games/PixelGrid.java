@@ -17,7 +17,11 @@ import java.util.List;
  */
 final class PixelGrid extends Actor {
 
-    static final Color WATER = new Color(0.78f, 0.90f, 0.97f, 1f);
+    static final Color WATER = new Color();
+
+    static {
+        Color.rgb888ToColor(WATER, PixelPattern.WATER_RGB);
+    }
     private static final Color LINE = new Color(0.45f, 0.62f, 0.78f, 1f);
     private static final Color BLINK = new Color(1f, 0.25f, 0.25f, 1f);
     private static final float BLINK_SECONDS = 2f;

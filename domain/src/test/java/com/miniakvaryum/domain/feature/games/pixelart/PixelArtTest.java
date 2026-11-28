@@ -52,6 +52,50 @@ class PixelArtTest {
         }
     }
 
+    /**
+     * Colors of one picture and the water must be easy to tell apart (difference in the CIELAB
+     * color space of at least 25; 2 is barely visible, 50 is a clear difference).
+     */
+    @Test
+    void theColorsOfAPictureAreClearlyDifferent() {
+        for (PixelPattern p : ALL) {
+            List<Integer> colors = new java.util.ArrayList<>(p.colors());
+            colors.add(PixelPattern.WATER_RGB);
+            for (int i = 0; i < colors.size(); i++) {
+                for (int j = i + 1; j < colors.size(); j++) {
+                    assertThat(deltaE(colors.get(i), colors.get(j)))
+                            .as("%s: %06X and %06X", p.name(), colors.get(i), colors.get(j))
+                            .isGreaterThanOrEqualTo(25.0);
+                }
+            }
+        }
+    }
+
+    private static double deltaE(int a, int b) {
+        double[] x = lab(a);
+        double[] y = lab(b);
+        return Math.sqrt(Math.pow(x[0] - y[0], 2) + Math.pow(x[1] - y[1], 2) + Math.pow(x[2] - y[2], 2));
+    }
+
+    private static double[] lab(int rgb) {
+        double r = linear((rgb >> 16) & 0xff);
+        double g = linear((rgb >> 8) & 0xff);
+        double b = linear(rgb & 0xff);
+        double x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+        double y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+        double z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+        return new double[] {116 * y - 16, 500 * (x - y), 200 * (y - z)};
+    }
+
+    private static double linear(int c) {
+        double u = c / 255.0;
+        return u > 0.04045 ? Math.pow((u + 0.055) / 1.055, 2.4) : u / 12.92;
+    }
+
+    private static double f(double t) {
+        return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16.0 / 116;
+    }
+
     @Test
     void paintingTheWholePictureFinishesWithoutMistakes() {
         for (PixelPattern p : ALL) {
