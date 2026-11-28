@@ -1,4 +1,4 @@
-package com.miniakvaryum.game.feature.energy;
+package com.miniakvaryum.game.core.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -12,19 +12,18 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
-import com.miniakvaryum.domain.feature.energy.api.EnergyService;
-import com.miniakvaryum.game.core.ui.ShapeTextures;
-import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.Objects;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
 
 /**
- * The energy display in the top bar: a lightning bolt, a bar that fills from left to right, and
+ * The energy display (top bar of the main screen, games screens): a lightning bolt, a bar that fills from left to right, and
  * the number ("Energy 45"). At 100 the bar glows softly.
  *
  * <p>The bolt is {@code assets/icons/energy.png} if that file exists, otherwise two yellow
  * triangles drawn in code.
  */
-final class EnergyBar extends Table {
+public final class EnergyBar extends Table {
 
     private static final float BAR_WIDTH = 150f;
     private static final float BAR_HEIGHT = 22f;
@@ -32,15 +31,23 @@ final class EnergyBar extends Table {
     private static final float BOLT_HEIGHT = 32f;
     private static final Color BOLT = Color.valueOf("FDD835");
 
-    private final EnergyService energy;
+    private final IntSupplier value;
+    private final String text;
     private final Label number;
     private int shown = -1;
 
-    EnergyBar(Skin skin, ShapeTextures shapes, EnergyService energy) {
-        this.energy = Objects.requireNonNull(energy, "energy");
+    /**
+     * @param value   the energy now, a whole number
+     * @param exact   the energy now with its fraction, for a smooth bar
+     * @param max     the most energy there can be
+     * @param text    written before the number, for example "Energy "
+     */
+    public EnergyBar(Skin skin, ShapeTextures shapes, IntSupplier value, DoubleSupplier exact, int max, String text) {
+        this.value = Objects.requireNonNull(value, "value");
+        this.text = Objects.requireNonNull(text, "text");
         number = new Label("", skin);
         add(bolt(shapes)).size(BOLT_WIDTH, BOLT_HEIGHT).padRight(6);
-        add(new Meter(skin.getDrawable(UiSkin.WHITE), energy)).size(BAR_WIDTH, BAR_HEIGHT).padRight(10);
+        add(new Meter(skin.getDrawable(UiSkin.WHITE), value, exact, max)).size(BAR_WIDTH, BAR_HEIGHT).padRight(10);
         add(number);
         refresh();
     }
@@ -52,10 +59,10 @@ final class EnergyBar extends Table {
     }
 
     private void refresh() {
-        int value = energy.energy();
-        if (value != shown) {
-            shown = value;
-            number.setText(EnergyStrings.ENERGY + value);
+        int now = value.getAsInt();
+        if (now != shown) {
+            shown = now;
+            number.setText(text + now);
         }
     }
 
@@ -90,12 +97,16 @@ final class EnergyBar extends Table {
         private static final float GLOW_ALPHA = 0.35f;
 
         private final Drawable white;
-        private final EnergyService energy;
+        private final IntSupplier value;
+        private final DoubleSupplier exact;
+        private final int max;
         private float time;
 
-        Meter(Drawable white, EnergyService energy) {
+        Meter(Drawable white, IntSupplier value, DoubleSupplier exact, int max) {
             this.white = white;
-            this.energy = energy;
+            this.value = value;
+            this.exact = exact;
+            this.max = max;
         }
 
         @Override
@@ -114,8 +125,8 @@ final class EnergyBar extends Table {
             batch.setColor(BACK.r, BACK.g, BACK.b, BACK.a * parentAlpha);
             white.draw(batch, x, y, w, h);
 
-            float ratio = MathUtils.clamp((float) (energy.exactValue() / energy.max()), 0f, 1f);
-            boolean full = energy.energy() >= energy.max();
+            float ratio = MathUtils.clamp((float) (exact.getAsDouble() / max), 0f, 1f);
+            boolean full = value.getAsInt() >= max;
             Color fill = full ? FULL : FILL;
             batch.setColor(fill.r, fill.g, fill.b, parentAlpha);
             white.draw(batch, x + 2, y + 2, (w - 4) * ratio, h - 4);
@@ -137,5 +148,10 @@ final class EnergyBar extends Table {
         public float getPrefHeight() {
             return BAR_HEIGHT;
         }
+    }
+
+    /** The number next to the bar, to change its look (for example the games font). */
+    public Label number() {
+        return number;
     }
 }

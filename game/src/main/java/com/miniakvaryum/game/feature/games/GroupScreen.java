@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.EnergyBar;
 import com.miniakvaryum.game.core.ui.UiConfig;
 
 /**
@@ -25,14 +26,15 @@ final class GroupScreen extends BaseScreen {
     private final EnergyService energy;
     private Scene scene;
     private final Table content = new Table();
-    private final Label energyLabel;
+    private final EnergyBar energyBar;
 
     GroupScreen(GamesFlow flow, GamesPictures pictures) {
         super(flow.ui().skin(), true);
         this.flow = flow;
         this.pictures = pictures;
         this.energy = flow.ui().session().get(EnergyService.class);
-        energyLabel = GamesLook.label(skin, "", GamesLook.TEXT, Color.WHITE);
+        energyBar = new EnergyBar(skin, flow.ui().shapes(), energy::energy, energy::exactValue, energy.max(),
+                GamesStrings.ENERGY_TEXT);
         Table root = newRootTable();
         root.add(content).grow();
     }
@@ -65,7 +67,7 @@ final class GroupScreen extends BaseScreen {
         Table energyBox = new Table();
         energyBox.setBackground(GamesLook.rounded(skin, GamesLook.DIM));
         energyBox.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
-        energyBox.add(energyLabel);
+        energyBox.add(energyBar);
         content.add(energyBox).right().top().row();
 
         Table tiles = new Table();
@@ -88,14 +90,6 @@ final class GroupScreen extends BaseScreen {
             showMessage(GamesStrings.SLEEPING, 4f);
         } else if (group == flow.ownGroup() && flow.games().movedUpTo(group)) {
             showMessage(GamesStrings.NEW_GAMES, 4f);
-        }
-    }
-
-    @Override
-    protected void update(float delta) {
-        String text = String.format(GamesStrings.ENERGY, energy.energy());
-        if (!text.contentEquals(energyLabel.getText())) {
-            energyLabel.setText(text);
         }
     }
 
