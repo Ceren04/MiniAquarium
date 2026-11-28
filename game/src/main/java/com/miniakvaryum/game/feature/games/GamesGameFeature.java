@@ -31,6 +31,7 @@ public final class GamesGameFeature implements GameFeature {
             ui.nav().register(GamesFlow.playScreen(game), () -> switch (game) {
                 case SPOT_THE_DIFFERENCE -> new DifferenceGameScreen(flow, pictures, sounds);
                 case PIXEL_ART -> new PixelArtGameScreen(flow, pictures, sounds);
+                case MATH_CROSSWORD -> new CrosswordGameScreen(flow, pictures, sounds);
                 default -> new PracticeGameScreen(flow, pictures, sounds, game);
             });
         }
