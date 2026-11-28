@@ -3,16 +3,21 @@ package com.miniakvaryum.game.core.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.time.CreditedGap;
 import java.util.ArrayList;
@@ -181,17 +186,35 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     public void addStatus(Supplier<String> text) {
         Label label = new Label(text.get(), skin);
         statuses.add(new Status(label, text));
-        statusCells.add(label).padRight(UiConfig.GAP * 3);
+        statusCells.add(label).padRight(UiConfig.GAP * 2);
     }
 
     @Override
     public void addStatusWidget(Actor widget) {
-        statusCells.add(widget).padRight(UiConfig.GAP * 3);
+        statusCells.add(widget).padRight(UiConfig.GAP * 2);
     }
 
     @Override
     public TextButton addButton(String label, Runnable onClick) {
         TextButton button = button(label, onClick);
+        buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP);
+        return button;
+    }
+
+    @Override
+    public Button addPictureButton(Texture picture, float height, Runnable onClick) {
+        // The look of the text buttons, without a text.
+        Button button = new Button(skin.get(TextButton.TextButtonStyle.class));
+        Image image = new Image(picture);
+        image.setScaling(Scaling.fit);
+        float width = height * picture.getWidth() / picture.getHeight();
+        button.add(image).size(width, height).pad(UiConfig.GAP / 3f, UiConfig.GAP, UiConfig.GAP / 3f, UiConfig.GAP);
+        button.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                guarded(onClick);
+            }
+        });
         buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP);
         return button;
     }

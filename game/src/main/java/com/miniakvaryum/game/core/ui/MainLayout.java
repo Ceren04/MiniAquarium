@@ -1,6 +1,8 @@
 package com.miniakvaryum.game.core.ui;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -51,6 +53,14 @@ public interface MainLayout {
      * @return the button, in case the feature wants to change its label later
      */
     TextButton addButton(String label, Runnable onClick);
+
+    /**
+     * Adds a button with a picture instead of a text to the top bar, for children who cannot read
+     * yet (for example the games fish). The picture keeps its proportions.
+     *
+     * @param height height of the picture inside the button
+     */
+    Button addPictureButton(Texture picture, float height, Runnable onClick);
 
     /**
      * Adds a button that stays highlighted while switched on, for example "feed mode".

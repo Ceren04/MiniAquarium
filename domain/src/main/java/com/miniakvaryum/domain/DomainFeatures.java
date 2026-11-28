@@ -17,6 +17,8 @@ import com.miniakvaryum.domain.feature.profile.ProfileFeature;
 import com.miniakvaryum.domain.feature.security.SecurityConfig;
 import com.miniakvaryum.domain.feature.security.SecurityFeature;
 import com.miniakvaryum.domain.feature.stats.StatsFeature;
+import com.miniakvaryum.domain.feature.games.GamesConfig;
+import com.miniakvaryum.domain.feature.games.GamesFeature;
 import com.miniakvaryum.domain.feature.trophies.TrophiesFeature;
 import com.miniakvaryum.domain.feature.trophies.TrophyConfig;
 import com.miniakvaryum.domain.feature.tasks.TasksConfig;
@@ -52,7 +54,8 @@ public final class DomainFeatures {
                 new DirtFeature(DirtConfig.defaults()),
                 new ProfileFeature(),                            // needs aquarium
                 new StatsFeature(),                              // needs economy, tasks, aquarium
-                new TrophiesFeature(TrophyConfig.defaults())     // needs economy, tasks
+                new TrophiesFeature(TrophyConfig.defaults()),    // needs economy, tasks
+                new GamesFeature(GamesConfig.defaults())         // needs economy, energy, bedtime
         );
     }
 }
