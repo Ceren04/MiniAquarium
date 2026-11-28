@@ -43,14 +43,6 @@ final class GamesStrings {
         };
     }
 
-    static String ages(AgeGroup group) {
-        return switch (group) {
-            case LITTLE_EXPLORERS -> "Ages 3 to 5";
-            case SMART_FISH -> "Ages 6 to 9";
-            case OCEAN_SCIENTISTS -> "Ages 10 to 14";
-        };
-    }
-
     static String game(GameId game) {
         return switch (game) {
             case SPOT_THE_DIFFERENCE -> "Spot the difference";

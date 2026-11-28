@@ -1,7 +1,9 @@
 package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Action;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
@@ -30,6 +32,8 @@ final class PracticeGameScreen extends PlayScreen {
     private static final float FISH_HEIGHT = 84f;
     private static final float TANK_WIDTH = 200f;
     private static final float TANK_HEIGHT = 190f;
+
+    private static final float IN_TANK = 0.45f;
 
     private final Texture[] fishPictures = new Texture[COLORS.length];
     private final Texture[] tankPictures = new Texture[COLORS.length];
@@ -108,17 +112,61 @@ final class PracticeGameScreen extends PlayScreen {
         right();
         fish.setTouchable(Touchable.disabled);
         int inTank = inTanks.merge(tank, 1, Integer::sum);
-        float side = inTank == 1 ? -0.18f : 0.18f;
         fish.setOrigin(Align.center);
-        fish.addAction(Actions.parallel(
-                Actions.moveToAligned(tank.getX() + tank.getWidth() * (0.5f + side), tank.getY() + tank.getHeight() * 0.4f,
-                        Align.center, 0.25f),
-                Actions.scaleTo(0.6f, 0.6f, 0.25f)));
+        // Into the water of the tank, then swim there.
+        float waterY = tank.getY() + tank.getHeight() * (0.26f + ((inTank - 1) % 3) * 0.1f);
+        float middleX = tank.getX() + tank.getWidth() / 2f;
+        fish.addAction(Actions.sequence(
+                Actions.parallel(
+                        Actions.moveToAligned(middleX, waterY, Align.center, 0.25f),
+                        Actions.scaleTo(IN_TANK, IN_TANK, 0.25f)),
+                Actions.run(() -> fish.addAction(new SwimInTank(tank, waterY, inTank)))));
         placed++;
         progress(placed, total);
         if (placed == total) {
             finish();
         }
         return true;
+    }
+
+    /**
+     * Swims a fish from side to side in the water of its tank, turning at the glass and gently
+     * going up and down. A new instance per fish (not from the action pool), so it can run forever.
+     */
+    private static final class SwimInTank extends Action {
+
+        private static final float SPEED = 28f;
+        private final float left;
+        private final float right;
+        private final float baseY;
+        private final float speed;
+        private float time;
+        private int direction;
+
+        SwimInTank(Actor tank, float waterY, int number) {
+            left = tank.getX() + tank.getWidth() * 0.32f;
+            right = tank.getX() + tank.getWidth() * 0.68f;
+            baseY = waterY;
+            speed = SPEED + number * 6f;
+            direction = number % 2 == 0 ? -1 : 1;
+            time = number * 0.7f;
+        }
+
+        @Override
+        public boolean act(float delta) {
+            Actor fish = getActor();
+            time += delta;
+            float x = fish.getX(Align.center) + direction * speed * delta;
+            if (x > right) {
+                x = right;
+                direction = -1;
+            } else if (x < left) {
+                x = left;
+                direction = 1;
+            }
+            fish.setPosition(x, baseY + MathUtils.sin(time * 2f) * 4f, Align.center);
+            fish.setScale(direction * IN_TANK, IN_TANK);
+            return false;
+        }
     }
 }

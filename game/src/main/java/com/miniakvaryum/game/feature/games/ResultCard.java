@@ -16,16 +16,19 @@ import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 
 /**
- * The end of a game, on the shell card of the trophy road: the stars fill one by one, "New
- * best!" when it is a record, the coins, and the buttons "Play again" and "Back" under the card.
+ * The end of a game: a sea card with a ribbon ("Super!"), the stars filling one by one, "New
+ * best!" when it is a record, the coins, and the buttons "Back" and "Play again" under the card.
  */
 final class ResultCard extends Group {
 
-    private static final float CARD_WIDTH = 380f;
-    private static final float CARD_HEIGHT = 540f;
-    private static final float CARD_BOTTOM = 150f;
-    private static final float STAR = 92f;
+    private static final float CARD_WIDTH = 440f;
+    private static final float CARD_HEIGHT = 420f;
+    private static final float CARD_BOTTOM = 175f;
+    private static final float RIBBON_WIDTH = 520f;
+    private static final float RIBBON_HEIGHT = 120f;
+    private static final float STAR = 104f;
     private static final float BUTTON_WIDTH = 220f;
+    private static final Color ORANGE = new Color(0.92f, 0.42f, 0.08f, 1f);
 
     ResultCard(Skin skin, GamesPictures pictures, Sounds sounds, FinishResult result, String time,
             TextButton playAgain, TextButton back) {
@@ -34,39 +37,51 @@ final class ResultCard extends Group {
         dim.setFillParent(true);
         addActor(dim);
 
-        float x = (UiConfig.VIEW_WIDTH - CARD_WIDTH) / 2f;
+        Group panel = new Group();
+        panel.setBounds((UiConfig.VIEW_WIDTH - RIBBON_WIDTH) / 2f, CARD_BOTTOM, RIBBON_WIDTH,
+                CARD_HEIGHT + RIBBON_HEIGHT / 2f);
+        panel.setOrigin(Align.center);
+        addActor(panel);
+        float cardX = (RIBBON_WIDTH - CARD_WIDTH) / 2f;
         Image card = new Image(pictures.card);
-        card.setBounds(x, CARD_BOTTOM, CARD_WIDTH, CARD_HEIGHT);
-        addActor(card);
+        card.setBounds(cardX, 0, CARD_WIDTH, CARD_HEIGHT);
+        panel.addActor(card);
+        Image ribbon = new Image(pictures.ribbon);
+        float ribbonY = CARD_HEIGHT - RIBBON_HEIGHT / 2f - 10f;
+        ribbon.setBounds(0, ribbonY, RIBBON_WIDTH, RIBBON_HEIGHT);
+        panel.addActor(ribbon);
+        // The text sits on the raised middle part of the ribbon, with a soft shadow.
+        float textY = ribbonY + RIBBON_HEIGHT * 0.22f;
+        float textHeight = RIBBON_HEIGHT * 0.78f;
+        Label shadow = GamesLook.label(skin, GamesStrings.praise(result.stars()), 46f, GamesLook.SHADOW);
+        shadow.setBounds(2, textY - 3, RIBBON_WIDTH, textHeight);
+        panel.addActor(shadow);
+        Label praise = GamesLook.label(skin, GamesStrings.praise(result.stars()), 46f, Color.WHITE);
+        praise.setBounds(0, textY, RIBBON_WIDTH, textHeight);
+        panel.addActor(praise);
 
         Table content = new Table();
-        content.setBounds(x + 40, CARD_BOTTOM + 60, CARD_WIDTH - 80, CARD_HEIGHT - 130);
+        content.setBounds(cardX + 30, 80, CARD_WIDTH - 60, ribbonY - 80);
         content.top();
-        Label praise = GamesLook.label(skin, GamesStrings.praise(result.stars()), 2.6f, GamesLook.NAVY);
-        content.add(praise).padTop(UiConfig.GAP).row();
-
         Table stars = new Table();
         Image[] images = new Image[3];
         for (int i = 0; i < 3; i++) {
             images[i] = GamesLook.picture(pictures.starEmpty);
-            stars.add(images[i]).size(STAR).pad(2);
+            stars.add(images[i]).size(STAR).pad(3);
         }
-        content.add(stars).padTop(UiConfig.GAP * 2).row();
-
-        Label best = GamesLook.label(skin, result.newBest() ? GamesStrings.NEW_BEST : "", 2f,
-                new Color(0.90f, 0.45f, 0.05f, 1f));
+        content.add(stars).padTop(UiConfig.GAP).row();
+        Label best = GamesLook.label(skin, result.newBest() ? GamesStrings.NEW_BEST : "", 30f, ORANGE);
         best.getColor().a = 0f;
-        content.add(best).padTop(UiConfig.GAP).row();
-
+        content.add(best).height(44).padTop(UiConfig.GAP / 2f).row();
         Table coins = new Table();
-        coins.add(GamesLook.picture(pictures.coins)).size(64).padRight(UiConfig.GAP);
-        coins.add(GamesLook.label(skin, String.format(GamesStrings.PLUS_COINS, result.coins()), 2.4f, GamesLook.NAVY));
-        content.add(coins).padTop(UiConfig.GAP).row();
+        coins.add(GamesLook.picture(pictures.coins)).size(60).padRight(UiConfig.GAP);
+        coins.add(GamesLook.label(skin, String.format(GamesStrings.PLUS_COINS, result.coins()), 40f, GamesLook.NAVY));
+        content.add(coins).row();
         if (time != null) {
             content.add(GamesLook.label(skin, String.format(GamesStrings.TIME, time), GamesLook.TEXT, GamesLook.SOFT))
                     .padTop(UiConfig.GAP / 2f);
         }
-        addActor(content);
+        panel.addActor(content);
 
         Table buttons = new Table();
         buttons.setBounds(0, CARD_BOTTOM - UiConfig.MIN_TOUCH_SIZE - UiConfig.GAP * 3,
@@ -78,9 +93,8 @@ final class ResultCard extends Group {
         // Appear, then fill the stars one by one.
         getColor().a = 0f;
         addAction(Actions.fadeIn(0.25f));
-        card.setOrigin(Align.center);
-        card.setScale(0.9f);
-        card.addAction(Actions.scaleTo(1f, 1f, 0.3f, Interpolation.swingOut));
+        panel.setScale(0.85f);
+        panel.addAction(Actions.scaleTo(1f, 1f, 0.35f, Interpolation.swingOut));
         float at = 0.5f;
         for (int i = 0; i < result.stars(); i++) {
             Image star = images[i];
