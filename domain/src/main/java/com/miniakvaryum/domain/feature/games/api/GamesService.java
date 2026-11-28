@@ -4,6 +4,8 @@ import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
+import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
+import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
 import com.miniakvaryum.domain.feature.games.pixelart.PixelContent;
@@ -39,6 +41,7 @@ public final class GamesService {
     private final EventBus events;
     private final RandomSource random;
     private final Runnable onChange;
+    private final CrosswordGenerator crosswords = new CrosswordGenerator(CrosswordLayouts.defaults());
     private final PixelPicker pixelArt = new PixelPicker(PixelContent.defaults());
     private final DifferenceGenerator differences = new DifferenceGenerator(DifferenceContent.defaults());
     private final Map<GameId, Map<Level, GameRecord>> records = new EnumMap<>(GameId.class);
@@ -90,6 +93,11 @@ public final class GamesService {
     /** Picks the pictures of "Pixel art". */
     public PixelPicker pixelArt() {
         return pixelArt;
+    }
+
+    /** Makes the puzzles of "Math crossword". */
+    public CrosswordGenerator crosswords() {
+        return crosswords;
     }
 
     /** The random source for the puzzles of the games. */
