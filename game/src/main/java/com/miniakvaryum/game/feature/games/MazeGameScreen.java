@@ -7,8 +7,6 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Action;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -28,8 +26,9 @@ import java.util.List;
 
 /**
  * B3 "Find the way": numbered fish at the bottom, a treasure and dead ends at the top, tangled
- * water paths between them. "Which fish finds the treasure?" The child may follow any path with
- * a finger (the path lights up), then taps a fish: it swims its path; at the treasure the chest
+ * water paths between them. "Which fish finds the treasure?" The child follows the paths with the
+ * eyes (or a finger; nothing lights up, that would give the answer away, D-077), then taps a fish:
+ * its path comes to the top in another color and the fish swims it; at the treasure the chest
  * opens, at a dead end it is one mistake and the fish comes back. Five maps per game. The maps
  * come from the domain ({@code MazeGenerator}), so every path is exact.
  */
@@ -42,7 +41,6 @@ final class MazeGameScreen extends PlayScreen {
     private static final float END_H = 84f;
     private static final float END_Y = 474f;
     private static final float SWIM_SPEED = 260f;
-    private static final float TRACE_DISTANCE = 34f;
     private static final Color[] FISH_COLORS = {
         Color.valueOf("FF8A3D"), Color.valueOf("B07CFF"), Color.valueOf("4CC56A"), Color.valueOf("FF6FA8"),
         Color.valueOf("FFD23F")};
@@ -71,11 +69,10 @@ final class MazeGameScreen extends PlayScreen {
 
     @Override
     protected void howToPlay() {
-        // The hand follows the first part of a path with a finger.
-        List<Vector2> path = paths.path(0);
-        Vector2 from = paths.localToStageCoordinates(new Vector2(path.get(0)));
-        Vector2 to = paths.localToStageCoordinates(new Vector2(path.get(path.size() / 2)));
-        showHand(HowToPlayHand.drag(pictures, from, to, pictures.glow, 40, 40));
+        // The hand taps a fish (the middle one).
+        Group one = fish.get(fish.size() / 2);
+        showHand(HowToPlayHand.tap(pictures, one.localToStageCoordinates(
+                new Vector2(one.getWidth() / 2f, one.getHeight() * 0.4f))));
     }
 
     private void showMap() {
@@ -108,26 +105,7 @@ final class MazeGameScreen extends PlayScreen {
         paths = new MazePaths(pictures.white, pictures.file("games/maze/dot.png"), map, laneX, PATH_FROM, PATH_TO,
                 colors);
         paths.setSize(UiConfig.VIEW_WIDTH, PlayScreen.PLAY_HEIGHT);
-        paths.addListener(new InputListener() {
-            @Override
-            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-                hideHand();
-                trace(x, y);
-                return true;
-            }
-
-            @Override
-            public void touchDragged(InputEvent event, float x, float y, int pointer) {
-                trace(x, y);
-            }
-
-            @Override
-            public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-                if (!swimming) {
-                    paths.light(-1);
-                }
-            }
-        });
+        paths.setTouchable(Touchable.disabled);
         play.addActor(paths);
 
         for (int lane = 0; lane < n; lane++) {
@@ -175,12 +153,6 @@ final class MazeGameScreen extends PlayScreen {
         label.setTouchable(Touchable.disabled);
         group.addActor(label);
         return group;
-    }
-
-    private void trace(float x, float y) {
-        if (!swimming) {
-            paths.light(paths.pathNear(x, y, TRACE_DISTANCE));
-        }
     }
 
     private void picked(int index) {
