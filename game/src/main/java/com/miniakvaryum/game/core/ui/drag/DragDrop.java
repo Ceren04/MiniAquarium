@@ -40,6 +40,7 @@ public final class DragDrop {
     private final List<Actor> targets = new ArrayList<>();
     private final Map<Actor, Color> targetColors = new HashMap<>();
     private final List<Runnable> onPickUp = new ArrayList<>();
+    private java.util.function.Consumer<Actor> onTap;
     private Actor lit;
 
     public DragDrop(DropListener listener) {
@@ -64,11 +65,22 @@ public final class DragDrop {
         onPickUp.add(action);
     }
 
+    /**
+     * Lets a tap on an item (finger down and up without moving) do something, for example answer
+     * with it. The item stays where it is.
+     */
+    public void onTap(java.util.function.Consumer<Actor> action) {
+        onTap = action;
+    }
+
     /** Makes an item draggable. Its position when it is picked up is its home. */
     public void addItem(Actor item) {
         item.setTouchable(Touchable.enabled);
         item.addListener(new InputListener() {
+            private static final float TAP_DISTANCE = 14f;
             private final Vector2 home = new Vector2();
+            private final Vector2 down = new Vector2();
+            private boolean moved;
             private int homeIndex;
             private int pointer = -1;
 
@@ -78,6 +90,8 @@ public final class DragDrop {
                     return false;
                 }
                 pointer = finger;
+                down.set(event.getStageX(), event.getStageY());
+                moved = false;
                 home.set(item.getX(), item.getY());
                 homeIndex = item.getZIndex();
                 item.toFront();
@@ -91,6 +105,7 @@ public final class DragDrop {
             @Override
             public void touchDragged(InputEvent event, float x, float y, int finger) {
                 if (finger == pointer) {
+                    moved |= down.dst(event.getStageX(), event.getStageY()) > TAP_DISTANCE;
                     follow(event);
                     light(targetUnder(item));
                 }
@@ -102,6 +117,12 @@ public final class DragDrop {
                     return;
                 }
                 pointer = -1;
+                if (!moved && onTap != null) {
+                    item.setScale(1f);
+                    item.setPosition(home.x, home.y);
+                    onTap.accept(item);
+                    return;
+                }
                 Actor target = targetUnder(item);
                 unlight();
                 item.setScale(1f);

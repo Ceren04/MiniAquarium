@@ -16,7 +16,7 @@ final class GamesStrings {
     static final String STARS_OF = "%d / %d";
     static final String COIN = "1 coin";
     static final String COINS = "%d coins";
-    static final String ENERGY_COST = "%d energy";
+    static final String ENERGY_COST = "\u2212%d energy";
     static final String SLEEPING = "The fish are sleeping. You can play again at 7 am.";
     static final String MORE_ENERGY = "More energy in %d min";
     static final String QUIT = "Quit";
