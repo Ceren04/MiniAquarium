@@ -8,26 +8,28 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.GameRun;
-import com.miniakvaryum.domain.feature.games.practice.PracticePuzzle;
+import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator;
+import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator.Fish;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.drag.DragDrop;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Stands in for a learning game until it is built (step 1 of the games plan): each fish goes into
- * the tank of its color. It runs the whole frame for real (energy, mistakes, stars, coins, the
- * hand, drag and drop, sounds), so every game can be tried from the first day.
+ * A3 "Fish home": colored fish bowls on a table and fish that swim below. Drag each fish into the
+ * bowl of its color; it swims on in there and the bowl bounces. A wrong bowl sends the fish back
+ * (one mistake). Easy 3 bowls and 6 fish; Medium 5 bowls and 10 fish, 4 on the screen at a time;
+ * Hard 6 bowls and 18 fish, half of them spotted (the body color counts). The games come from the
+ * domain ({@code FishHomeGenerator}).
  */
-final class PracticeGameScreen extends PlayScreen {
+final class FishHomeGameScreen extends PlayScreen {
 
-    private static final String[] COLORS = {"red", "blue", "yellow", "green", "purple", "orange"};
     private static final float FISH_WIDTH = 112f;
     private static final float FISH_HEIGHT = 84f;
     private static final float TANK_WIDTH = 200f;
@@ -37,45 +39,49 @@ final class PracticeGameScreen extends PlayScreen {
     /** Where the bowls stand on the table of the room picture. */
     private static final float TABLE_TOP = 92f;
 
-    private final Texture[] fishPictures = new Texture[COLORS.length];
-    private final Texture[] tankPictures = new Texture[COLORS.length];
+    private static final float FISH_Y = 330f;
+
+    private final List<Fish> waiting = new ArrayList<>();
+    private DragDrop drag;
+    private int slots;
+    private float[] slotX;
     private final Map<Actor, Integer> inTanks = new HashMap<>();
     private int placed;
     private int total;
     private Image firstFish;
     private Image firstTank;
-    private int firstColor;
 
-    PracticeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds, GameId game) {
-        super(flow, pictures, sounds, game, pictures.room, Scene.room(pictures, flow.games()::isBedtime));
-        for (int c = 0; c < COLORS.length; c++) {
-            fishPictures[c] = pictures.file("games/fishhome/fish-" + COLORS[c] + ".png");
-            tankPictures[c] = pictures.file("games/fishhome/tank-" + COLORS[c] + ".png");
-        }
+    FishHomeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds) {
+        super(flow, pictures, sounds, GameId.FISH_HOME, pictures.room, Scene.room(pictures, flow.games()::isBedtime));
+    }
+
+    private Texture fishPicture(Fish fish) {
+        return pictures.file("games/fishhome/fish-" + (fish.spotted() ? "spotted-" : "") + fish.color().file() + ".png");
     }
 
     @Override
     protected void newGame(GameRun run) {
-        PracticePuzzle puzzle = PracticePuzzle.make(run.level(), flow.games().random());
+        FishHomeGenerator.Game game = flow.games().fishHomes().make(run.level(), flow.games().random());
         placed = 0;
         inTanks.clear();
-        total = puzzle.fish().size();
+        waiting.clear();
+        waiting.addAll(game.fish());
+        total = game.fish().size();
         progress(0, total);
 
-        Label note = GamesLook.label(skin, String.format(GamesStrings.PRACTICE, GamesStrings.game(game)),
-                GamesLook.TEXT, GamesLook.NAVY);
-        note.setBounds(0, PLAY_HEIGHT - 70, UiConfig.VIEW_WIDTH, 50);
-        play.addActor(note);
-
-        DragDrop drag = new DragDrop(this::dropped);
+        drag = new DragDrop(this::dropped);
         drag.onPickUp(this::hideHand);
 
-        List<Integer> tanks = puzzle.tanks();
-        float tankGap = (UiConfig.VIEW_WIDTH - tanks.size() * TANK_WIDTH) / (tanks.size() + 1);
+        List<FishHomeGenerator.Color> tanks = game.tanks();
+        float tankWidth = Math.min(TANK_WIDTH, (UiConfig.VIEW_WIDTH - (tanks.size() + 1) * 12f) / tanks.size());
+        float tankHeight = tankWidth * TANK_HEIGHT / TANK_WIDTH;
+        float tankGap = (UiConfig.VIEW_WIDTH - tanks.size() * tankWidth) / (tanks.size() + 1);
+        firstTank = null;
         for (int i = 0; i < tanks.size(); i++) {
-            Image tank = GamesLook.picture(tankPictures[tanks.get(i)]);
-            tank.setBounds(tankGap + i * (TANK_WIDTH + tankGap), TABLE_TOP, TANK_WIDTH, TANK_HEIGHT);
+            Image tank = GamesLook.picture(pictures.file("games/fishhome/tank-" + tanks.get(i).file() + ".png"));
+            tank.setBounds(tankGap + i * (tankWidth + tankGap), TABLE_TOP, tankWidth, tankHeight);
             tank.setUserObject(tanks.get(i));
+            tank.setOrigin(Align.bottom);
             play.addActor(tank);
             drag.addTarget(tank);
             if (i == 0) {
@@ -83,31 +89,50 @@ final class PracticeGameScreen extends PlayScreen {
             }
         }
 
-        List<Integer> fish = puzzle.fish();
-        float fishGap = (UiConfig.VIEW_WIDTH - fish.size() * FISH_WIDTH) / (fish.size() + 1);
+        // The fish swim in a row; only a few at a time, the next one takes a free place.
+        slots = game.visible();
+        float fishGap = (UiConfig.VIEW_WIDTH - slots * FISH_WIDTH) / (slots + 1);
+        slotX = new float[slots];
         firstFish = null;
-        for (int i = 0; i < fish.size(); i++) {
-            Image one = GamesLook.picture(fishPictures[fish.get(i)]);
-            one.setBounds(fishGap + i * (FISH_WIDTH + fishGap), 360, FISH_WIDTH, FISH_HEIGHT);
-            one.setUserObject(fish.get(i));
-            play.addActor(one);
-            drag.addItem(one);
-            if (firstFish == null && fish.get(i).equals(tanks.get(0))) {
-                firstFish = one;
-                firstColor = fish.get(i);
-            }
+        for (int i = 0; i < slots; i++) {
+            slotX[i] = fishGap + i * (FISH_WIDTH + fishGap);
+            nextFish(i);
+        }
+    }
+
+    /** Puts the next waiting fish on a free place of the row. */
+    private void nextFish(int slot) {
+        if (waiting.isEmpty()) {
+            return;
+        }
+        Fish fish = waiting.remove(0);
+        Image one = GamesLook.picture(fishPicture(fish));
+        one.setBounds(slotX[slot], FISH_Y + (slot % 2) * 30f, FISH_WIDTH, FISH_HEIGHT);
+        one.setUserObject(fish);
+        one.setName(String.valueOf(slot));
+        one.getColor().a = 0f;
+        one.addAction(Actions.fadeIn(0.3f));
+        play.addActor(one);
+        drag.addItem(one);
+        if (firstFish == null && firstTank != null && fish.color() == firstTank.getUserObject()) {
+            firstFish = one;
         }
     }
 
     @Override
     protected void howToPlay() {
+        if (firstFish == null) {
+            return;
+        }
         Vector2 from = firstFish.localToStageCoordinates(new Vector2(FISH_WIDTH / 2f, FISH_HEIGHT / 2f));
-        Vector2 to = firstTank.localToStageCoordinates(new Vector2(TANK_WIDTH / 2f, TANK_HEIGHT / 2f));
-        showHand(HowToPlayHand.drag(pictures, from, to, fishPictures[firstColor], FISH_WIDTH, FISH_HEIGHT));
+        Vector2 to = firstTank.localToStageCoordinates(new Vector2(firstTank.getWidth() / 2f,
+                firstTank.getHeight() / 2f));
+        showHand(HowToPlayHand.drag(pictures, from, to, fishPicture((Fish) firstFish.getUserObject()), FISH_WIDTH,
+                FISH_HEIGHT));
     }
 
     private boolean dropped(Actor fish, Actor tank) {
-        if (!fish.getUserObject().equals(tank.getUserObject())) {
+        if (((Fish) fish.getUserObject()).color() != tank.getUserObject()) {
             mistake();
             return false;
         }
@@ -123,6 +148,9 @@ final class PracticeGameScreen extends PlayScreen {
                         Actions.moveToAligned(middleX, waterY, Align.center, 0.25f),
                         Actions.scaleTo(IN_TANK, IN_TANK, 0.25f)),
                 Actions.run(() -> fish.addAction(new SwimInTank(tank, waterY, inTank, this::sleeping)))));
+        // The tank comes alive a little more with every fish.
+        tank.addAction(Actions.sequence(Actions.scaleTo(1.06f, 0.95f, 0.1f), Actions.scaleTo(1f, 1f, 0.2f)));
+        nextFish(Integer.parseInt(fish.getName()));
         placed++;
         progress(placed, total);
         if (placed == total) {

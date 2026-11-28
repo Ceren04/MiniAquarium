@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * A1 "Who says that?": a seashell megaphone plays an animal sound and shows it in a speech bubble
- * ("Moo!"); tapping the megaphone plays it again. Animals float below, each in a bubble. Drag
+ * ("Moo!"); the button "Listen again" (or a tap on the megaphone) plays it again. Animals float below, each in a bubble. Drag
  * (or tap) the right animal into the big glowing stage bubble: it hops there and its name
  * appears ("Cow!"); a wrong one floats back, counts as a mistake and the sound plays again.
  * Eight sounds per game. Without a sound file (or sound output) the speech bubble alone is the
@@ -98,6 +98,12 @@ final class AnimalSoundsGameScreen extends PlayScreen {
         bubble.setPosition(240f, 495f - bubble.getHeight() / 2f);
         bubble.setTouchable(Touchable.disabled);
         play.addActor(bubble);
+        com.badlogic.gdx.scenes.scene2d.ui.TextButton again = button(GamesStrings.LISTEN_AGAIN, () -> {
+            hideHand();
+            playSound();
+        });
+        again.setBounds(50f, 330f, 260f, UiConfig.MIN_TOUCH_SIZE);
+        play.addActor(again);
 
         // The stage: a big glowing bubble.
         stage = new Group();

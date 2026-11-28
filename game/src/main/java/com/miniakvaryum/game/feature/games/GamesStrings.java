@@ -31,13 +31,13 @@ final class GamesStrings {
     static final String TIME = "Time %s";
     static final String PLAY_AGAIN = "Play again";
     static final String HINT = "Hint";
+    static final String LISTEN_AGAIN = "Listen again";
     static final String WHICH_FISH = "Which fish finds the treasure?";
     static final String ERASER = "Eraser";
     static final String CHECK = "Check";
     static final String NO_WRONG_SQUARES = "No wrong squares so far!";
     static final String WRONG_SQUARES = "%d wrong";
     static final String LOOK_CAREFULLY = "Look carefully!";
-    static final String PRACTICE = "Practice game: %s is coming soon. Put each fish into its tank!";
 
     private GamesStrings() {
     }
