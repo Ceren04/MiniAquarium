@@ -20,6 +20,8 @@ final class GamesPictures {
 
     private final ShapeTextures shapes;
     private final Map<AgeGroup, Texture> headers = new EnumMap<>(AgeGroup.class);
+    private final Map<String, Texture> files = new java.util.HashMap<>();
+    private final Map<AgeGroup, Texture> seas = new EnumMap<>(AgeGroup.class);
     private final Map<GameId, Texture> tiles = new EnumMap<>(GameId.class);
     final Texture starFull;
     final Texture starEmpty;
@@ -29,7 +31,10 @@ final class GamesPictures {
     final Texture ribbon;
     final Texture coins;
     final Texture bubble;
-    final Texture seaweed;
+    final Texture glow;
+    final Texture ray;
+    final Texture beam;
+    final Texture room;
 
     GamesPictures(ShapeTextures shapes, Skin skin) {
         this.shapes = shapes;
@@ -42,7 +47,10 @@ final class GamesPictures {
         ribbon = shapes.smoothFileOr("games/common/result-ribbon.png", () -> shapes.rect(8, 2, Color.CORAL));
         coins = shapes.smoothFileOr("trophies/coins.png", () -> shapes.circle(64, Color.GOLD));
         bubble = shapes.smoothFileOr("trophies/bubble.png", () -> shapes.circle(32, new Color(1f, 1f, 1f, 0.5f)));
-        seaweed = shapes.smoothFileOr("games/difference/diff-seaweed.png", () -> shapes.rect(4, 8, Color.FOREST));
+        glow = shapes.smoothFileOr("games/scenes/glow.png", () -> shapes.circle(32, new Color(1f, 1f, 1f, 0.3f)));
+        ray = shapes.smoothFileOr("games/scenes/ray.png", () -> shapes.rect(4, 16, new Color(1f, 1f, 1f, 0.1f)));
+        beam = shapes.smoothFileOr("games/scenes/beam.png", () -> shapes.rect(16, 8, new Color(1f, 1f, 1f, 0.1f)));
+        room = shapes.smoothFileOr("games/fishhome/room.jpg", () -> shapes.rect(16, 9, Color.SKY));
     }
 
     Texture header(AgeGroup group) {
@@ -51,6 +59,15 @@ final class GamesPictures {
             case SMART_FISH -> "smart";
             case OCEAN_SCIENTISTS -> "ocean";
         } + ".jpg", () -> shapes.rect(16, 9, NAVY)));
+    }
+
+    /** The background of the sea scene of a group: water and ground only. */
+    Texture sea(AgeGroup group) {
+        return seas.computeIfAbsent(group, g -> shapes.smoothFileOr("games/scenes/" + switch (g) {
+            case LITTLE_EXPLORERS -> "little";
+            case SMART_FISH -> "smart";
+            case OCEAN_SCIENTISTS -> "ocean";
+        } + "/bg.jpg", () -> header(g)));
     }
 
     Texture tile(GameId game) {
@@ -69,6 +86,6 @@ final class GamesPictures {
 
     /** Any other picture below the assets folder, smooth, with a gray stand-in. */
     Texture file(String path) {
-        return shapes.smoothFileOr(path, () -> shapes.circle(64, Color.LIGHT_GRAY));
+        return files.computeIfAbsent(path, p -> shapes.smoothFileOr(p, () -> shapes.circle(64, Color.LIGHT_GRAY)));
     }
 }

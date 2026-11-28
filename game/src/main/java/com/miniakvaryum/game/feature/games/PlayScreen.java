@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
@@ -38,6 +39,8 @@ abstract class PlayScreen extends BaseScreen {
     protected final Group play = new Group();
 
     private final Group overlay = new Group();
+    private final Scene scene;
+    private final Table bar;
     private final Label progress;
     private final Label mistakesLabel;
     private final Label timeLabel;
@@ -48,19 +51,24 @@ abstract class PlayScreen extends BaseScreen {
     private boolean paused;
     private HowToPlayHand hand;
 
-    PlayScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds, GameId game) {
-        super(flow.ui().skin());
+    /**
+     * @param backdrop the background picture of the game
+     * @param scene    what moves in front of it
+     */
+    PlayScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds, GameId game, Texture backdrop, Scene scene) {
+        super(flow.ui().skin(), true);
+        this.scene = scene;
         this.flow = flow;
         this.pictures = pictures;
         this.sounds = sounds;
         this.game = game;
 
-        setBackdrop(pictures.header(game.group()), Color.WHITE);
-        stage.addActor(new SeaLife(pictures, game.group(), false));
+        setBackdrop(backdrop, Color.WHITE);
+        stage.addActor(scene);
         play.setBounds(0, 0, UiConfig.VIEW_WIDTH, PLAY_HEIGHT);
         stage.addActor(play);
 
-        Table bar = new Table();
+        bar = new Table();
         bar.setBackground(GamesLook.fill(skin, GamesLook.TOP_BAR));
         bar.setBounds(0, PLAY_HEIGHT, UiConfig.VIEW_WIDTH, BAR_HEIGHT);
         bar.pad(0, UiConfig.GAP * 2, 0, UiConfig.GAP);
@@ -150,13 +158,28 @@ abstract class PlayScreen extends BaseScreen {
         String time = showsTime() ? GamesStrings.clock((long) (elapsed * 1000)) : null;
         stage.addAction(Actions.sequence(Actions.delay(0.6f), Actions.run(() -> {
             sounds.play("ui/win");
-            overlay.addActor(new ResultCard(skin, pictures, sounds, result, time,
+            overlay.addActor(new ResultCard(stage.getWidth(), stage.getHeight(), skin, pictures, sounds, result, time,
                     button(GamesStrings.PLAY_AGAIN, this::playAgain),
                     button(GamesStrings.BACK, this::leave)));
         })));
     }
 
     // ------------------------------------------------------------ frame
+
+    /**
+     * The background, the scene, the top bar and the overlays fill the window; the game itself
+     * keeps its 1280 x 640 area in the middle.
+     */
+    @Override
+    protected void onResize(float width, float height) {
+        scene.setSize(width, height);
+        bar.setBounds(0, height - BAR_HEIGHT, width, BAR_HEIGHT);
+        play.setPosition((width - UiConfig.VIEW_WIDTH) / 2f, Math.max(0f, (height - UiConfig.VIEW_HEIGHT) / 2f));
+        overlay.setSize(width, height);
+        for (com.badlogic.gdx.scenes.scene2d.Actor child : overlay.getChildren()) {
+            child.setSize(width, height);
+        }
+    }
 
     @Override
     protected void onShow() {
@@ -221,11 +244,10 @@ abstract class PlayScreen extends BaseScreen {
             return;
         }
         paused = true;
-        Group dialog = new Group();
-        dialog.setSize(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
-        Image dim = new Image(GamesLook.fill(skin, GamesLook.DIM));
-        dim.setFillParent(true);
-        dialog.addActor(dim);
+        Table dialog = new Table();
+        dialog.setBackground(GamesLook.fill(skin, GamesLook.DIM));
+        dialog.setFillParent(true);
+        dialog.setTouchable(Touchable.enabled);
         Table card = new Table();
         card.setBackground(GamesLook.card(skin));
         card.pad(UiConfig.GAP * 3);
@@ -236,9 +258,7 @@ abstract class PlayScreen extends BaseScreen {
             paused = false;
             dialog.remove();
         })).size(260, UiConfig.MIN_TOUCH_SIZE);
-        card.pack();
-        card.setPosition(UiConfig.VIEW_WIDTH / 2f, UiConfig.VIEW_HEIGHT / 2f, Align.center);
-        dialog.addActor(card);
+        dialog.add(card);
         overlay.addActor(dialog);
     }
 }

@@ -34,6 +34,8 @@ final class PracticeGameScreen extends PlayScreen {
     private static final float TANK_HEIGHT = 190f;
 
     private static final float IN_TANK = 0.45f;
+    /** Where the bowls stand on the table of the room picture. */
+    private static final float TABLE_TOP = 92f;
 
     private final Texture[] fishPictures = new Texture[COLORS.length];
     private final Texture[] tankPictures = new Texture[COLORS.length];
@@ -45,7 +47,7 @@ final class PracticeGameScreen extends PlayScreen {
     private int firstColor;
 
     PracticeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds, GameId game) {
-        super(flow, pictures, sounds, game);
+        super(flow, pictures, sounds, game, pictures.room, Scene.room(pictures));
         for (int c = 0; c < COLORS.length; c++) {
             fishPictures[c] = pictures.file("games/fishhome/fish-" + COLORS[c] + ".png");
             tankPictures[c] = pictures.file("games/fishhome/tank-" + COLORS[c] + ".png");
@@ -72,7 +74,7 @@ final class PracticeGameScreen extends PlayScreen {
         float tankGap = (UiConfig.VIEW_WIDTH - tanks.size() * TANK_WIDTH) / (tanks.size() + 1);
         for (int i = 0; i < tanks.size(); i++) {
             Image tank = GamesLook.picture(tankPictures[tanks.get(i)]);
-            tank.setBounds(tankGap + i * (TANK_WIDTH + tankGap), 40, TANK_WIDTH, TANK_HEIGHT);
+            tank.setBounds(tankGap + i * (TANK_WIDTH + tankGap), TABLE_TOP, TANK_WIDTH, TANK_HEIGHT);
             tank.setUserObject(tanks.get(i));
             play.addActor(tank);
             drag.addTarget(tank);

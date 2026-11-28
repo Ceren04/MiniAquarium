@@ -10,17 +10,16 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 /** "Other games": the three groups; the child's own is marked "Your games". */
 final class OtherGamesScreen extends BaseScreen {
 
-    private static final Color DARKER = new Color(0.45f, 0.5f, 0.6f, 1f);
     private static final float CARD_WIDTH = 380f;
     private static final float CARD_HEIGHT = 340f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
     private final Table content = new Table();
-    private SeaLife life;
+    private Scene scene;
 
     OtherGamesScreen(GamesFlow flow, GamesPictures pictures) {
-        super(flow.ui().skin());
+        super(flow.ui().skin(), true);
         this.flow = flow;
         this.pictures = pictures;
         Table root = newRootTable();
@@ -28,13 +27,21 @@ final class OtherGamesScreen extends BaseScreen {
     }
 
     @Override
-    protected void onShow() {
-        setBackdrop(pictures.header(flow.ownGroup()), DARKER);
-        if (life != null) {
-            life.remove();
+    protected void onResize(float width, float height) {
+        if (scene != null) {
+            scene.setSize(width, height);
         }
-        life = new SeaLife(pictures, flow.ownGroup(), false);
-        stage.getRoot().addActorAt(0, life);
+    }
+
+    @Override
+    protected void onShow() {
+        setBackdrop(pictures.sea(flow.ownGroup()), Color.WHITE);
+        if (scene != null) {
+            scene.remove();
+        }
+        scene = Scene.sea(pictures, flow.ownGroup());
+        scene.setSize(stage.getWidth(), stage.getHeight());
+        stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
         content.add(GamesLook.label(skin, GamesStrings.CHOOSE_GROUP, GamesLook.TITLE, Color.WHITE)).left().row();
         Table cards = new Table();
