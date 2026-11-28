@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * Draws the water paths of a "Find the way" map: from each fish up its lanes, crossing others in
  * soft S-curves, to its end. Each path is drawn with a dark edge and then its fill, path after
- * path, so at a crossing one path clearly lies over the other. One path can be lit (the one under
- * the finger, or the one a fish swims).
+ * path, so at a crossing one path clearly lies over the other. The path a fish swims is lit: it
+ * comes to the top in another color.
  */
 final class MazePaths extends Actor {
 
@@ -68,22 +68,6 @@ final class MazePaths extends Actor {
 
     void light(int fish) {
         lit = fish;
-    }
-
-    /** The path closest to a point, or -1 if none is nearer than {@code within}. */
-    int pathNear(float x, float y, float within) {
-        int best = -1;
-        float bestDistance = within * within;
-        for (int f = 0; f < paths.size(); f++) {
-            for (Vector2 p : paths.get(f)) {
-                float d = p.dst2(x, y);
-                if (d < bestDistance) {
-                    bestDistance = d;
-                    best = f;
-                }
-            }
-        }
-        return best;
     }
 
     @Override
