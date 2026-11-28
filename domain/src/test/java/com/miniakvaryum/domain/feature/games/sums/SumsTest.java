@@ -4,12 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.games.api.Level;
+import com.miniakvaryum.domain.feature.games.sums.SumQuestion.Asked;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** Plan B2: eight different questions within the level, close and different answers. */
+/** Plan B2 (D-075): eight different picture questions within the level, close answers. */
 class SumsTest {
 
     private final SumsGenerator generator = new SumsGenerator();
@@ -32,29 +33,34 @@ class SumsTest {
     @Test
     void questionsFollowTheLevel() {
         for (Level level : Level.values()) {
-            int[] rules = SumsGenerator.rulesOf(level);
+            int[] r = SumsGenerator.rulesOf(level);
             for (long seed = 0; seed < 500; seed++) {
                 List<SumQuestion> questions = generator.make(level, seeded(seed));
                 assertThat(questions).hasSize(SumsGenerator.QUESTIONS);
-                assertThat(new HashSet<>(questions.stream().map(q -> q.a() + "+" + q.b() + q.missing()).toList()))
+                assertThat(new HashSet<>(questions.stream().map(q -> q.a() + "+" + q.b() + q.asked()).toList()))
                         .hasSize(SumsGenerator.QUESTIONS);
-                long digits = questions.stream().filter(q -> !q.pictures()).count();
-                long missing = questions.stream().filter(SumQuestion::missing).count();
-                assertThat(digits).isEqualTo(level == Level.HARD ? 4 : 0);
-                assertThat(missing).isEqualTo(level == Level.HARD ? 2 : 0);
+                assertThat(questions.stream().filter(q -> q.asked() == Asked.FIRST).count()).isEqualTo(r[3] / 2);
+                assertThat(questions.stream().filter(q -> q.asked() == Asked.SECOND).count()).isEqualTo(r[3] / 2);
                 for (SumQuestion q : questions) {
                     assertThat(q.a()).isPositive();
                     assertThat(q.b()).isPositive();
-                    assertThat(q.sum()).isLessThanOrEqualTo(rules[0]);
-                    if (q.pictures()) {
-                        assertThat(q.a()).isLessThanOrEqualTo(SumsGenerator.MAX_GROUP);
-                        assertThat(q.b()).isLessThanOrEqualTo(SumsGenerator.MAX_GROUP);
+                    if (q.asked() == Asked.SUM) {
+                        assertThat(q.sum()).isBetween(r[0], r[1]);
+                        assertThat(q.a()).isLessThanOrEqualTo(r[4]);
+                        assertThat(q.b()).isLessThanOrEqualTo(r[4]);
+                    } else {
+                        assertThat(q.sum()).isLessThanOrEqualTo(r[5]);
                     }
-                    assertThat(q.missing()).isEqualTo(q.missing() && !q.pictures());
-                    assertThat(q.options()).hasSize(rules[1]).doesNotHaveDuplicates().contains(q.answer());
+                    assertThat(q.options()).hasSize(r[2]).doesNotHaveDuplicates().contains(q.answer());
                     assertThat(q.options()).allMatch(o -> o >= 1 && Math.abs(o - q.answer()) <= (q.answer() <= 2 ? 4 : 2));
                 }
             }
         }
+    }
+
+    @Test
+    void theLevelsDoNotOverlap() {
+        assertThat(SumsGenerator.rulesOf(Level.EASY)[1]).isLessThan(SumsGenerator.rulesOf(Level.MEDIUM)[0]);
+        assertThat(SumsGenerator.rulesOf(Level.HARD)[1]).isGreaterThan(SumsGenerator.rulesOf(Level.MEDIUM)[1]);
     }
 }

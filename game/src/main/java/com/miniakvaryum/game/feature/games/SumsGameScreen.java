@@ -16,6 +16,7 @@ import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.GameRun;
 import com.miniakvaryum.domain.feature.games.sums.SumQuestion;
+import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.drag.DragDrop;
@@ -24,18 +25,21 @@ import java.util.List;
 
 /**
  * B2 "Sea sums": "3 clownfish + 2 clownfish = ?" on a card in the middle, answer bubbles below.
+ * Everything is pictures (D-075); in Hard some questions hide a group instead of the sum.
  * Drag the right bubble into the question box, or tap it. Right: the creatures swim together and
  * the number appears, then the next question; wrong: the bubble floats back, one mistake. Eight
- * questions; in Hard half of them are digits and two ask for the missing number ("7 + ? = 12").
+ * questions.
  * The questions come from the domain ({@code SumsGenerator}).
  */
 final class SumsGameScreen extends PlayScreen {
 
     private static final float CARD_W = 1140f;
-    private static final float CARD_H = 300f;
-    private static final float CARD_Y = 250f;
-    private static final float GROUP_W = 330f;
-    private static final float CREATURE = 64f;
+    private static final float CARD_H = 320f;
+    private static final float CARD_Y = 240f;
+    private static final float GROUP_W = 320f;
+    private static final float SIGN_W = 80f;
+    private static final float CREATURE = 62f;
+
     private static final float BOX = 140f;
     private static final float BUBBLE = 100f;
     private static final float BUBBLE_Y = 70f;
@@ -90,7 +94,6 @@ final class SumsGameScreen extends PlayScreen {
         play.addActor(card);
 
         float middle = CARD_Y + CARD_H / 2f;
-        float x = (UiConfig.VIEW_WIDTH - CARD_W) / 2f + 30f;
         box = new Table();
         box.setBackground(GamesLook.rounded(skin, BOX_COLOR));
         boxText = GamesLook.label(skin, "?", 80f, GamesLook.NAVY);
@@ -98,34 +101,33 @@ final class SumsGameScreen extends PlayScreen {
         box.setSize(BOX, BOX);
         box.setTransform(true);
         box.setOrigin(Align.center);
-        if (q.pictures()) {
-            x = group(q.a(), q.kind(), x, middle);
-            x = sign("+", x, middle);
-            x = group(q.b(), q.kind(), x, middle);
-            x = sign("=", x, middle);
-            box.setPosition(x + 10f, middle - BOX / 2f);
-            play.addActor(box);
-        } else {
-            // Digits, centered: "8 + 7 = ?" or "7 + ? = 12".
-            float[] widths = {BOX, 70, BOX, 70, BOX};
-            float total = 0;
-            for (float w : widths) {
-                total += w;
+
+        // Three parts: a + b = c; one of them is the "?" box, the others are pictures.
+        int[] parts = {q.a(), q.b(), q.sum()};
+        int boxAt = switch (q.asked()) {
+            case FIRST -> 0;
+            case SECOND -> 1;
+            case SUM -> 2;
+        };
+        int rows = 1;
+        for (int i = 0; i < 3; i++) {
+            if (i != boxAt) {
+                rows = Math.max(rows, (parts[i] + SumsGenerator.PER_ROW - 1) / SumsGenerator.PER_ROW);
             }
-            x = (UiConfig.VIEW_WIDTH - total) / 2f;
-            x = number(q.a(), x, middle);
-            x = sign("+", x, middle);
-            if (q.missing()) {
+        }
+        float creature = Math.min(CREATURE, (CARD_H - 40f) / rows);
+        float total = 2 * GROUP_W + BOX + 2 * SIGN_W;
+        float x = (UiConfig.VIEW_WIDTH - total) / 2f;
+        for (int i = 0; i < 3; i++) {
+            if (i == boxAt) {
                 box.setPosition(x, middle - BOX / 2f);
                 play.addActor(box);
                 x += BOX;
-                x = sign("=", x, middle);
-                number(q.sum(), x, middle);
             } else {
-                x = number(q.b(), x, middle);
-                x = sign("=", x, middle);
-                box.setPosition(x, middle - BOX / 2f);
-                play.addActor(box);
+                x = group(parts[i], q.kind(), x, middle, creature);
+            }
+            if (i < 2) {
+                x = sign(i == 0 ? "+" : "=", x, middle);
             }
         }
 
@@ -152,17 +154,17 @@ final class SumsGameScreen extends PlayScreen {
     }
 
     /** A group of creatures in rows of five, centered in its space; returns the next x. */
-    private float group(int count, String kind, float x, float middle) {
+    private float group(int count, String kind, float x, float middle, float size) {
         Texture texture = pictures.file("games/count/count-" + kind + ".png");
-        int rows = (count + 4) / 5;
-        float top = middle + rows * CREATURE / 2f;
+        int perRow = SumsGenerator.PER_ROW;
+        int rows = (count + perRow - 1) / perRow;
+        float top = middle + rows * size / 2f;
         for (int i = 0; i < count; i++) {
-            int row = i / 5;
-            int inRow = Math.min(5, count - row * 5);
-            float rowLeft = x + (GROUP_W - inRow * CREATURE) / 2f;
+            int row = i / perRow;
+            int inRow = Math.min(perRow, count - row * perRow);
+            float rowLeft = x + (GROUP_W - inRow * size) / 2f;
             Image creature = GamesLook.picture(texture);
-            creature.setBounds(rowLeft + (i % 5) * CREATURE + 2, top - (row + 1) * CREATURE + 2, CREATURE - 4,
-                    CREATURE - 4);
+            creature.setBounds(rowLeft + (i % perRow) * size + 2, top - (row + 1) * size + 2, size - 4, size - 4);
             creature.setTouchable(Touchable.disabled);
             play.addActor(creature);
             creatures.add(creature);
@@ -172,18 +174,10 @@ final class SumsGameScreen extends PlayScreen {
 
     private float sign(String text, float x, float middle) {
         Label label = GamesLook.label(skin, text, 72f, GamesLook.NAVY);
-        label.setBounds(x, middle - 50f, 70f, 100f);
+        label.setBounds(x, middle - 50f, SIGN_W, 100f);
         label.setTouchable(Touchable.disabled);
         play.addActor(label);
-        return x + 70f;
-    }
-
-    private float number(int value, float x, float middle) {
-        Label label = GamesLook.label(skin, String.valueOf(value), 90f, GamesLook.NAVY);
-        label.setBounds(x, middle - BOX / 2f, BOX, BOX);
-        label.setTouchable(Touchable.disabled);
-        play.addActor(label);
-        return x + BOX;
+        return x + SIGN_W;
     }
 
     private Group bubble(int value) {
@@ -221,6 +215,9 @@ final class SumsGameScreen extends PlayScreen {
         boxText.setColor(Color.WHITE);
         box.addAction(Actions.sequence(Actions.scaleTo(1.15f, 1.15f, 0.12f), Actions.scaleTo(1f, 1f, 0.2f)));
         // The creatures swim together towards the answer.
+        if (q.asked() != SumQuestion.Asked.SUM) {
+            return nextAfterRight();
+        }
         float toX = box.getX() + BOX / 2f;
         float toY = box.getY() + BOX / 2f;
         for (Image creature : creatures) {
@@ -228,6 +225,10 @@ final class SumsGameScreen extends PlayScreen {
                     Actions.parallel(Actions.moveToAligned(toX, toY, Align.center, 0.6f, Interpolation.pow2In),
                             Actions.fadeOut(0.6f))));
         }
+        return nextAfterRight();
+    }
+
+    private boolean nextAfterRight() {
         index++;
         progress(index, questions.size());
         if (index == questions.size()) {

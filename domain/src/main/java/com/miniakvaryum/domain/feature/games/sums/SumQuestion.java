@@ -3,16 +3,25 @@ package com.miniakvaryum.domain.feature.games.sums;
 import java.util.List;
 
 /**
- * One question of "Sea sums" (plan B2): {@code a + b = c}, either shown as two groups of sea
- * creatures or as digits; in a "missing" question the child finds {@code b} in
- * {@code a + ? = c} instead of {@code c}.
+ * One question of "Sea sums" (plan B2, changed by D-075): {@code a + b = c}, always shown as
+ * groups of sea creatures. Usually the child finds the sum; in Hard some questions hide one of
+ * the two groups instead: "picture + ? = picture" or "? + picture = picture".
  *
- * @param kind     the creature of the pictures ({@code count-<kind>.png}); unused for digits
- * @param pictures true: groups of creatures; false: digits
- * @param missing  true: the answer is {@code b}; false: the answer is the sum
- * @param options  the answer bubbles, in the order they are shown; one of them is the answer
+ * @param kind    the creature of the pictures ({@code count-<kind>.png})
+ * @param asked   which part the child finds
+ * @param options the answer bubbles, in the order they are shown; one of them is the answer
  */
-public record SumQuestion(int a, int b, String kind, boolean pictures, boolean missing, List<Integer> options) {
+public record SumQuestion(int a, int b, String kind, Asked asked, List<Integer> options) {
+
+    /** The part of {@code a + b = c} that is a "?". */
+    public enum Asked {
+        /** a + b = ? */
+        SUM,
+        /** ? + b = c */
+        FIRST,
+        /** a + ? = c */
+        SECOND
+    }
 
     public SumQuestion {
         options = List.copyOf(options);
@@ -23,6 +32,10 @@ public record SumQuestion(int a, int b, String kind, boolean pictures, boolean m
     }
 
     public int answer() {
-        return missing ? b : a + b;
+        return switch (asked) {
+            case SUM -> a + b;
+            case FIRST -> a;
+            case SECOND -> b;
+        };
     }
 }
