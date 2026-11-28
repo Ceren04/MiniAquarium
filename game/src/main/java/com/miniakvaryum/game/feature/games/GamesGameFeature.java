@@ -35,6 +35,7 @@ public final class GamesGameFeature implements GameFeature {
                 case COUNT_THE_FISH -> new CountGameScreen(flow, pictures, sounds);
                 case SEA_SUMS -> new SumsGameScreen(flow, pictures, sounds);
                 case FIND_THE_WAY -> new MazeGameScreen(flow, pictures, sounds);
+                case WHO_SAYS_THAT -> new AnimalSoundsGameScreen(flow, pictures, sounds);
                 default -> new PracticeGameScreen(flow, pictures, sounds, game);
             });
         }
