@@ -1,0 +1,38 @@
+package com.miniakvaryum.game.feature.games;
+
+import com.miniakvaryum.domain.feature.games.api.GameId;
+import com.miniakvaryum.game.core.GameFeature;
+import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.Sounds;
+
+/**
+ * UI of the learning games: the games fish in the top bar, the group screen ("games"), "Other
+ * games", the level choice and one play screen per game. Games that are not built yet open the
+ * {@link PracticeGameScreen}.
+ */
+public final class GamesGameFeature implements GameFeature {
+
+    private static final float BUTTON_PICTURE_HEIGHT = 56f;
+
+    @Override
+    public String id() {
+        return "games";
+    }
+
+    @Override
+    public void install(UiContext ui) {
+        GamesFlow flow = new GamesFlow(ui);
+        GamesPictures pictures = new GamesPictures(ui.shapes());
+        Sounds sounds = new Sounds();
+        ui.nav().register(GamesFlow.GROUP, () -> new GroupScreen(flow, pictures));
+        ui.nav().register(GamesFlow.OTHER, () -> new OtherGamesScreen(flow, pictures));
+        ui.nav().register(GamesFlow.LEVELS, () -> new LevelScreen(flow, pictures));
+        for (GameId game : GameId.values()) {
+            ui.nav().register(GamesFlow.playScreen(game), () -> new PracticeGameScreen(flow, pictures, sounds, game));
+        }
+        ui.main().addPictureButton(pictures.button, BUTTON_PICTURE_HEIGHT, () -> {
+            flow.forgetPickedGroup();
+            ui.nav().show(GamesFlow.GROUP);
+        });
+    }
+}

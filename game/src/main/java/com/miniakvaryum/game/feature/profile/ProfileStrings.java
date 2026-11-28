@@ -16,6 +16,7 @@ final class ProfileStrings {
     static final String CLEANINGS = "Cleanings";
     static final String FISH = "Fish";
     static final String TROPHIES = "Trophies";
+    static final String GAME_STARS = "Game stars";
     static final String TROPHY_COUNT = "%d / %d";
     static final String DAYS_PLAYED = "Days played";
     static final String BACK = "Back";
