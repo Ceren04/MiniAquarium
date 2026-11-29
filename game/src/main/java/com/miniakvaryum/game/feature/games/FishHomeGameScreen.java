@@ -9,6 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.utils.Align;
+import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.GameRun;
 import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator;
@@ -22,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A3 "Fish home": colored fish bowls on a table and fish that swim below. Drag each fish into the
+ * A3 "Fish home": colored fish bowls on the sand of the sea and fish that swim below. Drag each fish into the
  * bowl of its color; it swims on in there and the bowl bounces. A wrong bowl sends the fish back
  * (one mistake). Easy 3 bowls and 6 fish; Medium 5 bowls and 10 fish, 4 on the screen at a time;
  * Hard 6 bowls and 18 fish, half of them spotted (the body color counts). The games come from the
@@ -36,8 +37,8 @@ final class FishHomeGameScreen extends PlayScreen {
     private static final float TANK_HEIGHT = 190f;
 
     private static final float IN_TANK = 0.45f;
-    /** Where the bowls stand on the table of the room picture. */
-    private static final float TABLE_TOP = 92f;
+    /** Where the bowls stand on the sand of the sea picture. */
+    private static final float TABLE_TOP = 40f;
 
     private static final float FISH_Y = 330f;
 
@@ -52,7 +53,8 @@ final class FishHomeGameScreen extends PlayScreen {
     private Image firstTank;
 
     FishHomeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds) {
-        super(flow, pictures, sounds, GameId.FISH_HOME, pictures.room, Scene.room(pictures, flow.games()::isBedtime));
+        super(flow, pictures, sounds, GameId.FISH_HOME, pictures.sea(AgeGroup.LITTLE_EXPLORERS),
+                Scene.calmSea(pictures, AgeGroup.LITTLE_EXPLORERS, flow.games()::isBedtime));
     }
 
     private Texture fishPicture(Fish fish) {

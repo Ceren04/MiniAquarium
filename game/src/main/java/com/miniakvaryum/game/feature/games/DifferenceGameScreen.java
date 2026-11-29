@@ -2,6 +2,7 @@ package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
@@ -14,7 +15,6 @@ import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.GameRun;
-import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
 import com.miniakvaryum.domain.feature.games.difference.DifferencePuzzle;
@@ -27,7 +27,7 @@ import com.miniakvaryum.game.core.ui.UiConfig;
  * C1 "Spot the difference": two sea pictures side by side. A tap on a difference (in either
  * picture) circles it in both; a tap next to everything shows a small cross for a moment and
  * counts as a mistake. Three quick misses pause the taps for two seconds ("Look carefully!").
- * Easy and Medium have a "Hint" button (one mistake). The rounds come from the domain
+ * Every level has a "Hint" button (one mistake): a dashed ring pulses around a difference. The rounds come from the domain
  * ({@link DifferenceGenerator}); this screen only draws them and passes the taps on.
  */
 final class DifferenceGameScreen extends PlayScreen {
@@ -39,12 +39,12 @@ final class DifferenceGameScreen extends PlayScreen {
     private static final float FRAME = 8f;
     private static final float CROSS = 46f;
     private static final float MISS_SECONDS = 0.6f;
-    private static final float HINT_SECONDS = 2f;
-    private static final Color HINT_GLOW = new Color(1f, 0.95f, 0.4f, 0.9f);
+    private static final float HINT_SECONDS = 3f;
 
     private final HueShift hues = new HueShift();
     private final Texture ring;
     private final Texture cross;
+    private final Texture hintRing;
     private final Table[] sides = {new Table(), new Table()};
     private DifferenceRound round;
     private TextButton hint;
@@ -54,12 +54,13 @@ final class DifferenceGameScreen extends PlayScreen {
                 Scene.sea(pictures, AgeGroup.OCEAN_SCIENTISTS, flow.games()::isBedtime));
         ring = pictures.file("games/difference/ring.png");
         cross = pictures.file("games/difference/cross.png");
+        hintRing = pictures.file("games/difference/hint-ring.png");
     }
 
     @Override
     protected void newGame(GameRun run) {
         DifferencePuzzle puzzle = flow.games().differences().make(run.level(), flow.games().random());
-        round = new DifferenceRound(puzzle, run.level() != Level.HARD);
+        round = new DifferenceRound(puzzle, true); // every level has Hint (D-080)
         progress(0, round.total());
 
         float left = (UiConfig.VIEW_WIDTH - 2 * PICTURE_WIDTH - GAP) / 2f;
@@ -167,7 +168,7 @@ final class DifferenceGameScreen extends PlayScreen {
             mark.setOrigin(Align.center);
             mark.setTouchable(Touchable.disabled);
             mark.setScale(0.3f);
-            mark.addAction(Actions.scaleTo(1f, 1f, 0.25f, com.badlogic.gdx.math.Interpolation.swingOut));
+            mark.addAction(Actions.scaleTo(1f, 1f, 0.25f, Interpolation.swingOut));
             picture.addActor(mark);
         }
     }
@@ -190,20 +191,22 @@ final class DifferenceGameScreen extends PlayScreen {
         }
         round.hint().ifPresent(index -> {
             mistake();
-            SceneItem.Area area = round.puzzle().differences().get(index).area();
-            float size = Math.max(area.x1() - area.x0(), area.y1() - area.y0()) * 1.8f;
+            SceneItem.Area area = round.puzzle().differences().get(index).area()
+                    .grow(-DifferenceGenerator.TOUCH_MARGIN / 2f);
+            float size = Math.max(area.x1() - area.x0(), area.y1() - area.y0()) + 16f;
             for (Table picture : sides) {
-                Image glow = new Image(pictures.glow);
-                glow.setColor(HINT_GLOW);
-                glow.setBounds(area.centerX() - size / 2f, area.centerY() - size / 2f, size, size);
-                glow.setOrigin(Align.center);
-                glow.setTouchable(Touchable.disabled);
-                glow.getColor().a = 0f;
-                glow.addAction(Actions.sequence(
-                        Actions.repeat(2, Actions.sequence(Actions.alpha(0.9f, HINT_SECONDS / 4f),
-                                Actions.alpha(0.3f, HINT_SECONDS / 4f))),
-                        Actions.fadeOut(0.2f), Actions.removeActor()));
-                picture.addActor(glow);
+                Image mark = GamesLook.picture(hintRing);
+                mark.setBounds(area.centerX() - size / 2f, area.centerY() - size / 2f, size, size);
+                mark.setOrigin(Align.center);
+                mark.setTouchable(Touchable.disabled);
+                mark.getColor().a = 0f;
+                mark.addAction(Actions.sequence(
+                        Actions.fadeIn(0.2f),
+                        Actions.repeat(3, Actions.sequence(
+                                Actions.scaleTo(1.12f, 1.12f, HINT_SECONDS / 6f, Interpolation.sine),
+                                Actions.scaleTo(1f, 1f, HINT_SECONDS / 6f, Interpolation.sine))),
+                        Actions.fadeOut(0.3f), Actions.removeActor()));
+                picture.addActor(mark);
             }
         });
     }

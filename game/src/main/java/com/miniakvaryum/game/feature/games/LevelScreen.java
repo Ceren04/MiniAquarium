@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 
 /** Easy, Medium, Hard: best stars, the coins it pays and the energy it costs. A tap starts it. */
@@ -49,7 +50,8 @@ final class LevelScreen extends BaseScreen {
         left.setBackground(GamesLook.card(skin));
         left.pad(UiConfig.GAP * 2);
         left.add(GamesLook.picture(pictures.tile(game))).size(400, 300).row();
-        left.add(GamesLook.label(skin, GamesStrings.game(game), GamesLook.TITLE, GamesLook.NAVY)).padTop(UiConfig.GAP);
+        left.add(SharpFont.fitting(skin, GamesStrings.game(game), GamesLook.TITLE, GamesLook.NAVY, 410f))
+                .padTop(UiConfig.GAP);
         content.add(left).width(460).expand();
 
         Table levels = new Table();
