@@ -27,7 +27,14 @@ final class HowToPlayHand extends Actor {
     private static final int TIMES = 2;
     /** One showing: appear 0.2, press 0.3, move 1.0, let go 0.2, fade 0.3, wait 0.3. */
     private static final float LOOP = 2.3f;
-    private static final float TAP_LOOP = 0.9f;
+    /** Tapping: appear 0.25, then per place move 0.45 and press 0.5, then fade 0.3, wait 0.4. */
+    private static final float TAP_IN = 0.25f;
+    private static final float TAP_MOVE = 0.45f;
+    private static final float TAP_PRESS = 0.5f;
+    private static final float TAP_OUT = 0.3f;
+    private static final float TAP_WAIT = 0.4f;
+    /** Below this height the hand points down from above, so it stays on the screen. */
+    private static final float LOW = 170f;
 
     private final Texture hand;
     private final Texture ghost;
@@ -36,6 +43,7 @@ final class HowToPlayHand extends Actor {
     private final Vector2 from;
     private final Vector2 to;
     private final boolean drag;
+    private final java.util.List<Vector2> taps = new java.util.ArrayList<>();
     private final float handWidth;
     private float time;
     private float fadeOut = -1f;
@@ -61,7 +69,18 @@ final class HowToPlayHand extends Actor {
 
     /** A hand that taps one place. */
     static HowToPlayHand tap(GamesPictures pictures, Vector2 at) {
-        return new HowToPlayHand(pictures, at, at, null, 0, 0, false);
+        return taps(pictures, java.util.List.of(at));
+    }
+
+    /** A hand that taps several places one after the other (for example a box, a key and OK). */
+    static HowToPlayHand taps(GamesPictures pictures, java.util.List<Vector2> places) {
+        HowToPlayHand h = new HowToPlayHand(pictures, places.get(0), places.get(0), null, 0, 0, false);
+        places.forEach(p -> h.taps.add(new Vector2(p)));
+        return h;
+    }
+
+    private float tapLoop() {
+        return TAP_IN + taps.size() * (TAP_MOVE + TAP_PRESS) - TAP_MOVE + TAP_OUT + TAP_WAIT;
     }
 
     /** The child started: the hand goes away quickly. */
@@ -80,7 +99,7 @@ final class HowToPlayHand extends Actor {
             if (fadeOut <= 0) {
                 remove();
             }
-        } else if (time >= (drag ? LOOP : TAP_LOOP) * (drag ? TIMES : TIMES + 1)) {
+        } else if (time >= (drag ? LOOP : tapLoop()) * TIMES) {
             remove();
         }
     }
@@ -96,10 +115,8 @@ final class HowToPlayHand extends Actor {
             scale = t < 0.2f ? 1f : t < 0.35f ? 1f - (t - 0.2f) / 0.15f * 0.1f : t < 1.5f ? 0.9f : 1f;
             move = Interpolation.pow2.apply(MathUtils.clamp((t - 0.5f) / 1.0f, 0f, 1f));
         } else {
-            float t = time % TAP_LOOP;
-            alpha = 1f;
-            scale = t < 0.2f ? 1f - t : t < 0.4f ? 0.8f + (t - 0.2f) : 1f;
-            move = 0f;
+            drawTaps(batch, parentAlpha);
+            return;
         }
         if (fadeOut >= 0) {
             alpha *= fadeOut / 0.15f;
@@ -114,6 +131,54 @@ final class HowToPlayHand extends Actor {
         float h = HAND_HEIGHT * scale;
         batch.setColor(1f, 1f, 1f, alpha * parentAlpha);
         batch.draw(hand, x - w * TIP_X, y - h * TIP_Y, w, h);
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
+    /** The tapping hand: moves from place to place and presses each; fades in and out. */
+    private void drawTaps(Batch batch, float parentAlpha) {
+        float loop = tapLoop();
+        float t = time % loop;
+        float end = loop - TAP_WAIT;
+        float alpha = t < TAP_IN ? t / TAP_IN : t < end - TAP_OUT ? 1f : t < end ? (end - t) / TAP_OUT : 0f;
+        if (fadeOut >= 0) {
+            alpha *= fadeOut / 0.15f;
+        }
+        // Where the hand is and how pressed it is.
+        float local = Math.max(0f, t - TAP_IN);
+        int place = 0;
+        float x = taps.get(0).x;
+        float y = taps.get(0).y;
+        float scale = 1f;
+        for (int i = 0; i < taps.size(); i++) {
+            float start = i == 0 ? 0f : i * (TAP_MOVE + TAP_PRESS) - TAP_MOVE;
+            if (local < start) {
+                break;
+            }
+            place = i;
+            float in = local - start;
+            if (i > 0 && in < TAP_MOVE) {
+                float k = Interpolation.pow2.apply(in / TAP_MOVE);
+                x = taps.get(i - 1).x + (taps.get(i).x - taps.get(i - 1).x) * k;
+                y = taps.get(i - 1).y + (taps.get(i).y - taps.get(i - 1).y) * k;
+                scale = 1f;
+            } else {
+                float press = i > 0 ? in - TAP_MOVE : in;
+                x = taps.get(i).x;
+                y = taps.get(i).y;
+                scale = press < 0.15f ? 1f - press : press < 0.3f ? 0.85f + (press - 0.15f) : 1f;
+            }
+        }
+        boolean fromAbove = taps.get(place).y < LOW;
+        float w = handWidth * scale;
+        float h = HAND_HEIGHT * scale;
+        batch.setColor(1f, 1f, 1f, alpha * parentAlpha);
+        if (fromAbove) {
+            // Turned upside down: the finger points down from above.
+            batch.draw(hand, x - w * (1f - TIP_X), y - h * (1f - TIP_Y), w, h, 0, 0, hand.getWidth(),
+                    hand.getHeight(), true, true);
+        } else {
+            batch.draw(hand, x - w * TIP_X, y - h * TIP_Y, w, h);
+        }
         batch.setColor(1f, 1f, 1f, 1f);
     }
 }

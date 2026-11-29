@@ -151,6 +151,19 @@ class PixelArtTest {
         assertThat(seen).hasSize(5);
     }
 
+    @Test
+    void everyPictureOnceInEveryFiveGames() {
+        PixelPicker picker = new PixelPicker(ALL);
+        RandomSource random = seeded(11);
+        for (int round = 0; round < 20; round++) {
+            Set<String> five = new HashSet<>();
+            for (int i = 0; i < 5; i++) {
+                five.add(picker.next(Level.EASY, random).name());
+            }
+            assertThat(five).hasSize(5);
+        }
+    }
+
     private static int[] firstColored(PixelPattern p) {
         for (int y = 0; y < p.size(); y++) {
             for (int x = 0; x < p.size(); x++) {

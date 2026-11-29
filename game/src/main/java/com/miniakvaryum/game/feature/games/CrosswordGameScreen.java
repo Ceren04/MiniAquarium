@@ -49,6 +49,7 @@ final class CrosswordGameScreen extends PlayScreen {
 
     private final Map<Cell, Table> boxes = new HashMap<>();
     private final Map<Cell, Label> numbers = new HashMap<>();
+    private final Map<String, Table> keyButtons = new HashMap<>();
     private CrosswordRound round;
     private Cell selected;
     private String typed = "";
@@ -65,6 +66,7 @@ final class CrosswordGameScreen extends PlayScreen {
         CrosswordPuzzle puzzle = round.puzzle();
         boxes.clear();
         numbers.clear();
+        keyButtons.clear();
         selected = null;
         typed = "";
         progress(0, round.total());
@@ -103,10 +105,15 @@ final class CrosswordGameScreen extends PlayScreen {
 
     @Override
     protected void howToPlay() {
+        // Tap an empty box, a number, then OK. Only a show: nothing is typed (and "1" gives
+        // nothing away).
         Cell first = round.puzzle().blanks().get(0);
-        Table box = boxes.get(first);
-        Vector2 at = box.localToStageCoordinates(new Vector2(box.getWidth() / 2f, box.getHeight() / 2f));
-        showHand(HowToPlayHand.tap(pictures, at));
+        showHand(HowToPlayHand.taps(pictures, java.util.List.of(middle(boxes.get(first)), middle(keyButtons.get("1")),
+                middle(keyButtons.get("OK")))));
+    }
+
+    private static Vector2 middle(Table actor) {
+        return actor.localToStageCoordinates(new Vector2(actor.getWidth() / 2f, actor.getHeight() / 2f));
     }
 
     private void addBox(Cell cell, CrosswordPuzzle.NumberCell number, float x, float y, float size) {
@@ -139,6 +146,7 @@ final class CrosswordGameScreen extends PlayScreen {
             button.setBackground(GamesLook.rounded(skin, key.equals("OK") ? OK_KEY : KEY));
             button.add(GamesLook.label(skin, key, key.length() > 1 ? 32f : 40f, Color.WHITE)).grow();
             GamesLook.onTap(button, () -> press(key));
+            keyButtons.put(key, button);
             pad.add(button).size(KEY_W, KEY_H).pad(8f);
             if (i % 3 == 2) {
                 pad.row();

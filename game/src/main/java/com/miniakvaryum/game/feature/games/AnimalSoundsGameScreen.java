@@ -19,11 +19,14 @@ import com.miniakvaryum.domain.feature.games.api.GameRun;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.drag.DragDrop;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A1 "Who says that?": a seashell megaphone plays an animal sound and shows it in a speech bubble
- * ("Moo!"); the button "Listen again" (or a tap on the megaphone) plays it again. Animals float below, each in a bubble. Drag
+ * ("Moo!"). The sound plays again one second after it ended, over and over until the right
+ * animal is found (D-080); a tap on the megaphone plays it at once. Animals float below, each in a bubble. Drag
  * (or tap) the right animal into the big glowing stage bubble: it hops there and its name
  * appears ("Cow!"); a wrong one floats back, counts as a mistake and the sound plays again.
  * Eight sounds per game. Without a sound file (or sound output) the speech bubble alone is the
@@ -39,7 +42,18 @@ final class AnimalSoundsGameScreen extends PlayScreen {
     private static final float ANIMAL_Y = 50f;
     private static final Color STAGE_GLOW = new Color(1f, 0.95f, 0.55f, 0.7f);
 
+    /** Length of each sound file in seconds (measured from assets/sounds/animals). */
+    private static final Map<Animal, Float> LENGTH = new EnumMap<>(Map.ofEntries(
+            Map.entry(Animal.BEE, 1.9f), Map.entry(Animal.BIRD, 1.8f), Map.entry(Animal.CAT, 2.25f),
+            Map.entry(Animal.COW, 2.0f), Map.entry(Animal.DOG, 1.45f), Map.entry(Animal.DUCK, 0.62f),
+            Map.entry(Animal.GOAT, 0.75f), Map.entry(Animal.HORSE, 2.25f), Map.entry(Animal.LION, 1.5f),
+            Map.entry(Animal.ROOSTER, 2.0f), Map.entry(Animal.SHEEP, 0.75f), Map.entry(Animal.SNAKE, 1.18f),
+            Map.entry(Animal.WOLF, 2.62f)));
+    private static final float PAUSE_SECONDS = 1f;
+
     private List<AnimalQuestion> questions;
+    /** When the sound plays next (in seconds of the round), or -1 when it waits for nothing. */
+    private float nextPlay = -1f;
     private int index;
     private boolean answered;
     private Group stage;
@@ -98,12 +112,6 @@ final class AnimalSoundsGameScreen extends PlayScreen {
         bubble.setPosition(240f, 495f - bubble.getHeight() / 2f);
         bubble.setTouchable(Touchable.disabled);
         play.addActor(bubble);
-        com.badlogic.gdx.scenes.scene2d.ui.TextButton again = button(GamesStrings.LISTEN_AGAIN, () -> {
-            hideHand();
-            playSound();
-        });
-        again.setBounds(50f, 330f, 260f, UiConfig.MIN_TOUCH_SIZE);
-        play.addActor(again);
 
         // The stage: a big glowing bubble.
         stage = new Group();
@@ -165,12 +173,22 @@ final class AnimalSoundsGameScreen extends PlayScreen {
         return one;
     }
 
-    /** Plays the sound of the current animal; the megaphone wiggles. */
+    @Override
+    protected void update(float delta) {
+        super.update(delta);
+        if (nextPlay >= 0f && !answered && elapsedSeconds() >= nextPlay) {
+            playSound();
+        }
+    }
+
+    /** Plays the sound of the current animal and plans the next time; the megaphone wiggles. */
     private void playSound() {
         if (index >= questions.size()) {
+            nextPlay = -1f;
             return;
         }
         Animal animal = questions.get(index).answer();
+        nextPlay = elapsedSeconds() + LENGTH.getOrDefault(animal, 2f) + PAUSE_SECONDS;
         sounds.stop("animals/" + animal.file());
         sounds.play("animals/" + animal.file());
         megaphone.clearActions();
@@ -190,6 +208,8 @@ final class AnimalSoundsGameScreen extends PlayScreen {
             return false;
         }
         answered = true;
+        nextPlay = -1f;
+        sounds.stop("animals/" + q.answer().file());
         right();
         item.setTouchable(Touchable.disabled);
         Group inside = (Group) ((Group) item).getChildren().get(0);

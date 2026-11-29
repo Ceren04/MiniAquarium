@@ -34,7 +34,6 @@ final class GamesPictures {
     final Texture glow;
     final Texture ray;
     final Texture beam;
-    final Texture room;
     /** A white pixel, tinted to fill areas. */
     final Texture white;
 
@@ -53,7 +52,6 @@ final class GamesPictures {
         ray = shapes.smoothFileOr("games/scenes/ray.png", () -> shapes.rect(4, 16, new Color(1f, 1f, 1f, 0.1f)));
         beam = shapes.smoothFileOr("games/scenes/beam.png", () -> shapes.rect(16, 8, new Color(1f, 1f, 1f, 0.1f)));
         white = shapes.rect(1, 1, Color.WHITE);
-        room = shapes.smoothFileOr("games/fishhome/room.jpg", () -> shapes.rect(16, 9, Color.SKY));
     }
 
     Texture header(AgeGroup group) {

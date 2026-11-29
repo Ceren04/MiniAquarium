@@ -35,6 +35,7 @@ final class TrophyIcons {
     private static final float CASTLE_WINDOW_Y = 0.5f;
 
     private final ShapeTextures shapes;
+    private final Texture roadBackground;
     private final Texture trophy;
     private final Texture locked;
     private final Texture lid;
@@ -61,6 +62,7 @@ final class TrophyIcons {
         this.frameReady = load("trophies/frame-ready.png", Color.ORANGE);
         this.frameClaimed = load("trophies/frame-claimed.png", Color.PINK);
         this.pearl = load("trophies/pearl.png", Color.WHITE);
+        this.roadBackground = load("trophies/road-bg.jpg", Color.SKY);
         this.roadBubble = load("trophies/bubble.png", Color.SKY);
         this.rays = shapes.sunburst(RAYS_SIZE, RAYS_COLOR, RAY_COUNT);
         this.confetti = shapes.rect(CONFETTI_W, CONFETTI_H, Color.WHITE);
@@ -89,6 +91,11 @@ final class TrophyIcons {
             case READY -> frameReady;
             case CLAIMED -> frameClaimed;
         };
+    }
+
+    /** The sea behind the road. */
+    Texture roadBackground() {
+        return roadBackground;
     }
 
     /** A pearl of the road (the part the child has done). */

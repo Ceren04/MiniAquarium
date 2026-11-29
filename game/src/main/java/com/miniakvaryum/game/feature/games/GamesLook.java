@@ -4,9 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -19,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiSkin;
 
 /** Colors, the games font, cards, labels and star rows shared by the games screens. */
@@ -37,43 +36,17 @@ final class GamesLook {
     static final float BIG = 32f;
     static final float TITLE = 44f;
 
-    /** Label style with the crisp games font (Poppins Bold, baked at 64 px). */
-    private static final String STYLE = "games";
     private static final String ROUNDED = "games-rounded";
     private static final String ROUNDED_FILE = "games/common/rounded.png";
     /** Size of a corner in {@code rounded.png}. */
     private static final int CORNER = 22;
-    private static final String FONT_FILE = "games/common/poppins-bold.fnt";
-    private static final String FONT_SIZE = "games-size";
-    private static final float BAKED_SIZE = 64f;
-    /** Size of the libGDX font that is used when the games font file is missing. */
-    private static final float FALLBACK_SIZE = 15f;
 
     private GamesLook() {
     }
 
-    /**
-     * Adds the games font to the skin once (the skin disposes it). Big texts stay sharp because
-     * the font is drawn smaller than it was made, never bigger.
-     */
+    /** Adds the sharp font to the skin once (see {@link SharpFont}). */
     static void installFont(Skin skin) {
-        if (skin.has(STYLE, Label.LabelStyle.class)) {
-            return;
-        }
-        FileHandle file = Gdx.files.internal(FONT_FILE);
-        if (file.exists()) {
-            Texture page = new Texture(file.sibling(file.nameWithoutExtension() + ".png"), true);
-            page.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
-            BitmapFont font = new BitmapFont(file, new TextureRegion(page), false);
-            font.setUseIntegerPositions(false);
-            skin.add(STYLE, font);
-            skin.add(STYLE + "-page", page);
-            skin.add(STYLE, new Label.LabelStyle(font, Color.WHITE));
-            skin.add(FONT_SIZE, BAKED_SIZE, Float.class);
-        } else {
-            skin.add(STYLE, new Label.LabelStyle(skin.getFont("default"), Color.WHITE));
-            skin.add(FONT_SIZE, FALLBACK_SIZE, Float.class);
-        }
+        SharpFont.install(skin);
     }
 
     /** A white card with rounded corners. */
@@ -103,13 +76,9 @@ final class GamesLook {
         return skin.newDrawable(UiSkin.WHITE, color);
     }
 
-    /** A centered label in the games font, {@code size} pixels high. */
+    /** A centered label in the sharp font, {@code size} pixels high. */
     static Label label(Skin skin, String text, float size, Color color) {
-        Label label = new Label(text, skin, STYLE);
-        label.setFontScale(size / skin.get(FONT_SIZE, Float.class));
-        label.setColor(color);
-        label.setAlignment(Align.center);
-        return label;
+        return SharpFont.label(skin, text, size, color);
     }
 
     static Image picture(Texture texture) {
