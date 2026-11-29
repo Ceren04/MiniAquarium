@@ -30,7 +30,7 @@ public final class PixelBoard {
         MISTAKE,
         /** The eraser made the cell water again. */
         ERASED,
-        /** The last cell was right: the picture is finished. */
+        /** The picture is finished: the last cell was painted right, or the last wrong one erased. */
         FINISHED
     }
 
@@ -71,6 +71,11 @@ public final class PixelBoard {
         if (color != wanted) {
             wrong++;
         }
+        if (wrong == 0) {
+            // Also when erasing the last wrong cell finishes the picture (D-082: before, the game
+            // stopped there and waited for ever).
+            return Paint.FINISHED;
+        }
         if (color == WATER) {
             return Paint.ERASED;
         }
@@ -78,7 +83,7 @@ public final class PixelBoard {
             mistakes++;
             return Paint.MISTAKE;
         }
-        return wrong == 0 ? Paint.FINISHED : Paint.RIGHT;
+        return Paint.RIGHT;
     }
 
     /** The color of a cell now. */

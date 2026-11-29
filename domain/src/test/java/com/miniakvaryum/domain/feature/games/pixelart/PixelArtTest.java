@@ -114,6 +114,33 @@ class PixelArtTest {
         }
     }
 
+    /** D-082: the try-out froze when erasing the last wrong cell finished the picture. */
+    @Test
+    void erasingTheLastWrongCellFinishes() {
+        for (PixelPattern p : ALL) {
+            PixelBoard board = new PixelBoard(p);
+            int[] water = null;
+            for (int y = 0; y < p.size() && water == null; y++) {
+                for (int x = 0; x < p.size() && water == null; x++) {
+                    if (p.cell(y, x) == PixelBoard.WATER) {
+                        water = new int[] {y, x};
+                    }
+                }
+            }
+            assertThat(board.paint(water[0], water[1], 1)).isEqualTo(Paint.MISTAKE);
+            for (int y = 0; y < p.size(); y++) {
+                for (int x = 0; x < p.size(); x++) {
+                    if (p.cell(y, x) != PixelBoard.WATER) {
+                        assertThat(board.paint(y, x, p.cell(y, x))).isEqualTo(Paint.RIGHT);
+                    }
+                }
+            }
+            assertThat(board.finished()).isFalse();
+            assertThat(board.paint(water[0], water[1], PixelBoard.WATER)).as(p.name()).isEqualTo(Paint.FINISHED);
+            assertThat(board.finished()).isTrue();
+        }
+    }
+
     @Test
     void wrongColorsCountEachTimeErasingNever() {
         PixelPattern fish = ALL.get(0);

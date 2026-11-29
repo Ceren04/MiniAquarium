@@ -47,6 +47,12 @@ public final class SharpFont {
         }
     }
 
+    /** The font scale that draws text {@code size} pixels high. */
+    public static float scaleFor(Skin skin, float size) {
+        install(skin);
+        return size / skin.get(FONT_SIZE, Float.class);
+    }
+
     /** A centered label, {@code size} pixels high. */
     public static Label label(Skin skin, String text, float size, Color color) {
         install(skin);
