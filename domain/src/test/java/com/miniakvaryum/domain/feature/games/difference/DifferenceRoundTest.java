@@ -1,7 +1,9 @@
 package com.miniakvaryum.domain.feature.games.difference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.domain.feature.games.difference.DifferenceRound.Outcome;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,7 +23,7 @@ class DifferenceRoundTest {
 
     @Test
     void foundOnceThenNothingAndTheMarginCounts() {
-        DifferenceRound round = new DifferenceRound(twoDifferences(), true);
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 5);
         // 12 units outside the fish still finds it.
         float edge = 100 + 50 * FISH.aspect() / 2f + 10;
         assertThat(round.tap(edge, 200, 1).outcome()).isEqualTo(Outcome.FOUND);
@@ -33,7 +35,7 @@ class DifferenceRoundTest {
 
     @Test
     void threeQuickMissesPauseTheTapsForTwoSeconds() {
-        DifferenceRound round = new DifferenceRound(twoDifferences(), true);
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 5);
         assertThat(round.tap(250, 50, 1.0f).outcome()).isEqualTo(Outcome.MISS);
         assertThat(round.tap(250, 50, 2.0f).outcome()).isEqualTo(Outcome.MISS);
         assertThat(round.tap(250, 50, 3.0f).outcome()).isEqualTo(Outcome.MISS_AND_PAUSE);
@@ -44,7 +46,7 @@ class DifferenceRoundTest {
 
     @Test
     void slowMissesDoNotPause() {
-        DifferenceRound round = new DifferenceRound(twoDifferences(), true);
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 5);
         round.tap(250, 50, 0f);
         round.tap(250, 50, 4f);
         assertThat(round.tap(250, 50, 9.5f).outcome()).isEqualTo(Outcome.MISS);
@@ -53,7 +55,7 @@ class DifferenceRoundTest {
 
     @Test
     void aHintShowsAnOpenDifferenceAndCountsAsAMistake() {
-        DifferenceRound round = new DifferenceRound(twoDifferences(), true);
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 5);
         round.tap(100, 200, 1);
         assertThat(round.hint()).hasValue(1);
         assertThat(round.mistakes()).isEqualTo(1);
@@ -63,8 +65,31 @@ class DifferenceRoundTest {
     }
 
     @Test
-    void hardHasNoHints() {
-        DifferenceRound round = new DifferenceRound(twoDifferences(), false);
+    void hintsRunOut() {
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 1);
+        assertThat(round.hintsLeft()).isEqualTo(1);
+        assertThat(round.hint()).hasValue(0);
+        assertThat(round.hintsLeft()).isZero();
+        assertThat(round.hint()).isEmpty();
+        assertThat(round.mistakes()).isEqualTo(1);
+        assertThat(DifferenceRound.hintsOf(Level.EASY)).isEqualTo(1);
+        assertThat(DifferenceRound.hintsOf(Level.MEDIUM)).isEqualTo(1);
+        assertThat(DifferenceRound.hintsOf(Level.HARD)).isEqualTo(2);
+        assertThatThrownBy(() -> new DifferenceRound(twoDifferences(), -1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aSecondHintShowsAnotherDifference() {
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 3);
+        assertThat(round.hint()).hasValue(0);
+        assertThat(round.hint()).hasValue(1);
+        assertThat(round.hint()).hasValue(0); // all were shown: from the start again
+    }
+
+    @Test
+    void noHints() {
+        DifferenceRound round = new DifferenceRound(twoDifferences(), 0);
         assertThat(round.hasHints()).isFalse();
         assertThat(round.hint()).isEmpty();
         assertThat(round.mistakes()).isZero();

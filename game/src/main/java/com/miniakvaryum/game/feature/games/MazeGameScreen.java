@@ -69,8 +69,8 @@ final class MazeGameScreen extends PlayScreen {
 
     @Override
     protected void howToPlay() {
-        // The hand taps a fish (the middle one).
-        Group one = fish.get(fish.size() / 2);
+        // The hand taps the fish that finds the treasure (D-082: never a wrong answer).
+        Group one = fish.get(round.map().treasureFish());
         showHand(HowToPlayHand.tap(pictures, one.localToStageCoordinates(
                 new Vector2(one.getWidth() / 2f, one.getHeight() * 0.4f))));
     }

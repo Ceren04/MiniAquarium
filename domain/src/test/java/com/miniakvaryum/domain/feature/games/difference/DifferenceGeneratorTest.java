@@ -66,7 +66,7 @@ class DifferenceGeneratorTest {
         for (Level level : Level.values()) {
             for (long seed = 0; seed < ROUNDS; seed++) {
                 DifferencePuzzle puzzle = generator.make(level, seeded(seed));
-                DifferenceRound round = new DifferenceRound(puzzle, level != Level.HARD);
+                DifferenceRound round = new DifferenceRound(puzzle, DifferenceRound.hintsOf(level));
                 float now = 0;
                 for (int pass = 0; pass < 2 && !round.done(); pass++) {
                     for (DifferencePuzzle.Difference d : puzzle.differences()) {
@@ -94,6 +94,23 @@ class DifferenceGeneratorTest {
             long extra = puzzle.differences().stream().filter(d -> d.kind() == DifferenceKind.EXTRA).count();
             assertThat(puzzle.right()).hasSize((int) (puzzle.left().size() - missing + extra));
             assertThat(puzzle.right()).isNotEqualTo(puzzle.left());
+        }
+    }
+
+    /** An added or swapped-in item is never one that is also somewhere else (D-082). */
+    @Test
+    void noItemIsInTheRightPictureMoreOftenThanInTheLeft() {
+        for (Level level : Level.values()) {
+            for (long seed = 0; seed < ROUNDS; seed++) {
+                DifferencePuzzle puzzle = generator.make(level, seeded(seed));
+                String where = "level " + level + " seed " + seed;
+                java.util.Map<DifferenceContent.Item, Long> left = puzzle.left().stream().collect(
+                        java.util.stream.Collectors.groupingBy(SceneItem::item, java.util.stream.Collectors.counting()));
+                java.util.Map<DifferenceContent.Item, Long> right = puzzle.right().stream().collect(
+                        java.util.stream.Collectors.groupingBy(SceneItem::item, java.util.stream.Collectors.counting()));
+                right.forEach((item, count) -> assertThat(count).as("%s %s", item, where)
+                        .isLessThanOrEqualTo(left.getOrDefault(item, 1L)));
+            }
         }
     }
 }

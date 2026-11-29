@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class CrosswordTest {
 
     private static final int PUZZLES = 1000;
-    private static final int LARGEST = 150;
+    private static final int LARGEST = 225;
     private final CrosswordGenerator generator = new CrosswordGenerator(CrosswordLayouts.defaults());
 
     private static RandomSource seeded(long seed) {
@@ -39,12 +39,11 @@ class CrosswordTest {
 
     @Test
     void shapesCrossOnlyInNumbersAndNumbersNeverTouch() {
-        int[] equations = {4, 6, 8};
         for (Level level : Level.values()) {
             List<List<Placement>> shapes = CrosswordLayouts.defaults().get(level);
-            assertThat(shapes).hasSize(level == Level.EASY ? 4 : 6);
+            assertThat(shapes).hasSize(6);
             for (List<Placement> shape : shapes) {
-                assertThat(shape).hasSize(equations[level.ordinal()]);
+                assertThat(shape).hasSize(8);
                 Map<Cell, Integer> part = new HashMap<>();
                 Set<Cell> signs = new HashSet<>();
                 Set<Cell> numbers = new HashSet<>();
@@ -86,23 +85,73 @@ class CrosswordTest {
                     int c = puzzle.values().get(e.result());
                     assertThat(e.operation().apply(a, b)).as("%s %s", level, e).isEqualTo(c);
                     assertThat(c).isGreaterThanOrEqualTo(0);
-                    switch (level) {
-                        case EASY -> {
-                            assertThat(e.operation()).isIn(Operation.PLUS, Operation.MINUS);
-                            assertThat(List.of(a, b, c)).allMatch(v -> v <= 20);
-                        }
-                        case MEDIUM -> assertThat(e.operation()).isNotEqualTo(Operation.DIVIDE);
-                        case HARD -> { }
-                    }
                     if (e.operation() == Operation.TIMES) {
-                        assertThat(a).isLessThanOrEqualTo(level == Level.HARD ? 12 : 10);
-                        assertThat(b).isLessThanOrEqualTo(level == Level.HARD ? 12 : 10);
+                        assertThat(a).isLessThanOrEqualTo(level == Level.HARD ? 15 : 12);
+                        assertThat(b).isLessThanOrEqualTo(level == Level.HARD ? 15 : 12);
+                    } else if (e.operation() != Operation.DIVIDE) {
+                        assertThat(List.of(a, b, c)).allMatch(v -> v <= (level == Level.HARD ? 150 : 100));
                     }
                 }
                 assertThat(puzzle.blanks().size()).isBetween(blanks[0], blanks[1]);
                 assertThat(solutions(puzzle)).as("%s seed %d", level, seed).isEqualTo(1);
             }
         }
+    }
+
+    /** D-082: Easy plain, Medium squares and roots, Hard also fractions and letters; every form is true. */
+    @Test
+    void formsShowTheSameNumberAndAskForTheRightLetter() {
+        for (Level level : Level.values()) {
+            Set<String> kinds = new HashSet<>();
+            for (long seed = 0; seed < PUZZLES; seed++) {
+                CrosswordPuzzle puzzle = generator.make(level, seeded(seed));
+                puzzle.forms().forEach((cell, form) -> {
+                    int value = puzzle.values().get(cell);
+                    String t = form.text();
+                    if (puzzle.blanks().contains(cell)) {
+                        kinds.add("letter");
+                        assertThat(form.letter()).isIn("x", "y");
+                        int k = Integer.parseInt(t.replace(form.letter(), "").replace("/", ""));
+                        assertThat(t.startsWith(form.letter()) ? form.answer() / k : form.answer() * k).isEqualTo(value);
+                        assertThat(t.startsWith(form.letter()) ? form.answer() % k : 0).isZero();
+                        assertThat(form.answer()).isBetween(1, 999);
+                        assertThat(puzzle.answerOf(cell)).isEqualTo(form.answer());
+                    } else if (t.endsWith("²")) {
+                        kinds.add("square");
+                        int n = Integer.parseInt(t.substring(0, t.length() - 1));
+                        assertThat(n * n).isEqualTo(value);
+                    } else if (t.startsWith("√")) {
+                        kinds.add("root");
+                        assertThat(Integer.parseInt(t.substring(1))).isEqualTo(value * value);
+                    } else {
+                        kinds.add("fraction");
+                        String[] parts = t.split("[/·]");
+                        int p = Integer.parseInt(parts[0]);
+                        int q = Integer.parseInt(parts[1]);
+                        int n = Integer.parseInt(parts[2]);
+                        assertThat(p).isLessThan(q);
+                        assertThat(p * n).isEqualTo(value * q);
+                    }
+                });
+            }
+            switch (level) {
+                case EASY -> assertThat(kinds).isEmpty();
+                case MEDIUM -> assertThat(kinds).containsExactlyInAnyOrder("square", "root");
+                case HARD -> assertThat(kinds).containsExactlyInAnyOrder("square", "root", "fraction", "letter");
+            }
+        }
+    }
+
+    @Test
+    void aLetterCellWantsTheLetter() {
+        CrosswordPuzzle puzzle = generator.make(Level.HARD, seeded(3));
+        Cell cell = puzzle.blanks().stream().filter(c -> puzzle.forms().containsKey(c)).findFirst().orElseThrow();
+        CrosswordRound round = new CrosswordRound(puzzle);
+        int answer = puzzle.forms().get(cell).answer();
+        if (answer != puzzle.values().get(cell)) {
+            assertThat(round.answer(cell, puzzle.values().get(cell))).isEqualTo(CrosswordRound.Answer.WRONG);
+        }
+        assertThat(round.answer(cell, answer)).isEqualTo(CrosswordRound.Answer.RIGHT);
     }
 
     @Test

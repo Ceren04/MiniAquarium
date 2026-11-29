@@ -5,6 +5,7 @@ import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts.Cell;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts.Placement;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordPuzzle.Equation;
+import com.miniakvaryum.domain.feature.games.crossword.CrosswordPuzzle.Form;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -30,14 +31,29 @@ public final class CrosswordGenerator {
      *
      * @param blanksMin fewest empty cells
      * @param blanksMax most empty cells
+     * @param powers    given numbers shown as "7²" or "√49" (about every third one)
+     * @param fractions given numbers shown as a fraction of a number, "3/4·20"
+     * @param letters   empty cells that ask for a letter, "2x" or "x/3"
      */
-    private record Rules(List<Operation> operations, int plusMax, int timesMax, int blanksMin, int blanksMax) {
+    private record Rules(List<Operation> operations, int plusMax, int timesMax, int blanksMin, int blanksMax,
+            boolean powers, int fractions, int letters) {
     }
 
+    /**
+     * Made harder after the try-out (D-082): Easy is the former Hard; Medium adds squares and
+     * roots; Hard adds fractions and letters (algebra) and bigger factors.
+     */
     private static final Map<Level, Rules> RULES = new EnumMap<>(Map.of(
-            Level.EASY, new Rules(List.of(Operation.PLUS, Operation.MINUS), 20, 0, 3, 4),
-            Level.MEDIUM, new Rules(List.of(Operation.PLUS, Operation.MINUS, Operation.TIMES), 100, 10, 5, 6),
-            Level.HARD, new Rules(List.of(Operation.values()), 100, 12, 7, 8)));
+            Level.EASY, new Rules(List.of(Operation.values()), 100, 12, 7, 8, false, 0, 0),
+            Level.MEDIUM, new Rules(List.of(Operation.values()), 100, 12, 7, 8, true, 0, 0),
+            Level.HARD, new Rules(List.of(Operation.values()), 150, 15, 8, 8, true, 2, 2)));
+
+    private static final int POWER_MAX = 15;
+    private static final int[] DENOMINATORS = {2, 3, 4, 5, 6, 8, 10};
+    private static final int FRACTION_OF_MAX = 200;
+    private static final int FACTOR_MAX = 5;
+    private static final int ANSWER_MAX = 999;
+    private static final String[] LETTERS = {"x", "y"};
 
     /** Numbers tried per open cell before going back. */
     private static final int TRIES_PER_EQUATION = 12;
@@ -80,7 +96,7 @@ public final class CrosswordGenerator {
                 rows = Math.max(rows, p.cell(4).row() + 1);
                 columns = Math.max(columns, p.cell(4).column() + 1);
             }
-            return new CrosswordPuzzle(rows, columns, equations, values, blanks);
+            return new CrosswordPuzzle(rows, columns, equations, values, blanks, forms(values, blanks, rules, random));
         }
     }
 
@@ -247,6 +263,100 @@ public final class CrosswordGenerator {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------ forms (D-082)
+
+    /** Shows some given numbers as squares, roots or fractions and asks some empty cells for a letter. */
+    private static Map<Cell, Form> forms(Map<Cell, Integer> values, List<Cell> blanks, Rules rules,
+            RandomSource random) {
+        Map<Cell, Form> forms = new HashMap<>();
+        List<Cell> given = shuffled(values.keySet().stream().filter(c -> !blanks.contains(c))
+                .sorted(java.util.Comparator.comparingInt(Cell::row).thenComparingInt(Cell::column)).toList(), random);
+        int fractions = 0;
+        for (Cell cell : given) {
+            if (fractions == rules.fractions()) {
+                break;
+            }
+            Form form = fraction(values.get(cell), random);
+            if (form != null) {
+                forms.put(cell, form);
+                fractions++;
+            }
+        }
+        if (rules.powers()) {
+            int powers = 0;
+            int wanted = Math.max(1, given.size() / 3);
+            for (Cell cell : given) {
+                if (powers == wanted) {
+                    break;
+                }
+                Form form = forms.containsKey(cell) ? null : power(values.get(cell), random);
+                if (form != null) {
+                    forms.put(cell, form);
+                    powers++;
+                }
+            }
+        }
+        List<Cell> asked = shuffled(blanks, random);
+        for (int i = 0; i < rules.letters() && i < asked.size(); i++) {
+            forms.put(asked.get(i), letter(values.get(asked.get(i)), LETTERS[i], random));
+        }
+        return forms;
+    }
+
+    /** "7²" for 49 or "√49" for 7, or null if the number has neither. */
+    private static Form power(int value, RandomSource random) {
+        int root = (int) Math.round(Math.sqrt(value));
+        boolean square = root * root == value && root >= 2 && root <= POWER_MAX;
+        boolean rootable = value >= 3 && value <= POWER_MAX; // "√4" would be too easy
+        if (square && (!rootable || random.nextInt(2) == 0)) {
+            return new Form(root + "²", "", value);
+        }
+        return rootable ? new Form("√" + value * value, "", value) : null;
+    }
+
+    /** "3/4·20" for 15: a fraction of a whole number, or null if none fits. */
+    private static Form fraction(int value, RandomSource random) {
+        for (int i : shuffledIndexes(DENOMINATORS.length, random)) {
+            int q = DENOMINATORS[i];
+            for (int p = q - 1; p >= 1; p--) {
+                int whole = value / p * q;
+                if (gcd(p, q) == 1 && value % p == 0 && whole <= FRACTION_OF_MAX && whole >= 2 * q) {
+                    return new Form(p + "/" + q + "·" + whole, "", value);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** "2x" (the child types the cell's number / 2) or "x/3" (number × 3). */
+    private static Form letter(int value, String letter, RandomSource random) {
+        List<Integer> factors = new ArrayList<>();
+        for (int k = 2; k <= FACTOR_MAX; k++) {
+            if (value % k == 0) {
+                factors.add(k);
+            }
+        }
+        boolean times = !factors.isEmpty() && (value * 2 > ANSWER_MAX || random.nextInt(2) == 0);
+        if (times) {
+            int k = factors.get(random.nextInt(factors.size()));
+            return new Form(k + letter, letter, value / k);
+        }
+        int k = 2 + random.nextInt(Math.max(1, Math.min(FACTOR_MAX, ANSWER_MAX / value) - 1));
+        return new Form(letter + "/" + k, letter, value * k);
+    }
+
+    private static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
+    }
+
+    private static List<Integer> shuffledIndexes(int n, RandomSource random) {
+        List<Integer> indexes = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            indexes.add(i);
+        }
+        return shuffled(indexes, random);
     }
 
     private static List<Cell> solvingOrder(List<Equation> equations, Set<Cell> blanks) {

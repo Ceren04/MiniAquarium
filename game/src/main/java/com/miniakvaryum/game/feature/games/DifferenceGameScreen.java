@@ -27,7 +27,7 @@ import com.miniakvaryum.game.core.ui.UiConfig;
  * C1 "Spot the difference": two sea pictures side by side. A tap on a difference (in either
  * picture) circles it in both; a tap next to everything shows a small cross for a moment and
  * counts as a mistake. Three quick misses pause the taps for two seconds ("Look carefully!").
- * Every level has a "Hint" button (one mistake): a dashed ring pulses around a difference. The rounds come from the domain
+ * "Hint" (one mistake; Easy and Medium once, Hard twice): a dashed ring pulses around a difference. The rounds come from the domain
  * ({@link DifferenceGenerator}); this screen only draws them and passes the taps on.
  */
 final class DifferenceGameScreen extends PlayScreen {
@@ -60,7 +60,7 @@ final class DifferenceGameScreen extends PlayScreen {
     @Override
     protected void newGame(GameRun run) {
         DifferencePuzzle puzzle = flow.games().differences().make(run.level(), flow.games().random());
-        round = new DifferenceRound(puzzle, true); // every level has Hint (D-080)
+        round = new DifferenceRound(puzzle, DifferenceRound.hintsOf(run.level())); // D-082
         progress(0, round.total());
 
         float left = (UiConfig.VIEW_WIDTH - 2 * PICTURE_WIDTH - GAP) / 2f;
@@ -99,7 +99,7 @@ final class DifferenceGameScreen extends PlayScreen {
 
         hint = null;
         if (round.hasHints()) {
-            hint = button(GamesStrings.HINT, this::showHint);
+            hint = button(hintText(), this::showHint);
             Table under = new Table();
             under.setBounds(0, 30, UiConfig.VIEW_WIDTH, UiConfig.MIN_TOUCH_SIZE);
             under.add(hint).size(180, UiConfig.MIN_TOUCH_SIZE);
@@ -191,6 +191,12 @@ final class DifferenceGameScreen extends PlayScreen {
         }
         round.hint().ifPresent(index -> {
             mistake();
+            hint.setText(hintText());
+            if (round.hintsLeft() == 0) {
+                hint.setDisabled(true);
+                hint.setTouchable(Touchable.disabled);
+                hint.getColor().a = 0.45f;
+            }
             SceneItem.Area area = round.puzzle().differences().get(index).area()
                     .grow(-DifferenceGenerator.TOUCH_MARGIN / 2f);
             float size = Math.max(area.x1() - area.x0(), area.y1() - area.y0()) + 16f;
@@ -209,6 +215,11 @@ final class DifferenceGameScreen extends PlayScreen {
                 picture.addActor(mark);
             }
         });
+    }
+
+    /** "Hint (1)": how many are left. */
+    private String hintText() {
+        return GamesStrings.HINT + " (" + round.hintsLeft() + ")";
     }
 
     @Override

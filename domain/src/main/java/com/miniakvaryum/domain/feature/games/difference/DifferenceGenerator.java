@@ -74,12 +74,13 @@ public final class DifferenceGenerator {
 
         // 2. The differences.
         List<SceneItem> right = new ArrayList<>(left);
+        List<SceneItem> both = new ArrayList<>(left); // every item in either picture, kept up to date
         List<Difference> differences = new ArrayList<>();
         List<SceneItem> changed = new ArrayList<>();
         List<DifferenceKind> kinds = kinds(rules, random);
         for (DifferenceKind wanted : kinds) {
-            if (!apply(wanted, left, right, free, changed, differences, rules, random)) {
-                apply(DifferenceKind.MISSING, left, right, free, changed, differences, rules, random);
+            if (!apply(wanted, left, right, both, free, changed, differences, rules, random)) {
+                apply(DifferenceKind.MISSING, left, right, both, free, changed, differences, rules, random);
             }
         }
         right.sort((a, b) -> Float.compare(b.bottom(), a.bottom()));
@@ -182,10 +183,10 @@ public final class DifferenceGenerator {
         return kinds;
     }
 
-    private boolean apply(DifferenceKind kind, List<SceneItem> left, List<SceneItem> right, List<Slot> free,
-            List<SceneItem> changed, List<Difference> differences, Rules rules, RandomSource random) {
+    private boolean apply(DifferenceKind kind, List<SceneItem> left, List<SceneItem> right, List<SceneItem> both,
+            List<Slot> free, List<SceneItem> changed, List<Difference> differences, Rules rules, RandomSource random) {
         if (kind == DifferenceKind.EXTRA) {
-            return addExtra(right, free, changed, differences, rules, random);
+            return addExtra(right, both, free, changed, differences, rules, random);
         }
         List<SceneItem> targets = new ArrayList<>();
         for (SceneItem item : left) {
@@ -197,11 +198,14 @@ public final class DifferenceGenerator {
             return false;
         }
         SceneItem before = targets.get(random.nextInt(targets.size()));
+        if (kind == DifferenceKind.SWAPPED && newItems(before.item().place(), false, both).isEmpty()) {
+            return false;
+        }
         SceneItem after = switch (kind) {
             case MISSING, SMALL -> null;
             case COLOR -> before.withHue(1 + random.nextInt(2));
             case TURNED -> before.turnedAround();
-            case SWAPPED -> swap(before, left, random);
+            case SWAPPED -> swap(before, both, random);
             case SIZE -> before.withHeight(before.height() * (random.nextInt(2) == 0 ? GROW : SHRINK));
             case MOVED -> moved(before, random);
             case EXTRA -> throw new IllegalStateException();
@@ -211,6 +215,9 @@ public final class DifferenceGenerator {
             right.remove(index);
         } else {
             right.set(index, after);
+        }
+        if (after != null) {
+            both.add(after);
         }
         changed.add(before);
         SceneItem.Area area = after == null ? before.area() : before.area().union(after.area());
@@ -228,16 +235,20 @@ public final class DifferenceGenerator {
         };
     }
 
-    private SceneItem swap(SceneItem before, List<SceneItem> left, RandomSource random) {
-        List<Item> others = content.items().stream()
-                .filter(i -> i.place() == before.item().place() && !i.small() && !i.equals(before.item()))
-                .filter(i -> left.stream().noneMatch(s -> s.item().equals(i)))
+    /**
+     * Items of this place that are in neither picture. An added or swapped-in item is always one
+     * of these: a fish that is also somewhere else would look like a moved fish and count as two
+     * differences (D-082).
+     */
+    private List<Item> newItems(Place place, boolean small, List<SceneItem> both) {
+        return content.items().stream()
+                .filter(i -> i.place() == place && i.small() == small)
+                .filter(i -> both.stream().noneMatch(s -> s.item().equals(i)))
                 .toList();
-        if (others.isEmpty()) {
-            others = content.items().stream()
-                    .filter(i -> i.place() == before.item().place() && !i.small() && !i.equals(before.item()))
-                    .toList();
-        }
+    }
+
+    private SceneItem swap(SceneItem before, List<SceneItem> both, RandomSource random) {
+        List<Item> others = newItems(before.item().place(), false, both);
         Item item = others.get(random.nextInt(others.size()));
         float height = item.height() * before.height() / before.item().height();
         return new SceneItem(item, before.x(), before.y(), height, item.turns() && before.turned(), 0);
@@ -252,7 +263,7 @@ public final class DifferenceGenerator {
         return before.movedBy(dx, dy);
     }
 
-    private boolean addExtra(List<SceneItem> right, List<Slot> free, List<SceneItem> changed,
+    private boolean addExtra(List<SceneItem> right, List<SceneItem> both, List<Slot> free, List<SceneItem> changed,
             List<Difference> differences, Rules rules, RandomSource random) {
         for (int i = 0; i < free.size(); i++) {
             Slot slot = free.get(i);
@@ -260,15 +271,17 @@ public final class DifferenceGenerator {
                     TARGET_DISTANCE)) {
                 continue;
             }
-            Item item = nextItem(new ArrayList<>(), slot.place(), false, right, random);
-            if (item == null) {
+            List<Item> fresh = newItems(slot.place(), false, both);
+            if (fresh.isEmpty()) {
                 continue;
             }
+            Item item = fresh.get(random.nextInt(fresh.size()));
             float height = item.height() * rules.scale();
             SceneItem extra = new SceneItem(item, inside(slot.x(), height * item.aspect()), below(slot.y(), height, item), height,
                     item.turns() && random.nextInt(2) == 0, 0);
             free.remove(i);
             right.add(extra);
+            both.add(extra);
             changed.add(extra);
             differences.add(new Difference(DifferenceKind.EXTRA, extra.area().grow(TOUCH_MARGIN)));
             return true;
