@@ -1,7 +1,10 @@
 package com.miniakvaryum.domain.feature.games.difference;
 
+import com.miniakvaryum.domain.feature.games.api.Level;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 
@@ -19,7 +22,12 @@ public final class DifferenceRound {
 
     private final DifferencePuzzle puzzle;
     private final boolean[] found;
-    private final boolean hints;
+    private final boolean[] hinted;
+    private static final Map<Level, Integer> HINTS = new EnumMap<>(Map.of(
+            Level.EASY, 1, Level.MEDIUM, 1, Level.HARD, 2));
+
+    private final int hints;
+    private int hintsUsed;
     private final Deque<Float> misses = new ArrayDeque<>();
     private int foundCount;
     private int mistakes;
@@ -43,11 +51,20 @@ public final class DifferenceRound {
     public record Tap(Outcome outcome, int difference) {
     }
 
-    /** @param hints true for Easy and Medium */
-    public DifferenceRound(DifferencePuzzle puzzle, boolean hints) {
+    /** @param hints how many times "Hint" may be used in this round ({@link #hintsOf}) */
+    public DifferenceRound(DifferencePuzzle puzzle, int hints) {
+        if (hints < 0) {
+            throw new IllegalArgumentException("hints < 0");
+        }
         this.puzzle = Objects.requireNonNull(puzzle, "puzzle");
         this.found = new boolean[puzzle.differences().size()];
+        this.hinted = new boolean[found.length];
         this.hints = hints;
+    }
+
+    /** Hints of a round on this level: Easy 1, Medium 1, Hard 2 (D-082). */
+    public static int hintsOf(Level level) {
+        return HINTS.get(level);
     }
 
     public DifferencePuzzle puzzle() {
@@ -86,27 +103,47 @@ public final class DifferenceRound {
         return new Tap(Outcome.MISS, -1);
     }
 
-    /** True if this level has the "Hint" button. */
+    /** True if this round has the "Hint" button. */
     public boolean hasHints() {
-        return hints;
+        return hints > 0;
+    }
+
+    /** Hints that may still be used. */
+    public int hintsLeft() {
+        return hints - hintsUsed;
     }
 
     /**
      * Shows where a difference is that was not found yet; counts as one mistake.
      *
-     * @return its index, or empty when there are no hints or nothing is left
+     * @return its index, or empty when no hint is left or nothing is left to find
      */
     public OptionalInt hint() {
-        if (!hints) {
+        if (hintsLeft() == 0) {
             return OptionalInt.empty();
         }
+        // A difference that was not shown yet, so a second hint is not wasted on the same one.
+        int pick = firstOpen(true);
+        if (pick < 0) {
+            pick = firstOpen(false);
+        }
+        if (pick < 0) {
+            return OptionalInt.empty();
+        }
+        hinted[pick] = true;
+        mistakes++;
+        hintsUsed++;
+        return OptionalInt.of(pick);
+    }
+
+    /** The first difference not found yet (and not hinted yet, if asked), or -1. */
+    private int firstOpen(boolean notHinted) {
         for (int i = 0; i < found.length; i++) {
-            if (!found[i]) {
-                mistakes++;
-                return OptionalInt.of(i);
+            if (!found[i] && !(notHinted && hinted[i])) {
+                return i;
             }
         }
-        return OptionalInt.empty();
+        return -1;
     }
 
     public boolean isFound(int difference) {

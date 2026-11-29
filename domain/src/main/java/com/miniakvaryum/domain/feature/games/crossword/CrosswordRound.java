@@ -35,7 +35,7 @@ public final class CrosswordRound {
         if (!puzzle.blanks().contains(cell) || solved.contains(cell)) {
             return Answer.IGNORED;
         }
-        if (puzzle.values().get(cell) == value) {
+        if (puzzle.answerOf(cell) == value) {
             solved.add(cell);
             return Answer.RIGHT;
         }
