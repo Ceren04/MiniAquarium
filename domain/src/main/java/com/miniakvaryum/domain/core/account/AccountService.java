@@ -9,6 +9,7 @@ import java.time.Period;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -69,6 +70,52 @@ public final class AccountService {
     /** All accounts on this device, in sign-up order. */
     public List<Account> all() {
         return data.accounts();
+    }
+
+    /** The accounts on the sign-in list of this device: all except the hidden ones (D-081). */
+    public List<Account> shown() {
+        return data.accounts().stream().filter(a -> !data.hiddenIds().contains(a.id())).toList();
+    }
+
+    /**
+     * Takes an account off the sign-in list of this device, like removing an account from a phone:
+     * the account and its save stay, and signing in with its username puts it back on the list.
+     */
+    public void hide(String accountId) {
+        require(accountId);
+        Set<String> hidden = new LinkedHashSet<>(data.hiddenIds());
+        hidden.add(accountId);
+        AccountStore.Data next = data.withHidden(hidden);
+        write(accountId.equals(data.rememberedId()) ? next.withRemembered("") : next);
+    }
+
+    /**
+     * Deletes the account; its password must be given. The account leaves {@code accounts.json}
+     * at once; its save folder is moved aside by {@link #moveFolderAside} after the game has
+     * signed out, so the last save cannot bring it back.
+     *
+     * @return {@code OK} or {@code WRONG_PASSWORD} (nothing changed)
+     */
+    public EditResult delete(String accountId, String password) {
+        Account account = require(accountId);
+        if (!hasher.matches(account.password(), password == null ? "" : password)) {
+            return EditResult.WRONG_PASSWORD;
+        }
+        List<Account> accounts = new ArrayList<>(data.accounts());
+        accounts.removeIf(a -> a.id().equals(accountId));
+        Set<String> hidden = new LinkedHashSet<>(data.hiddenIds());
+        hidden.remove(accountId);
+        String remembered = accountId.equals(data.rememberedId()) ? "" : data.rememberedId();
+        write(new AccountStore.Data(remembered, accounts, hidden));
+        return EditResult.OK;
+    }
+
+    /** Moves the save folder of a deleted account to {@code deleted-accounts/}; see {@link #delete}. */
+    public void moveFolderAside(String accountId) {
+        if (find(accountId).isPresent()) {
+            throw new IllegalStateException("Account " + accountId + " still exists");
+        }
+        store.moveFolderAside(accountId, clock.wallMillis());
     }
 
     /** The account with this id. */
@@ -180,7 +227,7 @@ public final class AccountService {
         boolean first = data.accounts().isEmpty();
         List<Account> accounts = new ArrayList<>(data.accounts());
         accounts.add(account);
-        write(new AccountStore.Data(data.rememberedId(), accounts));
+        write(data.withAccounts(accounts));
         if (first) {
             store.moveLegacySaveTo(account.id());
         }
@@ -207,6 +254,12 @@ public final class AccountService {
         if (hasher.matches(account.password(), password == null ? "" : password)) {
             Account cleared = account.withSignIn(Lockout.NONE);
             replace(cleared);
+            if (data.hiddenIds().contains(cleared.id())) {
+                // Signing in puts a hidden account back on the list (D-081).
+                Set<String> hidden = new LinkedHashSet<>(data.hiddenIds());
+                hidden.remove(cleared.id());
+                write(data.withHidden(hidden));
+            }
             return SignInResult.ok(cleared);
         }
         Lockout next = account.signIn().wrong(now, config.signInMaxFailed(), config.signInWaitSeconds());
@@ -354,13 +407,13 @@ public final class AccountService {
     /** Remembers this account; replaces any account remembered before. */
     public void remember(String accountId) {
         require(accountId);
-        write(new AccountStore.Data(accountId, data.accounts()));
+        write(data.withRemembered(accountId));
     }
 
     /** Forgets the remembered account (sign-out). */
     public void forget() {
         if (!data.rememberedId().isEmpty()) {
-            write(new AccountStore.Data("", data.accounts()));
+            write(data.withRemembered(""));
         }
     }
 
@@ -401,7 +454,7 @@ public final class AccountService {
     private void replace(Account updated) {
         List<Account> accounts = new ArrayList<>(data.accounts());
         accounts.replaceAll(a -> a.id().equals(updated.id()) ? updated : a);
-        write(new AccountStore.Data(data.rememberedId(), accounts));
+        write(data.withAccounts(accounts));
     }
 
     private void write(AccountStore.Data next) {

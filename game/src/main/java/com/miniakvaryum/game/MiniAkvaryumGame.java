@@ -124,6 +124,7 @@ public final class MiniAkvaryumGame extends Game {
 
     /** Saves and closes the running game, forgets "Remember me" and shows the Welcome screen. */
     private void signOut() {
+        String accountId = account.id();
         session.saveNow();
         setScreen(null);
         navigator.dispose();
@@ -133,6 +134,10 @@ public final class MiniAkvaryumGame extends Game {
         session = null;
         account = null;
         accounts.forget();
+        if (accounts.find(accountId).isEmpty()) {
+            // "Delete profile": the account is gone, its folder is kept aside now (D-081).
+            accounts.moveFolderAside(accountId);
+        }
         showAccountScreens();
     }
 

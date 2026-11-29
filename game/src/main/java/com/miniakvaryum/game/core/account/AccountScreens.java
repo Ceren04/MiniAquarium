@@ -11,7 +11,7 @@ import java.util.Objects;
 
 /**
  * The account screens inside the game: edit profile, choose a picture, adjust a photo, change
- * the safety color, and the sign-out question. The profile feature opens them by id with
+ * the safety color, delete the profile, and the sign-out question. The profile feature opens them by id with
  * {@code ui.nav().show(...)}; "Back" returns with {@link Navigator#back()}.
  */
 public final class AccountScreens {
@@ -23,6 +23,7 @@ public final class AccountScreens {
     /** "Do you really want to sign out?" */
     public static final String SIGN_OUT = SignOutConfirmScreen.ID;
 
+    static final String DELETE_PROFILE = "account-delete";
     static final String SAFETY_COLOR = "account-safety-color";
     static final String ADJUST_PHOTO = "account-adjust-photo";
 
@@ -36,6 +37,7 @@ public final class AccountScreens {
         Navigator nav = ui.nav();
         PhotoAdjustScreen[] adjust = new PhotoAdjustScreen[1];
         nav.register(EDIT_PROFILE, () -> new EditProfileScreen(context, ui));
+        nav.register(DELETE_PROFILE, () -> new DeleteProfileScreen(context, ui));
         nav.register(SAFETY_COLOR, () -> new ChangeSafetyColorScreen(context, ui));
         nav.register(ADJUST_PHOTO, () -> adjust[0] = new PhotoAdjustScreen(context, ui));
         nav.register(PICTURE, () -> new PictureChooserScreen(context, ui, photos, file -> {
