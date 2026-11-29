@@ -19,7 +19,7 @@ import java.util.Optional;
 /**
  * "Edit profile": picture (opens the picture screen), first and last name, password (needs the
  * current one), and the button to change the safety color. Username and birthday cannot be
- * changed; the screen says so.
+ * changed; the screen says so. "Delete profile" opens its own screen.
  */
 final class EditProfileScreen extends AccountScreen {
 
@@ -96,6 +96,8 @@ final class EditProfileScreen extends AccountScreen {
         Table buttons = new Table();
         buttons.add(button(AccountStrings.BACK, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
+        buttons.add(button(AccountStrings.DELETE_PROFILE, () -> game.nav().show(AccountScreens.DELETE_PROFILE)))
+                .size(WIDE_BUTTON * 1.2f, UiConfig.MIN_TOUCH_SIZE);
         root.add(buttons).colspan(2).growX().expandY().bottom();
     }
 

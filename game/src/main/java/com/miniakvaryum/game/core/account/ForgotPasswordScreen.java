@@ -81,8 +81,8 @@ final class ForgotPasswordScreen extends FlowScreen {
         if (typed.isPresent()) {
             account = typed.get();
             show(Step.COLOR);
-        } else if (flow.accounts().all().size() == 1) {
-            account = flow.accounts().all().get(0);
+        } else if (flow.accounts().shown().size() == 1) {
+            account = flow.accounts().shown().get(0);
             show(Step.COLOR);
         } else {
             show(Step.ACCOUNT);
@@ -132,7 +132,7 @@ final class ForgotPasswordScreen extends FlowScreen {
 
     private void fillAccounts() {
         accountRow.clearChildren();
-        for (Account each : flow.accounts().all()) {
+        for (Account each : flow.accounts().shown()) {
             Table cell = new Table();
             cell.add(new Choice(ring((int) PICTURE + 8), picture(each, PICTURE), () -> {
                 account = each;
@@ -186,7 +186,7 @@ final class ForgotPasswordScreen extends FlowScreen {
     }
 
     private void back() {
-        if (step == Step.ACCOUNT || flow.accounts().all().size() == 1 && step == Step.COLOR) {
+        if (step == Step.ACCOUNT || flow.accounts().shown().size() == 1 && step == Step.COLOR) {
             flow.show(AccountFlow.SIGN_IN);
         } else if (step == Step.COLOR) {
             show(Step.ACCOUNT);

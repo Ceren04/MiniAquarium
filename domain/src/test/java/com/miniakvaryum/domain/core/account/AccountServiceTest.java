@@ -390,4 +390,51 @@ class AccountServiceTest {
         assertThat(service.today()).isEqualTo(real);
         assertThat(service.isTodayPretended()).isFalse();
     }
+
+    // ---------------------------------------------------------------- hide and delete (D-081)
+
+    @Test
+    void aHiddenAccountLeavesTheListUntilItSignsInAgain() {
+        Account elif = service.create(draft("elif"));
+        Account can = service.create(draft("can"));
+        service.remember(can.id());
+
+        service.hide(can.id());
+        assertThat(service.shown()).containsExactly(elif);
+        assertThat(service.all()).hasSize(2);
+        assertThat(service.remembered()).isEmpty();
+        assertThat(newService().shown()).extracting(Account::username).containsExactly("elif");
+
+        assertThat(service.signIn("can", "wrong").status()).isEqualTo(SignInResult.Status.WRONG);
+        assertThat(service.shown()).hasSize(1);
+        assertThat(service.signIn("can", "fishes1").status()).isEqualTo(SignInResult.Status.OK);
+        assertThat(service.shown()).extracting(Account::username).containsExactly("elif", "can");
+    }
+
+    @Test
+    void deletingNeedsThePasswordAndKeepsTheFolderAside() throws IOException {
+        Account elif = service.create(draft("elif"));
+        Account can = service.create(draft("can"));
+        Files.createDirectories(service.folderOf(can));
+        Files.writeString(service.folderOf(can).resolve("save.json"), "{}");
+        service.remember(can.id());
+        service.hide(elif.id());
+
+        assertThat(service.delete(can.id(), "wrong")).isEqualTo(EditResult.WRONG_PASSWORD);
+        assertThat(service.all()).hasSize(2);
+        assertThatThrownBy(() -> service.moveFolderAside(can.id())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(service.delete(can.id(), "fishes1")).isEqualTo(EditResult.OK);
+        assertThat(service.all()).containsExactly(elif);
+        assertThat(service.remembered()).isEmpty();
+        assertThat(service.isUsernameFree("can")).isTrue();
+        service.moveFolderAside(can.id());
+        assertThat(Files.exists(home.resolve("accounts").resolve(can.id()))).isFalse();
+        try (var kept = Files.list(home.resolve("deleted-accounts"))) {
+            assertThat(kept.map(p -> p.getFileName().toString())).containsExactly(can.id() + "-" + NOW);
+        }
+        service.moveFolderAside("nothing");
+        assertThat(newService().all()).containsExactly(elif);
+        assertThat(newService().shown()).isEmpty();
+    }
 }

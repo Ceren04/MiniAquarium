@@ -60,6 +60,7 @@ public final class AccountStrings {
     // Sign in
     static final String SIGN_IN_ACCOUNTS = "Tap your picture:";
     static final String NO_ACCOUNTS = "There is no account on this device yet.";
+    static final String NO_SHOWN_ACCOUNTS = "Type your username to sign in.";
     static final String WRONG_SIGN_IN = "Wrong username or password";
     static final String LOCKED_SECONDS = "Too many tries. Please wait %d seconds.";
     static final String LOCKED_MINUTES = "Too many tries. Please wait %d minutes.";
@@ -106,6 +107,11 @@ public final class AccountStrings {
     private AccountStrings() {
     }
 
-    static final String REMOVE_PICTURE = "Remove the picture of %s?";
+    static final String REMOVE_FROM_LIST = "Remove %s from this list?";
+    static final String REMOVE_FROM_LIST_NOTE = "The profile is not deleted. Sign in with its username to bring it back.";
     static final String YES_REMOVE = "Remove";
+    static final String DELETE_PROFILE = "Delete profile";
+    static final String DELETE_PROFILE_YES = "Delete forever";
+    static final String DELETE_PROFILE_WARNING = "This deletes %s with all fish, coins, games and trophies.";
+    static final String DELETE_PROFILE_HOW = "Type your password to delete it.";
 }

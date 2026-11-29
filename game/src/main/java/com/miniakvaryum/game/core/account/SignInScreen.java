@@ -1,7 +1,6 @@
 package com.miniakvaryum.game.core.account;
 
 import com.miniakvaryum.game.core.ui.UiSkin;
-import com.miniakvaryum.domain.core.account.Picture;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.graphics.Color;
@@ -87,7 +86,7 @@ final class SignInScreen extends FlowScreen {
     @Override
     protected void onShow() {
         accountRow.clearChildren();
-        for (Account account : flow.accounts().all()) {
+        for (Account account : flow.accounts().shown()) {
             Table cell = new Table();
             Choice choice = new Choice(ring((int) PICTURE + 8), picture(account, PICTURE),
                     () -> {
@@ -97,22 +96,21 @@ final class SignInScreen extends FlowScreen {
                         clearStatus();
                     });
             cell.add(choice).size(PICTURE + 8).row();
-            if (account.picture().kind() != Picture.Kind.INITIAL) {
-                // A right click on a profile offers to remove its picture (D-080).
-                cell.addListener(new ClickListener(Input.Buttons.RIGHT) {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        askRemovePicture(account);
-                    }
-                });
-            }
+            // A right click takes the profile off this list; the account itself stays (D-081).
+            cell.addListener(new ClickListener(Input.Buttons.RIGHT) {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    askRemoveFromList(account);
+                }
+            });
             cell.add(small(account.username(), HINT));
             accountRow.add(cell).padRight(UiConfig.GAP);
         }
-        if (flow.accounts().all().isEmpty()) {
-            accountRow.add(small(AccountStrings.NO_ACCOUNTS, HINT));
+        if (flow.accounts().shown().isEmpty()) {
+            accountRow.add(small(flow.accounts().all().isEmpty() ? AccountStrings.NO_ACCOUNTS
+                    : AccountStrings.NO_SHOWN_ACCOUNTS, HINT));
         }
-        username.setText(flow.accounts().all().size() == 1 ? flow.accounts().all().get(0).username() : "");
+        username.setText(flow.accounts().shown().size() == 1 ? flow.accounts().shown().get(0).username() : "");
         password.setText("");
         hide(showPassword, password);
         setRemember(remember, false);
@@ -129,8 +127,8 @@ final class SignInScreen extends FlowScreen {
         }
     }
 
-    /** "Remove picture?" with Yes and No; Yes puts back the first letter of the name. */
-    private void askRemovePicture(Account account) {
+    /** "Remove elif_7 from this list?" with No and Remove; the account is only hidden. */
+    private void askRemoveFromList(Account account) {
         Table shade = new Table();
         shade.setFillParent(true);
         shade.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0f, 0.05f, 0.15f, 0.6f)));
@@ -138,11 +136,12 @@ final class SignInScreen extends FlowScreen {
         Table card = new Table();
         card.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0.08f, 0.24f, 0.40f, 1f)));
         card.pad(UiConfig.GAP * 3);
-        card.add(text(String.format(AccountStrings.REMOVE_PICTURE, account.username()))).colspan(2)
-                .padBottom(UiConfig.GAP * 2).row();
+        card.add(text(String.format(AccountStrings.REMOVE_FROM_LIST, account.username()))).colspan(2)
+                .padBottom(UiConfig.GAP / 2f).row();
+        card.add(small(AccountStrings.REMOVE_FROM_LIST_NOTE, HINT)).colspan(2).padBottom(UiConfig.GAP * 2).row();
         card.add(button(AccountStrings.NO, shade::remove)).size(160, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);
         card.add(button(AccountStrings.YES_REMOVE, () -> {
-            flow.accounts().changePicture(account.id(), Picture.initial());
+            flow.accounts().hide(account.id());
             shade.remove();
             onShow();
         })).size(200, UiConfig.MIN_TOUCH_SIZE);

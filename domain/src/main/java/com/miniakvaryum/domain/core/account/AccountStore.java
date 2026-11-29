@@ -18,8 +18,10 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -29,8 +31,9 @@ import java.util.logging.Logger;
  *
  * <pre>
  * &lt;app folder&gt;/
- *   accounts.json            list of accounts and the remembered one
+ *   accounts.json            list of accounts, the remembered one and the ones hidden from the list
  *   accounts/&lt;id&gt;/save.json  the save of one account (+ .bak, dev-checkpoint)
+ *   deleted-accounts/&lt;id&gt;-&lt;millis&gt;/  the folder of a deleted account, kept aside
  * </pre>
  *
  * <p>Writing works like {@code JsonFileSaveStore}: temporary file, forced to disk, previous file
@@ -45,6 +48,7 @@ public final class AccountStore {
     private static final Logger LOG = Logger.getLogger(AccountStore.class.getName());
     private static final String FILE_NAME = "accounts.json";
     private static final String ACCOUNTS_FOLDER = "accounts";
+    private static final String DELETED_FOLDER = "deleted-accounts";
     /** Files and folders of the save from before accounts existed, moved into the first account. */
     private static final List<String> LEGACY_SAVE_ENTRIES = List.of("save.json", "save.json.bak", "dev-checkpoint");
 
@@ -64,16 +68,42 @@ public final class AccountStore {
         this.temp = home.resolve(FILE_NAME + ".tmp");
     }
 
-    /** Everything in {@code accounts.json}. */
-    public record Data(String rememberedId, List<Account> accounts) {
+    /**
+     * Everything in {@code accounts.json}.
+     *
+     * @param hiddenIds accounts taken off the sign-in list of this device; they still exist and can
+     *                  sign in by typing their username (D-081)
+     */
+    public record Data(String rememberedId, List<Account> accounts, Set<String> hiddenIds) {
         public Data {
             rememberedId = rememberedId == null ? "" : rememberedId;
             accounts = List.copyOf(accounts);
+            hiddenIds = Set.copyOf(hiddenIds);
+        }
+
+        /** Without hidden accounts. */
+        public Data(String rememberedId, List<Account> accounts) {
+            this(rememberedId, accounts, Set.of());
         }
 
         /** No accounts yet. */
         public static Data empty() {
             return new Data("", List.of());
+        }
+
+        /** The same with other accounts. */
+        public Data withAccounts(List<Account> next) {
+            return new Data(rememberedId, next, hiddenIds);
+        }
+
+        /** The same with another remembered account ({@code ""} for none). */
+        public Data withRemembered(String id) {
+            return new Data(id, accounts, hiddenIds);
+        }
+
+        /** The same with other hidden accounts. */
+        public Data withHidden(Set<String> next) {
+            return new Data(rememberedId, accounts, next);
         }
     }
 
@@ -116,7 +146,13 @@ public final class AccountStore {
             accounts.add(decode(element.getAsJsonObject()));
         }
         JsonElement remembered = root.get("remembered");
-        return new Data(remembered == null || remembered.isJsonNull() ? "" : remembered.getAsString(), accounts);
+        Set<String> hidden = new LinkedHashSet<>();
+        JsonElement hiddenList = root.get("hidden");
+        if (hiddenList != null && hiddenList.isJsonArray()) {
+            hiddenList.getAsJsonArray().forEach(id -> hidden.add(id.getAsString()));
+        }
+        return new Data(remembered == null || remembered.isJsonNull() ? "" : remembered.getAsString(), accounts,
+                hidden);
     }
 
     private Account decode(JsonObject json) {
@@ -163,6 +199,9 @@ public final class AccountStore {
         JsonArray list = new JsonArray();
         data.accounts().forEach(account -> list.add(encode(account)));
         root.add("accounts", list);
+        JsonArray hidden = new JsonArray();
+        data.hiddenIds().stream().sorted().forEach(hidden::add);
+        root.add("hidden", hidden);
         byte[] bytes = gson.toJson(root).getBytes(StandardCharsets.UTF_8);
         try {
             Files.createDirectories(home);
@@ -240,5 +279,23 @@ public final class AccountStore {
             throw new UncheckedIOException("Could not move the old save into " + target, e);
         }
         return true;
+    }
+
+    /**
+     * Moves the folder of a deleted account to {@code deleted-accounts/<id>-<millis>}, so nothing is
+     * really lost by mistake. Does nothing if the account has no folder.
+     */
+    public void moveFolderAside(String accountId, long nowMillis) {
+        Path source = folderOf(accountId);
+        if (!Files.exists(source)) {
+            return;
+        }
+        try {
+            Path target = home.resolve(DELETED_FOLDER).resolve(accountId + "-" + nowMillis);
+            Files.createDirectories(target.getParent());
+            Files.move(source, target);
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, "Could not move the folder of the deleted account " + accountId, e);
+        }
     }
 }
