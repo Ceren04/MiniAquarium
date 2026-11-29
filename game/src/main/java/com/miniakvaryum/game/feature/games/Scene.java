@@ -65,19 +65,21 @@ final class Scene extends Group {
         return scene;
     }
 
+    /**
+     * The sea of a group without its swimming animals (plants, rays, bubbles stay), for games
+     * whose pieces are fish themselves ("Fish home").
+     */
+    static Scene calmSea(GamesPictures pictures, AgeGroup group, BooleanSupplier bedtime) {
+        Scene scene = sea(pictures, group, bedtime);
+        scene.creatureLayer.clearChildren();
+        return scene;
+    }
+
     /** Shallow water seen from above (the sand of "Find the way"): sun glitter and a few bubbles. */
     static Scene sand(GamesPictures pictures, BooleanSupplier bedtime) {
         Scene scene = new Scene(pictures, bedtime);
         scene.addActor(new Sparkles(pictures.glow, new Color(1f, 1f, 0.9f, 0.45f), 30, 6f, 9f, 0f, 1f));
         scene.addActor(new Bubbles(pictures.bubble, 6));
-        return scene;
-    }
-
-    /** The children's room of "Fish home" (and of the practice game): sunlight and dust. */
-    static Scene room(GamesPictures pictures, BooleanSupplier bedtime) {
-        Scene scene = new Scene(pictures, bedtime);
-        scene.addActor(new Rays(pictures.ray, new Color(1f, 0.92f, 0.7f, 0.22f), new float[] {0.06f, 0.13f}, -28f));
-        scene.addActor(new Sparkles(pictures.glow, new Color(1f, 0.95f, 0.8f, 0.55f), 22, 7f, 10f, 0f, 1f));
         return scene;
     }
 

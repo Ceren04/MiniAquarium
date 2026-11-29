@@ -9,14 +9,13 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.Picture;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
-import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -90,9 +89,8 @@ public final class AccountPictures implements Disposable {
         Color color = INITIAL_COLORS[Math.floorMod(name.hashCode(), INITIAL_COLORS.length)];
         Image circle = new Image(circle((int) size, color));
         circle.setScaling(Scaling.fit);
-        Label label = new Label(letter, skin, UiSkin.TITLE);
-        label.setAlignment(Align.center);
-        label.setFontScale(size / 100f);
+        // Half the circle high, in the sharp font, so the letter reads well (D-080).
+        Label label = SharpFont.label(skin, letter, size * 0.5f, Color.WHITE);
         Stack stack = new Stack();
         stack.add(circle);
         stack.add(label);

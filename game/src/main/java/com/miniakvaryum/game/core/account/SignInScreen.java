@@ -1,5 +1,10 @@
 package com.miniakvaryum.game.core.account;
 
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.domain.core.account.Picture;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
@@ -92,6 +97,15 @@ final class SignInScreen extends FlowScreen {
                         clearStatus();
                     });
             cell.add(choice).size(PICTURE + 8).row();
+            if (account.picture().kind() != Picture.Kind.INITIAL) {
+                // A right click on a profile offers to remove its picture (D-080).
+                cell.addListener(new ClickListener(Input.Buttons.RIGHT) {
+                    @Override
+                    public void clicked(InputEvent event, float x, float y) {
+                        askRemovePicture(account);
+                    }
+                });
+            }
             cell.add(small(account.username(), HINT));
             accountRow.add(cell).padRight(UiConfig.GAP);
         }
@@ -113,6 +127,27 @@ final class SignInScreen extends FlowScreen {
             lockSecondsLeft -= delta;
             status.setText(lockSecondsLeft > 0 ? lockText((long) (lockSecondsLeft * 1000)) : "");
         }
+    }
+
+    /** "Remove picture?" with Yes and No; Yes puts back the first letter of the name. */
+    private void askRemovePicture(Account account) {
+        Table shade = new Table();
+        shade.setFillParent(true);
+        shade.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0f, 0.05f, 0.15f, 0.6f)));
+        shade.setTouchable(Touchable.enabled);
+        Table card = new Table();
+        card.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0.08f, 0.24f, 0.40f, 1f)));
+        card.pad(UiConfig.GAP * 3);
+        card.add(text(String.format(AccountStrings.REMOVE_PICTURE, account.username()))).colspan(2)
+                .padBottom(UiConfig.GAP * 2).row();
+        card.add(button(AccountStrings.NO, shade::remove)).size(160, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);
+        card.add(button(AccountStrings.YES_REMOVE, () -> {
+            flow.accounts().changePicture(account.id(), Picture.initial());
+            shade.remove();
+            onShow();
+        })).size(200, UiConfig.MIN_TOUCH_SIZE);
+        shade.add(card);
+        stage.addActor(shade);
     }
 
     private void clearStatus() {

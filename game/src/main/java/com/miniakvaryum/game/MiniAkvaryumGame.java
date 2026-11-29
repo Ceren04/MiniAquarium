@@ -116,6 +116,9 @@ public final class MiniAkvaryumGame extends Game {
             accountFlow = null;
         }
         account = signedIn;
+        // A developer clock shift belongs to the profile that made it: every login starts on the
+        // real time again (D-080).
+        localClock.resetForDevelopment();
         buildGame();
     }
 

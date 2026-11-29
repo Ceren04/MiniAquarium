@@ -1,5 +1,6 @@
 package com.miniakvaryum.game.feature.trophies;
 
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -30,20 +31,20 @@ final class TrophyTile extends Stack {
     static final float WIDTH = 182f;
     static final float HEIGHT = 260f;
     /** Space for the frame's border, so the content stays on the flat inside. */
-    private static final float BORDER_SIDE = 24f;
-    private static final float BORDER_TOP = 26f;
-    private static final float BORDER_BOTTOM = 28f;
+    private static final float BORDER_SIDE = 22f;
+    private static final float BORDER_TOP = 34f;
+    private static final float BORDER_BOTTOM = 24f;
     private static final float BIG_ICON = 104f;
     private static final float SMALL_ICON = 62f;
     /** Width of the present; its lid is a little wider and it breathes up to 10 % bigger. */
     private static final float GIFT = 86f;
     private static final float REWARD = 58f;
-    private static final float SMALL_TEXT = 1.1f;
+    private static final float TEXT_SIZE = 17f;
     private static final float PULSE = 1.1f;
     private static final float PULSE_SECONDS = 0.7f;
-    private static final Color GOLD = Color.valueOf("FFE08A");
-    private static final Color GREEN = Color.valueOf("FFFFFF");
-    private static final Color HINT = new Color(1f, 1f, 1f, 0.85f);
+    private static final Color GOLD = Color.valueOf("C2560F");
+    private static final Color GREEN = Color.valueOf("1E8A5A");
+    private static final Color HINT = Color.valueOf("1A3866");
 
     TrophyTile(Skin skin, TrophyIcons icons, Milestone milestone, TrophyState state, int approved, Runnable onOpen) {
         add(new Image(icons.frame(state)));
@@ -83,7 +84,7 @@ final class TrophyTile extends Stack {
             content.add(new Image(icons.trophy())).size(SMALL_ICON).row();
             Actor picture = icons.picture(milestone.reward());
             content.add(picture).size(REWARD).padTop(2f).row();
-            Label reward = small(skin, TrophyStrings.reward(milestone.reward()), Color.WHITE);
+            Label reward = small(skin, TrophyStrings.reward(milestone.reward()), HINT);
             reward.setWrap(true);
             reward.setAlignment(Align.center);
             content.add(reward).width(inner).expandY().row();
@@ -92,10 +93,6 @@ final class TrophyTile extends Stack {
     }
 
     private static Label small(Skin skin, String text, Color color) {
-        Label label = new Label(text, skin);
-        label.setFontScale(SMALL_TEXT);
-        label.setColor(color);
-        label.setAlignment(Align.center);
-        return label;
+        return SharpFont.label(skin, text, TEXT_SIZE, color);
     }
 }

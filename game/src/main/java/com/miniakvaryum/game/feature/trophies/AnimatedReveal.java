@@ -18,6 +18,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.ArrayList;
@@ -53,6 +54,9 @@ final class AnimatedReveal implements RewardReveal {
     private static final float SMALL_TEXT = 1.15f;
     private static final float TITLE_TEXT = 2.1f;
     private static final Color SHADE = new Color(0f, 0.05f, 0.12f, 0.78f);
+    /** Pixel height of normal text and the skin scale it stood for before the sharp font. */
+    private static final float NORMAL_TEXT = 26f;
+    private static final float NORMAL_SCALE = 1.6f;
     private static final Color TITLE = Color.valueOf("1C3F66");
     private static final Color NAME = Color.valueOf("23527F");
     private static final Color DETAIL = Color.valueOf("2E5C86");
@@ -119,7 +123,7 @@ final class AnimatedReveal implements RewardReveal {
         texts.add(title);
         float y = 328f;
         if (content.name() != null) {
-            Label name = label(content.name(), null, NAME, 1f);
+            Label name = label(content.name(), null, NAME, NORMAL_SCALE);
             place(name, y);
             texts.add(name);
             y -= 38f;
@@ -205,14 +209,9 @@ final class AnimatedReveal implements RewardReveal {
         stage.addActor(layer);
     }
 
+    /** A label in the sharp font; {@code scale} is the old absolute font scale (normal text 1.6). */
     private Label label(String text, String style, Color color, float scale) {
-        Label label = style == null ? new Label(text, skin) : new Label(text, skin, style);
-        label.setColor(color);
-        if (scale != 1f) {
-            label.setFontScale(scale);          // absolute scale; the normal text keeps the skin's size
-        }
-        label.setAlignment(Align.center);
-        return label;
+        return SharpFont.label(skin, text, NORMAL_TEXT * scale / NORMAL_SCALE, color);
     }
 
     private static void place(Label label, float centerY) {

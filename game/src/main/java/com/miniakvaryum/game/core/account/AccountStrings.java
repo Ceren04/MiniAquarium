@@ -105,4 +105,7 @@ public final class AccountStrings {
 
     private AccountStrings() {
     }
+
+    static final String REMOVE_PICTURE = "Remove the picture of %s?";
+    static final String YES_REMOVE = "Remove";
 }

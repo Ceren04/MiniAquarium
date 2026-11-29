@@ -22,6 +22,7 @@ import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.List;
@@ -44,12 +45,14 @@ final class TrophyRoadScreen extends BaseScreen {
     private static final float BUBBLE_ALPHA = 0.75f;
     private static final float BUBBLE_RISE = 4f;
     private static final float DIVIDER = 140f;
-    private static final float SMALL_TEXT = 1.2f;
     private static final float BUTTON_WIDTH = 176f;
     private static final int SET_SIZE = 4;
     private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
     private static final Color YOU_COLOR = Color.valueOf("FFE08A");
-    private static final Color HINT = new Color(1f, 1f, 1f, 0.75f);
+    private static final Color NAVY = new Color(0.10f, 0.22f, 0.42f, 1f);
+    private static final Color TITLE_BOX = new Color(0f, 0.08f, 0.2f, 0.5f);
+    private static final float TITLE_SIZE = 40f;
+    private static final float TEXT_SIZE = 22f;
 
     private final UiContext ui;
     private final TrophyService trophies;
@@ -74,16 +77,19 @@ final class TrophyRoadScreen extends BaseScreen {
 
     @Override
     protected void onShow() {
+        setBackdrop(icons.roadBackground(), Color.WHITE);
         rebuild();
     }
 
     private void rebuild() {
         content.clearChildren();
         content.top();
-        content.add(new Label(TrophyStrings.TITLE, skin, UiSkin.TITLE)).left().row();
-        Label progress = new Label(progressText(), skin);
-        progress.setColor(HINT);
-        content.add(progress).left().padTop(4).row();
+        Table head = new Table();
+        head.setBackground(skin.newDrawable(UiSkin.WHITE, TITLE_BOX));
+        head.pad(6, 18, 8, 18);
+        head.add(SharpFont.label(skin, TrophyStrings.TITLE, TITLE_SIZE, Color.WHITE)).left().row();
+        head.add(SharpFont.label(skin, progressText(), TEXT_SIZE, YOU_COLOR)).left();
+        content.add(head).left().row();
 
         Table road = new Table();
         Actor focus = buildRoad(road);
@@ -110,10 +116,12 @@ final class TrophyRoadScreen extends BaseScreen {
         Table buttons = new Table();
         buttons.add(button(TrophyStrings.BACK, ui.nav()::back)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
-        Label collected = new Label(String.format("%s: %d / %d", TrophyStrings.TROPHIES, trophies.claimedCount(),
-                trophies.milestones().size()), skin);
-        collected.setColor(HINT);
-        buttons.add(collected);
+        Table count = new Table();
+        count.setBackground(skin.newDrawable(UiSkin.WHITE, TITLE_BOX));
+        count.pad(6, 16, 6, 16);
+        count.add(SharpFont.label(skin, String.format("%s: %d / %d", TrophyStrings.TROPHIES, trophies.claimedCount(),
+                trophies.milestones().size()), TEXT_SIZE, Color.WHITE));
+        buttons.add(count);
         content.add(buttons).growX().bottom();
     }
 
@@ -164,8 +172,8 @@ final class TrophyRoadScreen extends BaseScreen {
     /** "Part 2 - River" between two sections. */
     private Table divider(Section section) {
         Table divider = new Table();
-        Label label = new Label(String.format(TrophyStrings.SECTION, section.ordinal() + 1,
-                TrophyStrings.section(section)), skin);
+        Label label = SharpFont.label(skin, String.format(TrophyStrings.SECTION, section.ordinal() + 1,
+                TrophyStrings.section(section)), TEXT_SIZE, NAVY);
         label.setWrap(true);
         label.setAlignment(Align.center);
         divider.add(label).width(DIVIDER - 16f);
@@ -181,9 +189,7 @@ final class TrophyRoadScreen extends BaseScreen {
         int pearls = Math.round(done * DOTS);
         Table connector = new Table();
         if (approved >= from && approved < to) {
-            Label you = new Label(String.format(TrophyStrings.YOU, approved), skin);
-            you.setFontScale(SMALL_TEXT);
-            you.setColor(YOU_COLOR);
+            Label you = SharpFont.label(skin, String.format(TrophyStrings.YOU, approved), TEXT_SIZE, NAVY);
             connector.add(you).colspan(DOTS).padBottom(4).row();
         }
         for (int i = 0; i < DOTS; i++) {
