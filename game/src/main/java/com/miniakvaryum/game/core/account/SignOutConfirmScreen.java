@@ -36,9 +36,9 @@ public final class SignOutConfirmScreen extends BaseScreen {
         root.add(new Label(AccountStrings.SIGN_OUT, skin, UiSkin.TITLE)).padBottom(UiConfig.GAP * 2).row();
         root.add(new Label(AccountStrings.SIGN_OUT_QUESTION, skin)).padBottom(UiConfig.GAP * 5).row();
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.NO, onNo)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE)
+        buttons.add(button(AccountStrings.NO, UiSkin.SECONDARY, onNo)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE)
                 .padRight(UiConfig.GAP * 3);
-        buttons.add(button(AccountStrings.YES_SIGN_OUT, onYes)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.YES_SIGN_OUT, UiSkin.ACCENT, onYes)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
         root.add(buttons);
 
         stage.addListener(new InputListener() {

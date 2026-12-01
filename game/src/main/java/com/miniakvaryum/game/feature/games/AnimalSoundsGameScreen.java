@@ -18,6 +18,7 @@ import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.GameRun;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import com.miniakvaryum.game.core.ui.drag.DragDrop;
 import java.util.EnumMap;
 import java.util.List;
@@ -223,7 +224,7 @@ final class AnimalSoundsGameScreen extends PlayScreen {
                 Actions.moveBy(0, 30, 0.15f, Interpolation.pow2Out), Actions.moveBy(0, -30, 0.25f, Interpolation.bounceOut),
                 Actions.moveBy(0, 18, 0.12f, Interpolation.pow2Out), Actions.moveBy(0, -18, 0.2f, Interpolation.bounceOut)));
         says.setText(q.answer().word());
-        says.setColor(new Color(0.85f, 0.4f, 0.05f, 1f));
+        says.setColor(UiTheme.WARNING);
         index++;
         progress(index, questions.size());
         if (index == questions.size()) {

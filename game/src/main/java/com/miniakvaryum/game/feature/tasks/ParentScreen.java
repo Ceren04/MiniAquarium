@@ -17,6 +17,7 @@ import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * The parent area (specification section 10.5). It is opened by the PIN gate after a correct
@@ -34,11 +35,11 @@ import com.miniakvaryum.game.core.ui.UiSkin;
  */
 final class ParentScreen extends BaseScreen {
 
-    private static final float FORM_WIDTH = 380f;
+    private static final float FORM_WIDTH = 340f;
     private static final float FIELD_HEIGHT = 56f;
-    private static final float LIST_WIDTH = 780f;
-    private static final float LIST_HEIGHT = 470f;
-    private static final float TASK_TITLE_WIDTH = 300f;
+    private static final float LIST_WIDTH = 700f;
+    private static final float LIST_HEIGHT = 400f;
+    private static final float TASK_TITLE_WIDTH = 250f;
     private static final float MESSAGE_SECONDS = 2.5f;
     /** The game uses the default tasks config (see DomainFeatures); the domain checks again. */
     private static final TasksConfig LIMITS = TasksConfig.defaults();
@@ -70,7 +71,7 @@ final class ParentScreen extends BaseScreen {
         // ---- form
         Table form = new Table();
         form.top().left();
-        formTitle = new Label(TasksStrings.NEW_TASK, skin);
+        formTitle = new Label(TasksStrings.NEW_TASK, skin, UiSkin.HEADING);
         form.add(formTitle).left().padBottom(UiConfig.GAP).row();
         titleField = field(TasksStrings.TITLE_FIELD, false);
         coinsField = field(TasksStrings.COINS_FIELD, true);
@@ -80,21 +81,24 @@ final class ParentScreen extends BaseScreen {
         addField(form, TasksStrings.FOOD_FIELD, foodField);
         submitButton = button(TasksStrings.CREATE_TASK, this::submitForm);
         form.add(submitButton).width(FORM_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP).row();
-        cancelButton = button(TasksStrings.CANCEL, this::resetForm);
+        cancelButton = button(TasksStrings.CANCEL, UiSkin.SECONDARY, this::resetForm);
         form.add(cancelButton).width(FORM_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP).row();
 
         // ---- list
         Table right = new Table();
         right.top().left();
-        right.add(new Label(TasksStrings.ALL_TASKS, skin)).left().padBottom(UiConfig.GAP).row();
+        right.add(new Label(TasksStrings.ALL_TASKS, skin, UiSkin.HEADING)).left().padBottom(UiConfig.GAP).row();
         list.top().left();
         ScrollPane scroll = new ScrollPane(list);
         scroll.setFadeScrollBars(false);
         right.add(scroll).size(LIST_WIDTH, LIST_HEIGHT);
 
-        root.add(form).top().width(FORM_WIDTH).padRight(UiConfig.GAP * 3);
-        root.add(right).top().row();
-        root.add(button(TasksStrings.LOCK_AND_BACK, this::lockAndGoBack))
+        // Each half on its own card.
+        form.setBackground(UiSkin.card(skin));
+        right.setBackground(UiSkin.card(skin));
+        root.add(form).top().fillY().padRight(UiConfig.GAP * 2);
+        root.add(right).top().fillY().row();
+        root.add(button(TasksStrings.LOCK_AND_BACK, UiSkin.SECONDARY, this::lockAndGoBack))
                 .colspan(2).minSize(UiConfig.MIN_TOUCH_SIZE * 4, UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP * 2);
     }
 
@@ -111,7 +115,7 @@ final class ParentScreen extends BaseScreen {
     }
 
     private void addField(Table form, String label, TextField field) {
-        form.add(new Label(label, skin)).left().row();
+        form.add(new Label(label, skin, UiSkin.SOFT)).left().row();
         form.add(field).width(FORM_WIDTH).height(FIELD_HEIGHT).padBottom(UiConfig.GAP).row();
     }
 
@@ -223,7 +227,7 @@ final class ParentScreen extends BaseScreen {
     private void rebuild() {
         list.clearChildren();
         if (tasks.list().isEmpty()) {
-            list.add(new Label(TasksStrings.NO_TASKS, skin)).pad(UiConfig.GAP);
+            list.add(new Label(TasksStrings.NO_TASKS, skin, UiSkin.SOFT)).pad(UiConfig.GAP);
             return;
         }
         // Reported tasks first: they are what the parent has to act on.
@@ -243,20 +247,26 @@ final class ParentScreen extends BaseScreen {
                 .pad(UiConfig.GAP / 2);
         switch (task.status()) {
             case ACTIVE -> {
-                addRowButton(TasksStrings.EDIT, () -> edit(task));
-                addRowButton(TasksStrings.DELETE, () -> delete(task));
+                addRowButton(TasksStrings.EDIT, UiSkin.SECONDARY, () -> edit(task));
+                addRowButton(TasksStrings.DELETE, UiSkin.SECONDARY, () -> delete(task));
             }
             case PENDING -> {
-                addRowButton(TasksStrings.APPROVE, () -> approve(task));
-                addRowButton(TasksStrings.REJECT, () -> reject(task));
+                addRowButton(TasksStrings.APPROVE, "default", () -> approve(task));
+                addRowButton(TasksStrings.REJECT, UiSkin.SECONDARY, () -> reject(task));
             }
-            case APPROVED -> list.add(new Label(TasksStrings.STATUS_APPROVED, skin)).colspan(2).pad(UiConfig.GAP / 2);
+            case APPROVED -> {
+                Table chip = new Table();
+                chip.setBackground(UiSkin.rounded(skin, UiTheme.SUCCESS));
+                chip.pad(UiConfig.GAP / 2f, UiConfig.GAP, UiConfig.GAP / 2f, UiConfig.GAP);
+                chip.add(new Label(TasksStrings.STATUS_APPROVED, skin));
+                list.add(chip).colspan(2).pad(UiConfig.GAP / 2);
+            }
         }
         list.row();
     }
 
-    private void addRowButton(String text, Runnable action) {
-        list.add(button(text, action)).minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 4);
+    private void addRowButton(String text, String style, Runnable action) {
+        list.add(button(text, style, action)).minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 4);
     }
 
     /** Empty means 0. The digits-only filter and the length limit keep the text a small number (at most 4 digits). */

@@ -3,7 +3,6 @@ package com.miniakvaryum.game.core.account;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
@@ -15,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.SignInResult;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * Sign in: the accounts of this device as pictures (a tap fills in the username), username,
@@ -62,9 +62,9 @@ final class SignInScreen extends FlowScreen {
         root.add(form).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, () -> flow.show(AccountFlow.WELCOME)))
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, () -> flow.show(AccountFlow.WELCOME)))
                 .size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
-        buttons.add(button(AccountStrings.FORGOT_PASSWORD, () -> {
+        buttons.add(button(AccountStrings.FORGOT_PASSWORD, UiSkin.SECONDARY, () -> {
             flow.setTypedUsername(username.getText());
             flow.show(AccountFlow.FORGOT_PASSWORD);
         })).size(WIDE_BUTTON * 1.4f, UiConfig.MIN_TOUCH_SIZE).expandX();
@@ -131,16 +131,15 @@ final class SignInScreen extends FlowScreen {
     private void askRemoveFromList(Account account) {
         Table shade = new Table();
         shade.setFillParent(true);
-        shade.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0f, 0.05f, 0.15f, 0.6f)));
+        shade.setBackground(skin.newDrawable(UiSkin.WHITE, UiTheme.SCRIM));
         shade.setTouchable(Touchable.enabled);
         Table card = new Table();
-        card.setBackground(skin.newDrawable(UiSkin.WHITE, new Color(0.08f, 0.24f, 0.40f, 1f)));
-        card.pad(UiConfig.GAP * 3);
+        card.setBackground(UiSkin.card(skin));
         card.add(text(String.format(AccountStrings.REMOVE_FROM_LIST, account.username()))).colspan(2)
                 .padBottom(UiConfig.GAP / 2f).row();
         card.add(small(AccountStrings.REMOVE_FROM_LIST_NOTE, HINT)).colspan(2).padBottom(UiConfig.GAP * 2).row();
-        card.add(button(AccountStrings.NO, shade::remove)).size(160, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);
-        card.add(button(AccountStrings.YES_REMOVE, () -> {
+        card.add(button(AccountStrings.NO, UiSkin.SECONDARY, shade::remove)).size(160, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);
+        card.add(button(AccountStrings.YES_REMOVE, UiSkin.ACCENT, () -> {
             flow.accounts().hide(account.id());
             shade.remove();
             onShow();

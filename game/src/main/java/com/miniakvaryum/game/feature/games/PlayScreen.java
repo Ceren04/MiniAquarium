@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
@@ -16,6 +15,7 @@ import com.miniakvaryum.domain.feature.games.api.GameRun;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 
 /**
  * Base of every game screen. It gives each game the same frame: the top bar (game name,
@@ -81,7 +81,7 @@ abstract class PlayScreen extends BaseScreen {
         bar.add(progress).expandX();
         bar.add(mistakesLabel).width(200);
         bar.add(timeLabel).width(130);
-        bar.add(button(GamesStrings.QUIT, this::askQuit)).size(130, UiConfig.MIN_TOUCH_SIZE);
+        bar.add(button(GamesStrings.QUIT, UiSkin.SECONDARY, this::askQuit)).size(130, UiConfig.MIN_TOUCH_SIZE);
         stage.addActor(bar);
 
         overlay.setBounds(0, 0, UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
@@ -170,7 +170,7 @@ abstract class PlayScreen extends BaseScreen {
             sounds.play("ui/win");
             overlay.addActor(new ResultCard(stage.getWidth(), stage.getHeight(), skin, pictures, sounds, result, time,
                     button(GamesStrings.PLAY_AGAIN, this::playAgain),
-                    button(GamesStrings.BACK, this::leave)));
+                    button(GamesStrings.BACK, UiSkin.SECONDARY, this::leave)));
         })));
     }
 
@@ -263,7 +263,7 @@ abstract class PlayScreen extends BaseScreen {
         card.pad(UiConfig.GAP * 3);
         Label question = GamesLook.label(skin, GamesStrings.QUIT_QUESTION, 30f, GamesLook.NAVY);
         card.add(question).colspan(2).padBottom(UiConfig.GAP * 3).row();
-        card.add(button(GamesStrings.QUIT, this::leave)).size(180, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP * 2);
+        card.add(button(GamesStrings.QUIT, UiSkin.SECONDARY, this::leave)).size(180, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP * 2);
         card.add(button(GamesStrings.KEEP_PLAYING, () -> {
             paused = false;
             dialog.remove();

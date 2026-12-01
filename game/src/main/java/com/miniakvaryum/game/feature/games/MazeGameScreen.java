@@ -47,6 +47,7 @@ final class MazeGameScreen extends PlayScreen {
     private static final Color SAME_PATH = Color.valueOf("7EC8F2");
 
     private final Texture fishPicture;
+    private final StripRenderer strips = new StripRenderer();
     private final List<Group> fish = new ArrayList<>();
     private MazeRound round;
     private MazePaths paths;
@@ -102,8 +103,8 @@ final class MazeGameScreen extends PlayScreen {
         for (int f = 0; f < n; f++) {
             colors.add(level == Level.EASY ? FISH_COLORS[f % FISH_COLORS.length] : SAME_PATH);
         }
-        paths = new MazePaths(pictures.white, pictures.file("games/maze/dot.png"), map, laneX, PATH_FROM, PATH_TO,
-                colors);
+        paths = new MazePaths(strips, pictures.file("games/maze/path-profile.png"),
+                pictures.file("games/maze/path-glow.png"), map, laneX, PATH_FROM, PATH_TO, colors);
         paths.setSize(UiConfig.VIEW_WIDTH, PlayScreen.PLAY_HEIGHT);
         paths.setTouchable(Touchable.disabled);
         play.addActor(paths);
@@ -192,6 +193,12 @@ final class MazeGameScreen extends PlayScreen {
                         Actions.run(() -> swimming = false)));
             }
         })));
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        strips.dispose();
     }
 
     /** Moves a fish along a path; it turns to the way it swims (the picture looks up). */

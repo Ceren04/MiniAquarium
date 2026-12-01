@@ -25,6 +25,7 @@ import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,10 +48,10 @@ final class TrophyRoadScreen extends BaseScreen {
     private static final float DIVIDER = 140f;
     private static final float BUTTON_WIDTH = 176f;
     private static final int SET_SIZE = 4;
-    private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
-    private static final Color YOU_COLOR = Color.valueOf("FFE08A");
-    private static final Color NAVY = new Color(0.10f, 0.22f, 0.42f, 1f);
-    private static final Color TITLE_BOX = new Color(0f, 0.08f, 0.2f, 0.5f);
+    private static final Color YOU_COLOR = UiTheme.REWARD;
+    private static final Color NAVY = UiTheme.TEXT;
+    /** Behind the title and the trophy count over the road picture, as on the games screens. */
+    private static final Color TITLE_BOX = UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.88f);
     private static final float TITLE_SIZE = 40f;
     private static final float TEXT_SIZE = 22f;
 
@@ -72,7 +73,7 @@ final class TrophyRoadScreen extends BaseScreen {
 
     @Override
     protected Color background() {
-        return BACKGROUND;
+        return UiTheme.BACKGROUND;
     }
 
     @Override
@@ -85,7 +86,7 @@ final class TrophyRoadScreen extends BaseScreen {
         content.clearChildren();
         content.top();
         Table head = new Table();
-        head.setBackground(skin.newDrawable(UiSkin.WHITE, TITLE_BOX));
+        head.setBackground(UiSkin.rounded(skin, TITLE_BOX));
         head.pad(6, 18, 8, 18);
         head.add(SharpFont.label(skin, TrophyStrings.TITLE, TITLE_SIZE, Color.WHITE)).left().row();
         head.add(SharpFont.label(skin, progressText(), TEXT_SIZE, YOU_COLOR)).left();
@@ -114,10 +115,10 @@ final class TrophyRoadScreen extends BaseScreen {
         content.add(scroll).growX().expandY().padTop(UiConfig.GAP * 2).row();
 
         Table buttons = new Table();
-        buttons.add(button(TrophyStrings.BACK, ui.nav()::back)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(TrophyStrings.BACK, UiSkin.SECONDARY, ui.nav()::back)).size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
         Table count = new Table();
-        count.setBackground(skin.newDrawable(UiSkin.WHITE, TITLE_BOX));
+        count.setBackground(UiSkin.rounded(skin, TITLE_BOX));
         count.pad(6, 16, 6, 16);
         count.add(SharpFont.label(skin, String.format("%s: %d / %d", TrophyStrings.TROPHIES, trophies.claimedCount(),
                 trophies.milestones().size()), TEXT_SIZE, Color.WHITE));

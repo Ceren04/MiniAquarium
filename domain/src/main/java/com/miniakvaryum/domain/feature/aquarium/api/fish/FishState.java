@@ -2,6 +2,7 @@ package com.miniakvaryum.domain.feature.aquarium.api.fish;
 
 import com.miniakvaryum.domain.core.util.Vec2;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Where a fish is and what it is doing right now. Runtime only: never saved, rebuilt at start-up.
@@ -17,6 +18,7 @@ public final class FishState {
     private double remainingS;
     private Vec2 velocity = Vec2.ZERO;
     private String claimedPelletId;
+    private Vec2 attentionTarget;
 
     FishState(Vec2 position) {
         this.position = Objects.requireNonNull(position, "position");
@@ -52,6 +54,15 @@ public final class FishState {
         return claimedPelletId;
     }
 
+    /**
+     * Where the fish is paying attention: the pellet it is eating, or the nearest free pellet it has noticed
+     * (within detection range). Empty if there is nothing. The renderer uses it to turn the head; it does not
+     * change what the fish does.
+     */
+    public Optional<Vec2> attentionTarget() {
+        return Optional.ofNullable(attentionTarget);
+    }
+
     void setPosition(Vec2 position) {
         this.position = Objects.requireNonNull(position, "position");
     }
@@ -77,5 +88,9 @@ public final class FishState {
 
     void setClaimedPelletId(String claimedPelletId) {
         this.claimedPelletId = claimedPelletId;
+    }
+
+    void setAttentionTarget(Vec2 attentionTarget) {
+        this.attentionTarget = attentionTarget;
     }
 }

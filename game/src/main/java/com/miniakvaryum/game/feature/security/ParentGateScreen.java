@@ -18,6 +18,7 @@ import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * The PIN gate in front of the parent area (specification section 10.5).
@@ -41,11 +42,11 @@ final class ParentGateScreen extends BaseScreen {
 
     private static final int DOT_SIZE = 28;
     private static final float KEY_WIDTH = 120f;
-    private static final float KEY_HEIGHT = 80f;
+    private static final float KEY_HEIGHT = 70f;
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final long MILLIS_PER_SECOND = 1_000L;
-    private static final Color DOT_TYPED = Color.WHITE;
-    private static final Color DOT_EMPTY = new Color(1f, 1f, 1f, 0.25f);
+    private static final Color DOT_TYPED = UiTheme.PRIMARY;
+    private static final Color DOT_EMPTY = UiTheme.BORDER;
 
     private final UiContext ui;
     private final String afterUnlockScreenId;
@@ -75,10 +76,14 @@ final class ParentGateScreen extends BaseScreen {
         this.pins = ui.session().get(PinService.class);
         this.parent = ui.session().get(ParentSession.class);
 
-        Table root = newRootTable();
-        root.add(new Label(SecurityStrings.GATE_TITLE, skin, UiSkin.TITLE)).padBottom(UiConfig.GAP * 2).row();
+        Table page = newRootTable();
+        // Title, PIN dots and keypad on one card in the middle.
+        Table root = new Table();
+        root.setBackground(UiSkin.card(skin));
+        page.add(root);
+        root.add(new Label(SecurityStrings.GATE_TITLE, skin, UiSkin.TITLE)).padBottom(UiConfig.GAP).row();
 
-        prompt = new Label("", skin);
+        prompt = new Label("", skin, UiSkin.SOFT);
         root.add(prompt).padBottom(UiConfig.GAP * 2).row();
 
         Texture dotTexture = ui.shapes().circle(DOT_SIZE, Color.WHITE);
@@ -90,11 +95,12 @@ final class ParentGateScreen extends BaseScreen {
         }
         root.add(dotRow).padBottom(UiConfig.GAP * 2).row();
 
-        status = new Label("", skin);
+        status = new Label("", skin, UiSkin.LIGHT);
+        status.setColor(UiTheme.WARNING);
         root.add(status).height(UiConfig.MIN_TOUCH_SIZE / 2).padBottom(UiConfig.GAP).row();
 
-        root.add(buildPad()).padBottom(UiConfig.GAP * 2).row();
-        root.add(button(CoreStrings.BACK, ui.nav()::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
+        root.add(buildPad()).padBottom(UiConfig.GAP).row();
+        root.add(button(CoreStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
 
         stage.addListener(new InputListener() {
             @Override
@@ -131,14 +137,19 @@ final class ParentGateScreen extends BaseScreen {
             }
             pad.row();
         }
-        addKey(pad, SecurityStrings.CLEAR, this::clearTyped);
+        addKey(pad, SecurityStrings.CLEAR, UiSkin.SECONDARY, this::clearTyped);
         addKey(pad, "0", () -> typeDigit('0'));
-        addKey(pad, SecurityStrings.OK, this::submit);
+        addKey(pad, SecurityStrings.OK, "default", this::submit);
         return pad;
     }
 
+    /** A digit key: white, so the one blue key (OK) stands out. */
     private void addKey(Table pad, String label, Runnable action) {
-        pad.add(button(label, action)).size(KEY_WIDTH, KEY_HEIGHT).pad(UiConfig.GAP / 2);
+        addKey(pad, label, UiSkin.SECONDARY, action);
+    }
+
+    private void addKey(Table pad, String label, String style, Runnable action) {
+        pad.add(button(label, style, action)).size(KEY_WIDTH, KEY_HEIGHT).pad(UiConfig.GAP / 3);
     }
 
     @Override

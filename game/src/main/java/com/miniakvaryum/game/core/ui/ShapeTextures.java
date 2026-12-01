@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 public final class ShapeTextures implements Disposable {
 
     /** Where the tip of a triangle points. */
-    public enum Tip { UP, RIGHT }
+    public enum Tip { UP, RIGHT, LEFT }
 
     private final List<Texture> owned = new ArrayList<>();
 
@@ -34,7 +34,10 @@ public final class ShapeTextures implements Disposable {
     public Texture fileOr(String path, Supplier<Texture> placeholder) {
         FileHandle file = Gdx.files.internal(path);
         if (file.exists()) {
-            return own(new Texture(file));
+            Texture texture = new Texture(file);
+            // Same filter as the placeholders: art that is rotated or scaled stays smooth.
+            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            return own(texture);
         }
         return placeholder.get();
     }
@@ -113,7 +116,7 @@ public final class ShapeTextures implements Disposable {
     /**
      * A filled triangle. With {@link Tip#UP} the base is the bottom edge and the tip is at the
      * top center; with {@link Tip#RIGHT} the base is the left edge and the tip is at the right
-     * center.
+     * center; with {@link Tip#LEFT} the base is the right edge and the tip is at the left center.
      */
     public Texture triangle(int width, int height, Color color, Tip tip) {
         Pixmap pixmap = newPixmap(width, height);
@@ -121,6 +124,8 @@ public final class ShapeTextures implements Disposable {
         // Pixmap coordinates start at the TOP-left corner, y grows downwards.
         if (tip == Tip.UP) {
             pixmap.fillTriangle(0, height - 1, width - 1, height - 1, width / 2, 0);
+        } else if (tip == Tip.LEFT) {
+            pixmap.fillTriangle(width - 1, 0, width - 1, height - 1, 0, height / 2);
         } else {
             pixmap.fillTriangle(0, 0, 0, height - 1, width - 1, height / 2);
         }

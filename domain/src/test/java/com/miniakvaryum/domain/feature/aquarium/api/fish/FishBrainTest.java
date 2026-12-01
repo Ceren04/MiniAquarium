@@ -367,4 +367,66 @@ class FishBrainTest {
         assertThat(second).isEqualTo(FishEvent.NONE);
         assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
     }
+
+    // ---------------------------------------------------------------- attention (what the fish looks at)
+    // These tests script no random numbers: because game.random fails when it runs out of values, they also
+    // prove that working out the attention target draws none.
+
+    @Test
+    void attentionIsEmptyWhenThereIsNoPellet() {
+        FishEntity fish = runningFish(ActionType.SLOW_MOVE, 500, 300, Vec2.ZERO, 5.0);
+
+        brain.update(fish, field, DT);
+
+        assertThat(fish.state().attentionTarget()).isEmpty();
+    }
+
+    @Test
+    void attentionIsTheNearestFreePelletWithinDetectRange() {
+        dropPellet();
+        double detectRange = config.fish().detectRange();
+        FishEntity inside = runningFish(ActionType.SLOW_MOVE, PELLET_X, pelletY - detectRange, Vec2.ZERO, 5.0);
+        FishEntity outside = runningFish(ActionType.SLOW_MOVE, PELLET_X, pelletY - detectRange - 1, Vec2.ZERO, 5.0);
+
+        brain.update(inside, field, DT);
+        brain.update(outside, field, DT);
+
+        assertThat(inside.state().attentionTarget()).contains(new Vec2(PELLET_X, pelletY));
+        assertThat(outside.state().attentionTarget()).isEmpty();
+    }
+
+    @Test
+    void anEatingFishKeepsLookingAtItsClaimedPellet() {
+        String pelletId = dropPellet();
+        FishEntity fish = fishBelowPellet(config.fish().eatRange() - 1);
+        field.tryClaim(pelletId, fish.id());
+        fish.state().setClaimedPelletId(pelletId);
+        fish.state().setAction(ActionType.EAT);
+        fish.state().setRemainingS(1.0);
+
+        brain.update(fish, field, DT);
+
+        assertThat(fish.state().attentionTarget()).contains(new Vec2(PELLET_X, pelletY));
+    }
+
+    @Test
+    void otherFishDoNotLookAtAClaimedPellet() {
+        String pelletId = dropPellet();
+        field.tryClaim(pelletId, "someone-else");
+        FishEntity fish = runningFish(ActionType.SLOW_MOVE, PELLET_X, pelletY - 50, Vec2.ZERO, 5.0);
+
+        brain.update(fish, field, DT);
+
+        assertThat(fish.state().attentionTarget()).isEmpty();
+    }
+
+    @Test
+    void attentionIsEmptyWhenTheClaimedPelletIsGone() {
+        FishEntity fish = runningFish(ActionType.SLOW_MOVE, 500, 300, Vec2.ZERO, 5.0);
+        fish.state().setClaimedPelletId("gone");
+
+        brain.update(fish, field, DT);
+
+        assertThat(fish.state().attentionTarget()).isEmpty();
+    }
 }

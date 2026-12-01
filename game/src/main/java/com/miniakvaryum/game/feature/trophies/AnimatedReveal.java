@@ -21,6 +21,7 @@ import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,13 +54,13 @@ final class AnimatedReveal implements RewardReveal {
     private static final float OPEN_AT = SHAKES * 2 * SHAKE_STEP;
     private static final float SMALL_TEXT = 1.15f;
     private static final float TITLE_TEXT = 2.1f;
-    private static final Color SHADE = new Color(0f, 0.05f, 0.12f, 0.78f);
+    private static final Color SHADE = UiTheme.withAlpha(UiTheme.TEXT, 0.82f);
     /** Pixel height of normal text and the skin scale it stood for before the sharp font. */
     private static final float NORMAL_TEXT = 26f;
     private static final float NORMAL_SCALE = 1.6f;
-    private static final Color TITLE = Color.valueOf("1C3F66");
-    private static final Color NAME = Color.valueOf("23527F");
-    private static final Color DETAIL = Color.valueOf("2E5C86");
+    private static final Color TITLE = UiTheme.TEXT;
+    private static final Color NAME = UiTheme.PRIMARY_DARK;
+    private static final Color DETAIL = UiTheme.TEXT_SOFT;
 
     private final Skin skin;
     private final TrophyIcons icons;
@@ -138,7 +139,8 @@ final class AnimatedReveal implements RewardReveal {
             text.getColor().a = 0f;
             layer.addActor(text);
         }
-        TextButton close = new TextButton(TrophyStrings.COLLECT, skin);
+        // Yellow: collecting a reward uses the reward button of the design tokens.
+        TextButton close = new TextButton(TrophyStrings.COLLECT, skin, UiSkin.REWARD);
         close.setBounds(CENTER_X - BUTTON_WIDTH / 2f, CARD_BOTTOM - UiConfig.MIN_TOUCH_SIZE - UiConfig.GAP * 2,
                 BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE);
         close.getColor().a = 0f;
