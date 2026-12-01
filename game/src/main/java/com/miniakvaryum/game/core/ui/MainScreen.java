@@ -35,7 +35,8 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     private static final float BAR_HEIGHT = 80f;
     /** Touch screens report at most this many fingers at once (libGDX pointer indices). */
     private static final int MAX_FINGERS = 20;
-    private static final Color BAR_COLOR = new Color(0f, 0.10f, 0.20f, 0.75f);
+    /** Space between the floating top bar and the window edge. */
+    private static final float BAR_MARGIN = 10f;
 
     private record Layer(int z, Actor actor) {
     }
@@ -91,19 +92,20 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         });
         stage.addActor(tapArea);
 
-        // 3. Front: the top bar. Empty parts of it let taps fall through.
-        bar.setBackground(skin.newDrawable(UiSkin.WHITE, BAR_COLOR));
-        bar.setBounds(0, UiConfig.VIEW_HEIGHT - BAR_HEIGHT, UiConfig.VIEW_WIDTH, BAR_HEIGHT);
-        bar.pad(0, UiConfig.GAP * 2, 0, UiConfig.GAP);
-        bar.add(statusCells).left();
+        // 3. Front: the top bar floats over the water: a glass panel with the status on the left,
+        // rounded buttons on the right. Empty parts of it let taps fall through to the aquarium.
+        statusCells.setBackground(UiSkin.rounded(skin, UiTheme.GLASS, UiTheme.RADIUS_CARD));
+        statusCells.pad(0, UiConfig.GAP * 1.5f, 0, UiConfig.GAP * 0.5f);
+        bar.pad(BAR_MARGIN, BAR_MARGIN, BAR_MARGIN, BAR_MARGIN);
+        bar.add(statusCells).left().height(UiConfig.MIN_TOUCH_SIZE);
         bar.add().expandX();
         bar.add(buttonCells).right();
+        layoutBar(UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT);
         stage.addActor(bar);
 
         debug = new Label("", skin);
         debug.setAlignment(Align.topLeft);
         debug.setTouchable(Touchable.disabled);
-        debug.setColor(Color.BLACK);
         debug.setBounds(UiConfig.GAP * 2, 0, UiConfig.VIEW_WIDTH, UiConfig.VIEW_HEIGHT - BAR_HEIGHT - UiConfig.GAP);
         debug.setVisible(false);
         stage.addActor(debug);
@@ -144,8 +146,12 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     protected void onResize(float width, float height) {
         world.setScale(width / UiConfig.VIEW_WIDTH, height / UiConfig.VIEW_HEIGHT);
         tapArea.setBounds(0, 0, width, height);
-        bar.setBounds(0, height - BAR_HEIGHT, width, BAR_HEIGHT);
+        layoutBar(width, height);
         debug.setBounds(UiConfig.GAP * 2, 0, width, height - BAR_HEIGHT - UiConfig.GAP);
+    }
+
+    private void layoutBar(float width, float height) {
+        bar.setBounds(0, height - BAR_HEIGHT - BAR_MARGIN, width, BAR_HEIGHT + BAR_MARGIN);
     }
 
     private Vector2 toWorld(float x, float y) {
@@ -189,9 +195,10 @@ public final class MainScreen extends BaseScreen implements MainLayout {
         }
     }
 
+    /** Only seen for a moment before the aquarium is drawn over the whole window. */
     @Override
     protected Color background() {
-        return Color.BLACK;
+        return UiTheme.PRIMARY_DARK;
     }
 
     // ------------------------------------------------------------ MainLayout
@@ -211,25 +218,26 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     public void addStatus(Supplier<String> text) {
         Label label = new Label(text.get(), skin);
         statuses.add(new Status(label, text));
-        statusCells.add(label).padRight(UiConfig.GAP * 2);
+        statusCells.add(label).padRight(UiConfig.GAP * 1.5f);
     }
 
     @Override
     public void addStatusWidget(Actor widget) {
-        statusCells.add(widget).padRight(UiConfig.GAP * 2);
+        statusCells.add(widget).padRight(UiConfig.GAP * 1.5f);
     }
 
     @Override
     public TextButton addButton(String label, Runnable onClick) {
         TextButton button = button(label, onClick);
-        buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP);
+        button.pad(0, UiConfig.GAP * 1.5f, 0, UiConfig.GAP * 1.5f);
+        buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP * 0.75f);
         return button;
     }
 
     @Override
     public Button addPictureButton(Texture picture, float height, Runnable onClick) {
-        // The look of the text buttons, without a text.
-        Button button = new Button(skin.get(TextButton.TextButtonStyle.class));
+        // A white (secondary) button, so a colorful picture reads well on it.
+        Button button = new Button(skin.get(UiSkin.SECONDARY, Button.ButtonStyle.class));
         Image image = new Image(picture);
         image.setScaling(Scaling.fit);
         float width = height * picture.getWidth() / picture.getHeight();
@@ -240,7 +248,7 @@ public final class MainScreen extends BaseScreen implements MainLayout {
                 guarded(onClick);
             }
         });
-        buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP);
+        buttonCells.add(button).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP * 0.75f);
         return button;
     }
 
@@ -248,7 +256,8 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     public TextButton addToggle(String label, Consumer<Boolean> onToggle) {
         TextButton[] holder = new TextButton[1];
         holder[0] = button(label, UiSkin.TOGGLE, () -> onToggle.accept(holder[0].isChecked()));
-        buttonCells.add(holder[0]).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP);
+        holder[0].pad(0, UiConfig.GAP * 1.5f, 0, UiConfig.GAP * 1.5f);
+        buttonCells.add(holder[0]).minSize(UiConfig.MIN_TOUCH_SIZE).padLeft(UiConfig.GAP * 0.75f);
         return holder[0];
     }
 

@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -38,7 +39,6 @@ import java.util.logging.Logger;
 public abstract class BaseScreen extends ScreenAdapter {
 
     private static final Logger LOG = Logger.getLogger(BaseScreen.class.getName());
-    private static final Color DEFAULT_BACKGROUND = new Color(0.05f, 0.16f, 0.27f, 1f);
 
     protected final Skin skin;
     protected final Stage stage;
@@ -104,9 +104,9 @@ public abstract class BaseScreen extends ScreenAdapter {
         backdropTint.set(tint);
     }
 
-    /** Color behind the widgets. */
+    /** Color behind the widgets: the light blue of the design tokens on every screen. */
     protected Color background() {
-        return DEFAULT_BACKGROUND;
+        return UiTheme.BACKGROUND;
     }
 
     /** Creates a table that fills the screen and adds it to the stage: the usual layout root. */
@@ -119,8 +119,9 @@ public abstract class BaseScreen extends ScreenAdapter {
     }
 
     /**
-     * Creates a button that is big enough to touch and runs {@code action} when clicked.
-     * The action is {@link #guarded}.
+     * Creates a primary button that is big enough to touch and runs {@code action} when clicked.
+     * The action is {@link #guarded}. Use {@link UiSkin#SECONDARY} for Back / Cancel and
+     * {@link UiSkin#REWARD} for buttons that hand out a reward.
      */
     protected TextButton button(String text, Runnable action) {
         return button(text, "default", action);
@@ -129,7 +130,7 @@ public abstract class BaseScreen extends ScreenAdapter {
     /** Like {@link #button(String, Runnable)} with another style of the skin. */
     protected TextButton button(String text, String styleName, Runnable action) {
         TextButton button = new TextButton(text, skin, styleName);
-        button.pad(0, UiConfig.GAP * 2, 0, UiConfig.GAP * 2);
+        button.pad(0, UiTheme.BUTTON_PAD, 0, UiTheme.BUTTON_PAD);
         button.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -139,15 +140,25 @@ public abstract class BaseScreen extends ScreenAdapter {
         return button;
     }
 
-    /** Shows a short text at the bottom of the screen for the given number of seconds. */
+    /**
+     * Shows a short text at the bottom of the screen for the given number of seconds: a rounded
+     * toast that fades in, never in the way of a tap.
+     */
     public void showMessage(String text, float seconds) {
         message.setText(text);
         message.setVisible(true);
         // Bring to front; a box just big enough for the text, centered near the bottom edge.
         stage.addActor(message);
         message.pack();
-        float width = message.getWidth() + UiConfig.GAP * 4;
-        message.setBounds((stage.getWidth() - width) / 2, UiConfig.GAP * 2, width, UiConfig.MIN_TOUCH_SIZE);
+        float height = Math.max(UiConfig.MIN_TOUCH_SIZE, message.getPrefHeight());
+        message.setBounds((stage.getWidth() - message.getWidth()) / 2, UiConfig.GAP * 2, message.getWidth(), height);
+        message.clearActions();
+        if (UiMotion.reduced()) {
+            message.getColor().a = 1f;
+        } else {
+            message.getColor().a = 0f;
+            message.addAction(Actions.fadeIn(UiTheme.GENTLE));
+        }
         messageSecondsLeft = seconds;
     }
 

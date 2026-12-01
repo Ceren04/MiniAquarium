@@ -19,6 +19,7 @@ import com.miniakvaryum.domain.feature.games.sums.SumQuestion;
 import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import com.miniakvaryum.game.core.ui.drag.DragDrop;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +45,7 @@ final class SumsGameScreen extends PlayScreen {
     private static final float BUBBLE = 100f;
     private static final float BUBBLE_Y = 70f;
     private static final Color BOX_COLOR = new Color(1f, 0.95f, 0.78f, 1f);
-    private static final Color RIGHT_COLOR = new Color(0.35f, 0.78f, 0.45f, 1f);
+    private static final Color RIGHT_COLOR = UiTheme.SUCCESS;
 
     private final List<Image> creatures = new ArrayList<>();
     private List<SumQuestion> questions;

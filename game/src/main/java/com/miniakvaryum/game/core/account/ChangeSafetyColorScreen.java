@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.account.EditResult;
 import com.miniakvaryum.domain.core.account.SafetyColor;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 
 /** Changes the safety color; the current password is needed. */
 final class ChangeSafetyColorScreen extends AccountScreen {
@@ -38,7 +39,7 @@ final class ChangeSafetyColorScreen extends AccountScreen {
         root.add(status).height(30).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
         buttons.add(save).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         root.add(buttons).growX().expandY().bottom();

@@ -9,6 +9,7 @@ import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.AccountService;
 import com.miniakvaryum.domain.core.account.SignUpDraft;
 import com.miniakvaryum.game.core.ui.Navigator;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.Objects;
 
 /**
@@ -38,7 +39,7 @@ public final class AccountFlow implements AccountUi, Disposable {
     static final String SIGN_IN = "sign-in";
     static final String FORGOT_PASSWORD = "forgot-password";
 
-    private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
+    private static final Color BACKGROUND = UiTheme.BACKGROUND;
 
     private final Skin skin;
     private final AccountService accounts;

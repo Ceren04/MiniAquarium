@@ -10,12 +10,15 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.miniakvaryum.domain.core.account.Picture;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -100,13 +103,15 @@ final class PhotoAdjustScreen extends AccountScreen {
 
         Table root = newRootTable();
         root.top();
-        root.add(title(AccountStrings.ADJUST_TITLE)).padBottom(UiConfig.GAP / 2f).row();
-        root.add(small(AccountStrings.ADJUST_TEXT, Color.WHITE)).row();
+        // Over the dark shade around the photo, so the texts are white.
+        Label heading = new Label(AccountStrings.ADJUST_TITLE, skin, UiSkin.TITLE_LIGHT);
+        root.add(heading).padBottom(UiConfig.GAP / 2f).row();
+        root.add(small(AccountStrings.ADJUST_TEXT, UiTheme.TEXT_ON_DARK)).row();
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, this::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, this::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
-        buttons.add(button("-", () -> zoom(1f / ZOOM_STEP))).size(UiConfig.MIN_TOUCH_SIZE * 1.3f, UiConfig.MIN_TOUCH_SIZE);
-        buttons.add(button("+", () -> zoom(ZOOM_STEP))).size(UiConfig.MIN_TOUCH_SIZE * 1.3f, UiConfig.MIN_TOUCH_SIZE)
+        buttons.add(button("-", UiSkin.SECONDARY, () -> zoom(1f / ZOOM_STEP))).size(UiConfig.MIN_TOUCH_SIZE * 1.3f, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button("+", UiSkin.SECONDARY, () -> zoom(ZOOM_STEP))).size(UiConfig.MIN_TOUCH_SIZE * 1.3f, UiConfig.MIN_TOUCH_SIZE)
                 .padLeft(UiConfig.GAP);
         buttons.add().expandX();
         buttons.add(button(AccountStrings.USE_PHOTO, this::usePhoto)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);

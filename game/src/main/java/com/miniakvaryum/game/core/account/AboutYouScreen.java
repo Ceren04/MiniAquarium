@@ -10,6 +10,7 @@ import com.miniakvaryum.domain.core.account.AccountsConfig;
 import com.miniakvaryum.domain.core.account.SignUpDraft;
 import com.miniakvaryum.domain.core.account.SignUpProblem;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Set;
@@ -89,7 +90,7 @@ final class AboutYouScreen extends FlowScreen {
         root.add(right).top().row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, () -> {
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, () -> {
             save();
             flow.show(AccountFlow.WELCOME);
         })).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
@@ -118,10 +119,10 @@ final class AboutYouScreen extends FlowScreen {
     }
 
     private void addSpinner(Table picker, Label value, Runnable down, Runnable up, float width) {
-        picker.add(button("<", down)).size(44, FIELD_HEIGHT);
+        picker.add(button("<", UiSkin.SECONDARY, down)).size(44, FIELD_HEIGHT);
         value.setAlignment(Align.center);
         picker.add(value).width(width);
-        picker.add(button(">", up)).size(44, FIELD_HEIGHT).padRight(UiConfig.GAP);
+        picker.add(button(">", UiSkin.SECONDARY, up)).size(44, FIELD_HEIGHT).padRight(UiConfig.GAP);
     }
 
     private void startBirthdayIfEmpty() {

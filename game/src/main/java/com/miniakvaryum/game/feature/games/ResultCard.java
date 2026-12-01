@@ -14,6 +14,7 @@ import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.games.api.FinishResult;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * The end of a game: a sea card with a ribbon ("Super!"), the stars filling one by one, "New
@@ -28,7 +29,8 @@ final class ResultCard extends Group {
     private static final float RIBBON_HEIGHT = 120f;
     private static final float STAR = 104f;
     private static final float BUTTON_WIDTH = 220f;
-    private static final Color ORANGE = new Color(0.92f, 0.42f, 0.08f, 1f);
+    /** "New best!": the warm coral of the tokens, dark enough to read on the card. */
+    private static final Color ORANGE = UiTheme.WARNING;
 
     private final Image dim;
     private final Group panel = new Group();

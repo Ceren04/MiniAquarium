@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.trophies.api.Milestone;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * One trophy on the road, in its sea frame. The reward is a surprise until it is collected:
@@ -42,9 +43,9 @@ final class TrophyTile extends Stack {
     private static final float TEXT_SIZE = 17f;
     private static final float PULSE = 1.1f;
     private static final float PULSE_SECONDS = 0.7f;
-    private static final Color GOLD = Color.valueOf("C2560F");
-    private static final Color GREEN = Color.valueOf("1E8A5A");
-    private static final Color HINT = Color.valueOf("1A3866");
+    private static final Color GOLD = UiTheme.REWARD_TEXT;
+    private static final Color GREEN = UiTheme.SUCCESS_TEXT;
+    private static final Color HINT = UiTheme.TEXT;
 
     TrophyTile(Skin skin, TrophyIcons icons, Milestone milestone, TrophyState state, int approved, Runnable onOpen) {
         add(new Image(icons.frame(state)));

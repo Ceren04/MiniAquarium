@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.account.Picture;
 import com.miniakvaryum.game.core.PhotoSource;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,10 +49,10 @@ final class PictureChooserScreen extends AccountScreen {
         preview.size(PREVIEW).fill();
         left.add(preview).size(PREVIEW).padBottom(UiConfig.GAP * 2).row();
         if (photos.hasGallery()) {
-            left.add(button(AccountStrings.CHOOSE_FROM_GALLERY, this::gallery))
+            left.add(button(AccountStrings.CHOOSE_FROM_GALLERY, UiSkin.SECONDARY, this::gallery))
                     .size(WIDE_BUTTON * 1.4f, UiConfig.MIN_TOUCH_SIZE).padBottom(UiConfig.GAP).row();
         }
-        left.add(button(AccountStrings.USE_FIRST_LETTER, () -> save(Picture.initial())))
+        left.add(button(AccountStrings.USE_FIRST_LETTER, UiSkin.SECONDARY, () -> save(Picture.initial())))
                 .size(WIDE_BUTTON * 1.4f, UiConfig.MIN_TOUCH_SIZE);
         root.add(left).top().padRight(UiConfig.GAP * 5);
 

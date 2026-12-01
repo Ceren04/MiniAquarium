@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.io.UncheckedIOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -35,7 +36,7 @@ final class AllSetScreen extends FlowScreen {
         root.add(remember).size(WIDE_BUTTON * 1.5f, UiConfig.MIN_TOUCH_SIZE).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, () -> flow.show(AccountFlow.PICTURE)))
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, () -> flow.show(AccountFlow.PICTURE)))
                 .size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add(small(String.format(AccountStrings.STEP, 4), HINT)).expandX();
         buttons.add(button(AccountStrings.START, this::start)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);

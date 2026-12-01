@@ -5,6 +5,7 @@ import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.AccountService;
 import com.miniakvaryum.game.core.account.AccountPictures;
 import com.miniakvaryum.domain.core.session.GameSession;
+import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.game.core.ui.MainLayout;
 import com.miniakvaryum.game.core.ui.Navigator;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
@@ -21,6 +22,7 @@ public final class UiContext {
     private final Navigator nav;
     private final MainLayout main;
     private final ShapeTextures shapes;
+    private final RandomSource decorationRandom;
     private final Runnable restartFromSave;
     private final AccountService accounts;
     private final String accountId;
@@ -28,6 +30,8 @@ public final class UiContext {
     private final Runnable signOut;
 
     /**
+     * @param decorationRandom random numbers for purely visual effects (bubbles, sparkles); it is separate from the
+     *                         game rules' random source, so decoration never changes what the fish decide
      * @param restartFromSave rebuilds the game from the save file; see {@link #restartFromSave()}
      * @param accounts        all accounts of the device
      * @param accountId       the signed-in account
@@ -35,13 +39,14 @@ public final class UiContext {
      * @param signOut         saves, closes the game and shows the Welcome screen; see {@link #signOut()}
      */
     public UiContext(GameSession session, Skin skin, Navigator nav, MainLayout main, ShapeTextures shapes,
-            Runnable restartFromSave, AccountService accounts, String accountId, AccountPictures pictures,
-            Runnable signOut) {
+            RandomSource decorationRandom, Runnable restartFromSave, AccountService accounts, String accountId,
+            AccountPictures pictures, Runnable signOut) {
         this.session = Objects.requireNonNull(session, "session");
         this.skin = Objects.requireNonNull(skin, "skin");
         this.nav = Objects.requireNonNull(nav, "nav");
         this.main = Objects.requireNonNull(main, "main");
         this.shapes = Objects.requireNonNull(shapes, "shapes");
+        this.decorationRandom = Objects.requireNonNull(decorationRandom, "decorationRandom");
         this.restartFromSave = Objects.requireNonNull(restartFromSave, "restartFromSave");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
@@ -100,6 +105,11 @@ public final class UiContext {
     /** Creates placeholder images in code and loads real images when they exist. */
     public ShapeTextures shapes() {
         return shapes;
+    }
+
+    /** Random numbers for visual effects only. Game rules must use the domain's random source instead. */
+    public RandomSource decorationRandom() {
+        return decorationRandom;
     }
 
     /**

@@ -7,6 +7,7 @@ import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 
 /** Easy, Medium, Hard: best stars, the coins it pays and the energy it costs. A tap starts it. */
 final class LevelScreen extends BaseScreen {
@@ -59,7 +60,7 @@ final class LevelScreen extends BaseScreen {
             levels.add(level(game, level)).size(LEVEL_WIDTH, LEVEL_HEIGHT).pad(UiConfig.GAP).row();
         }
         content.add(levels).expand().row();
-        content.add(button(GamesStrings.BACK, flow.ui().nav()::back))
+        content.add(button(GamesStrings.BACK, UiSkin.SECONDARY, flow.ui().nav()::back))
                 .size(170, UiConfig.MIN_TOUCH_SIZE).left().colspan(2);
     }
 

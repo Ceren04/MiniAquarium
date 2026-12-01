@@ -164,7 +164,9 @@ public final class MiniAkvaryumGame extends Game {
         navigator.register(Navigator.MAIN, () -> mainScreen);
 
         // 3. UI features: each one adds its screens, buttons and drawings.
-        UiContext ui = new UiContext(session, skin, navigator, mainScreen, shapes, () -> restartRequested = true,
+        // Visual effects get their own random numbers, so they never change the fish's decisions.
+        UiContext ui = new UiContext(session, skin, navigator, mainScreen, shapes,
+                new JavaRandomSource(clock.monotonicNanos()), () -> restartRequested = true,
                 accounts, account.id(), pictures, () -> signOutRequested = true);
         // Account screens used from the profile: edit, picture, safety color, sign-out question.
         AccountScreens.register(ui, photoSource);

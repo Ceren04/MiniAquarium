@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.miniakvaryum.domain.core.account.Picture;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,10 +48,10 @@ final class PictureScreen extends FlowScreen {
         root.add(rows).top().row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, () -> flow.show(AccountFlow.SAFETY_COLOR)))
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, () -> flow.show(AccountFlow.SAFETY_COLOR)))
                 .size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add(small(String.format(AccountStrings.STEP, 3), HINT)).expandX();
-        buttons.add(button(AccountStrings.SKIP, () -> {
+        buttons.add(button(AccountStrings.SKIP, UiSkin.SECONDARY, () -> {
             pick(Picture.initial());
             flow.show(AccountFlow.ALL_SET);
         })).size(WIDE_BUTTON * 0.7f, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);

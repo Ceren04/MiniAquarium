@@ -8,6 +8,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.miniakvaryum.domain.core.account.EditResult;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * "Delete profile": deletes the signed-in account after its password is typed, then signs out
@@ -15,7 +17,7 @@ import com.miniakvaryum.game.core.ui.UiConfig;
  */
 final class DeleteProfileScreen extends AccountScreen {
 
-    private static final Color WARNING = new Color(1f, 0.82f, 0.55f, 1f);
+    private static final Color WARNING = UiTheme.WARNING;
 
     private final UiContext game;
     private final TextField password;
@@ -29,7 +31,7 @@ final class DeleteProfileScreen extends AccountScreen {
         this.game = game;
         password = field(ui.accounts().config().passwordMaxLength(), true, this::refresh);
         showPassword = showHide(password);
-        delete = button(AccountStrings.DELETE_PROFILE_YES, this::delete);
+        delete = button(AccountStrings.DELETE_PROFILE_YES, UiSkin.ACCENT, this::delete);
         warning = small("", WARNING);
         status = small("", HINT);
 
@@ -46,7 +48,7 @@ final class DeleteProfileScreen extends AccountScreen {
         root.add(status).height(30).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
         buttons.add(delete).size(WIDE_BUTTON * 1.4f, UiConfig.MIN_TOUCH_SIZE);
         root.add(buttons).growX().expandY().bottom();

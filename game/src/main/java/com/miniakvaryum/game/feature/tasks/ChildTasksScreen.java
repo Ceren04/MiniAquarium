@@ -12,6 +12,7 @@ import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.List;
 
 /**
@@ -27,9 +28,11 @@ import java.util.List;
  */
 final class ChildTasksScreen extends BaseScreen {
 
-    private static final float TITLE_WIDTH = 520f;
-    private static final float LIST_WIDTH = 1100f;
+    private static final float TITLE_WIDTH = 560f;
+    private static final float LIST_WIDTH = 1000f;
     private static final float LIST_HEIGHT = 440f;
+    private static final float ROW_WIDTH = LIST_WIDTH - UiConfig.GAP * 2;
+    private static final float ACTION_WIDTH = 190f;
 
     private final UiContext ui;
     private final TaskService tasks;
@@ -49,9 +52,9 @@ final class ChildTasksScreen extends BaseScreen {
         scroll.setFadeScrollBars(false);
         root.add(scroll).size(LIST_WIDTH, LIST_HEIGHT).padBottom(UiConfig.GAP * 2).row();
 
-        approvedCount = new Label("", skin);
+        approvedCount = new Label("", skin, UiSkin.SOFT);
         root.add(approvedCount).padBottom(UiConfig.GAP * 2).row();
-        root.add(button(CoreStrings.BACK, ui.nav()::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
+        root.add(button(CoreStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
     }
 
     @Override
@@ -64,29 +67,46 @@ final class ChildTasksScreen extends BaseScreen {
         List<Task> open = tasks.list(TaskStatus.ACTIVE);
         List<Task> waiting = tasks.list(TaskStatus.PENDING);
         if (open.isEmpty() && waiting.isEmpty()) {
-            list.add(new Label(TasksStrings.NO_TASKS, skin)).pad(UiConfig.GAP);
+            Table empty = new Table();
+            empty.setBackground(UiSkin.card(skin));
+            empty.add(new Label(TasksStrings.NO_TASKS, skin, UiSkin.SOFT));
+            list.add(empty).width(ROW_WIDTH).pad(UiConfig.GAP / 2);
         }
         for (Task task : open) {
-            addTitleAndReward(task);
-            list.add(button(TasksStrings.DONE, () -> reportDone(task)))
-                    .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 2);
-            list.row();
+            Table row = taskRow(task);
+            row.add(button(TasksStrings.DONE, () -> reportDone(task)))
+                    .size(ACTION_WIDTH, UiConfig.MIN_TOUCH_SIZE);
+            list.add(row).width(ROW_WIDTH).pad(UiConfig.GAP / 2).row();
         }
         for (Task task : waiting) {
-            addTitleAndReward(task);
-            list.add(new Label(TasksStrings.WAITING_FOR_PARENTS, skin)).pad(UiConfig.GAP / 2);
-            list.row();
+            Table row = taskRow(task);
+            Label waits = new Label(TasksStrings.WAITING_FOR_PARENTS, skin, UiSkin.SOFT);
+            waits.setAlignment(Align.center);
+            row.add(waits).width(ACTION_WIDTH);
+            list.add(row).width(ROW_WIDTH).pad(UiConfig.GAP / 2).row();
         }
         approvedCount.setText(String.format(TasksStrings.APPROVED_COUNT, tasks.list(TaskStatus.APPROVED).size()));
     }
 
-    private void addTitleAndReward(Task task) {
+    /** A white rounded row with the title and a yellow reward chip; the caller adds the action. */
+    private Table taskRow(Task task) {
+        Table row = new Table();
+        row.setBackground(UiSkin.rounded(skin, UiTheme.CARD, UiTheme.RADIUS_CARD));
+        row.pad(UiConfig.GAP, UiConfig.GAP * 2, UiConfig.GAP, UiConfig.GAP);
         Label title = new Label(task.title(), skin);
         title.setEllipsis(true);
         title.setAlignment(Align.left);
-        list.add(title).width(TITLE_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 2);
-        list.add(new Label(String.format(TasksStrings.REWARD, task.coinReward(), task.foodReward()), skin))
-                .pad(UiConfig.GAP / 2);
+        row.add(title).width(TITLE_WIDTH).left();
+        row.add(rewardChip(task)).expandX().left().padRight(UiConfig.GAP);
+        return row;
+    }
+
+    private Table rewardChip(Task task) {
+        Table chip = new Table();
+        chip.setBackground(UiSkin.rounded(skin, UiTheme.REWARD));
+        chip.pad(UiConfig.GAP / 2f, UiConfig.GAP, UiConfig.GAP / 2f, UiConfig.GAP);
+        chip.add(new Label(String.format(TasksStrings.REWARD, task.coinReward(), task.foodReward()), skin));
+        return chip;
     }
 
     private void reportDone(Task task) {

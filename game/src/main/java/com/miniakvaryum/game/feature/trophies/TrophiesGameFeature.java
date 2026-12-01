@@ -6,6 +6,7 @@ import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyUnlocked;
 import com.miniakvaryum.game.core.GameFeature;
 import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.UiSkin;
 
 /**
  * UI of the trophy road: the "Trophies" button in the top bar (with the number of presents
@@ -29,11 +30,15 @@ public final class TrophiesGameFeature implements GameFeature {
         ui.nav().register(TrophyRoadScreen.ID, () -> new TrophyRoadScreen(ui, icons, reveal));
 
         TextButton button = ui.main().addButton(TrophyStrings.TROPHIES, () -> ui.nav().show(TrophyRoadScreen.ID));
+        TextButton.TextButtonStyle normal = button.getStyle();
+        TextButton.TextButtonStyle waiting = ui.skin().get(UiSkin.REWARD, TextButton.TextButtonStyle.class);
         button.addAction(Actions.forever(Actions.run(() -> {
             int ready = trophies.readyCount();
             String label = ready > 0 ? String.format(TrophyStrings.TROPHIES_READY, ready) : TrophyStrings.TROPHIES;
             if (!label.contentEquals(button.getText())) {
                 button.setText(label);
+                // Yellow while presents wait: the reward color of the design tokens.
+                button.setStyle(ready > 0 ? waiting : normal);
             }
         })));
 
