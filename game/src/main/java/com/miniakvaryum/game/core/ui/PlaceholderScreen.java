@@ -23,6 +23,6 @@ public abstract class PlaceholderScreen extends BaseScreen {
         Table root = newRootTable();
         root.add(new Label(title, skin, UiSkin.TITLE)).padBottom(UiConfig.GAP * 4).row();
         root.add(new Label(CoreStrings.NOT_IMPLEMENTED, skin)).padBottom(UiConfig.GAP * 4).row();
-        root.add(button(CoreStrings.BACK, nav::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
+        root.add(button(CoreStrings.BACK, UiSkin.SECONDARY, nav::showMain)).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
     }
 }

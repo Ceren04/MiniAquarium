@@ -7,6 +7,7 @@ import com.miniakvaryum.domain.core.account.AccountService;
 import com.miniakvaryum.game.core.PhotoSource;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.Navigator;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.Objects;
 
 /**
@@ -49,7 +50,7 @@ public final class AccountScreens {
 
     /** {@link AccountUi} for screens inside a running game. */
     private static final class InGame implements AccountUi {
-        private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
+        private static final Color BACKGROUND = UiTheme.BACKGROUND;
 
         private final UiContext ui;
         private TextField.TextFieldStyle fieldStyle;

@@ -6,6 +6,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /** "Other games": the three groups; the child's own is marked "Your games". */
 final class OtherGamesScreen extends BaseScreen {
@@ -44,7 +46,7 @@ final class OtherGamesScreen extends BaseScreen {
         stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
         Table head = new Table();
-        head.setBackground(GamesLook.rounded(skin, GamesLook.DIM));
+        head.setBackground(GamesLook.rounded(skin, GamesLook.HEADER));
         head.pad(UiConfig.GAP / 2f, UiConfig.GAP * 1.5f, UiConfig.GAP / 2f, UiConfig.GAP * 1.5f);
         head.add(GamesLook.label(skin, GamesStrings.CHOOSE_GROUP, GamesLook.TITLE, Color.WHITE));
         content.add(head).left().row();
@@ -54,7 +56,7 @@ final class OtherGamesScreen extends BaseScreen {
             cards.add(card(group, group == own)).size(CARD_WIDTH, CARD_HEIGHT).pad(UiConfig.GAP);
         }
         content.add(cards).expand().row();
-        content.add(button(GamesStrings.BACK, flow.ui().nav()::back))
+        content.add(button(GamesStrings.BACK, UiSkin.SECONDARY, flow.ui().nav()::back))
                 .size(170, UiConfig.MIN_TOUCH_SIZE).left();
     }
 
@@ -64,7 +66,7 @@ final class OtherGamesScreen extends BaseScreen {
         card.pad(UiConfig.GAP);
         card.add(GamesLook.picture(pictures.header(group))).size(CARD_WIDTH - 30, 160).row();
         card.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.BIG, GamesLook.NAVY)).padTop(UiConfig.GAP).row();
-        Label mark = GamesLook.label(skin, own ? GamesStrings.YOUR_GAMES : "", GamesLook.TEXT, new Color(0.85f, 0.45f, 0.1f, 1f));
+        Label mark = GamesLook.label(skin, own ? GamesStrings.YOUR_GAMES : "", GamesLook.TEXT, UiTheme.WARNING);
         card.add(mark).padTop(4);
         return GamesLook.onTap(card, () -> {
             flow.pickGroup(group);

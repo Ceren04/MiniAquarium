@@ -59,7 +59,7 @@ final class DevBar extends Group {
         strip.setTouchable(Touchable.disabled);
         panel.addActor(strip);
 
-        status = new Label("", skin);
+        status = new Label("", skin, UiSkin.LIGHT);
         status.setTouchable(Touchable.disabled);
         // Inside the strip, right after the last button (moved along in addButton).
         status.setPosition(nextButtonX, BUTTON_Y + BUTTON_HEIGHT / 2f - 12f);

@@ -18,6 +18,7 @@ import com.miniakvaryum.domain.feature.games.crossword.CrosswordPuzzle;
 import com.miniakvaryum.domain.feature.games.crossword.CrosswordRound;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.Sounds;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,10 +45,10 @@ final class CrosswordGameScreen extends PlayScreen {
 
     private static final Color GIVEN = Color.WHITE;
     private static final Color OPEN = new Color(1f, 0.97f, 0.85f, 1f);
-    private static final Color SELECTED = new Color(1f, 0.85f, 0.3f, 1f);
-    private static final Color SOLVED = new Color(0.35f, 0.78f, 0.45f, 1f);
-    private static final Color KEY = new Color(0.12f, 0.36f, 0.58f, 1f);
-    private static final Color OK_KEY = new Color(0.20f, 0.62f, 0.35f, 1f);
+    private static final Color SELECTED = UiTheme.REWARD;
+    private static final Color SOLVED = UiTheme.SUCCESS;
+    private static final Color KEY = UiTheme.PRIMARY;
+    private static final Color OK_KEY = UiTheme.SUCCESS;
     private static final Color LETTER = new Color(0.55f, 0.25f, 0.55f, 1f);
 
     private final Map<Cell, Table> boxes = new HashMap<>();

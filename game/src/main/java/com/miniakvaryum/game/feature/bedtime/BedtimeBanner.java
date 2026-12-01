@@ -12,7 +12,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * "Goodnight, little fish!" and "Good morning, little fish!": a card that slides up from the
@@ -37,6 +39,7 @@ final class BedtimeBanner extends Group {
     private static final float IMAGE_TEXT_X = 270f;
     private static final float TEXT_RIGHT_MARGIN = 30f;
 
+    private static final float BANNER_TITLE_SIZE = 34f;
     private static final Color NIGHT = Color.valueOf("0B2944");
     private static final Color MOON = Color.valueOf("F2B84B");
     private static final Color MORNING = Color.valueOf("FFE3A8");
@@ -117,9 +120,8 @@ final class BedtimeBanner extends Group {
                 dot.addAction(Actions.forever(Actions.sequence(Actions.delay(0.25f * n++),
                         Actions.alpha(0.2f, 0.6f), Actions.alpha(1f, 0.6f))));
             }
-            Label zzz = new Label("Z z z", skin);
-            zzz.setColor(Color.WHITE);
-            zzz.setFontScale(0.8f);
+            Label zzz = new Label("Z z z", skin, UiSkin.LIGHT);
+            zzz.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
             add(zzz, 130, 110, 80, 30);
         } else {
             add(new Image(shapes.rect(8, 8, MORNING)), 0, 0, WIDTH, HEIGHT);
@@ -129,14 +131,16 @@ final class BedtimeBanner extends Group {
             add(sun, 50, -40, 110, 110);
             sun.addAction(Actions.moveBy(0, 40, 1.2f, Interpolation.sineOut));
         }
-        Label title = new Label(night ? BedtimeStrings.GOODNIGHT : BedtimeStrings.GOOD_MORNING, skin, UiSkin.TITLE);
+        Label title = new Label(night ? BedtimeStrings.GOODNIGHT : BedtimeStrings.GOOD_MORNING, skin, UiSkin.TITLE_LIGHT);
         title.setAlignment(Align.center);
+        // A little smaller than a screen title, so the longer morning text fits beside the sun.
+        title.setFontScale(SharpFont.scaleFor(skin, BANNER_TITLE_SIZE));
         title.setColor(night ? Color.WHITE : NIGHT);
         // The drawn backgrounds keep moon, sun and fish in the left third; the text goes right of it.
         float textX = background != null ? IMAGE_TEXT_X : DRAWN_TEXT_X;
         float textWidth = WIDTH - textX - TEXT_RIGHT_MARGIN;
         add(title, textX, 62, textWidth, 70);
-        Label line = new Label(night ? BedtimeStrings.NIGHT_LINE : BedtimeStrings.MORNING_LINE, skin);
+        Label line = new Label(night ? BedtimeStrings.NIGHT_LINE : BedtimeStrings.MORNING_LINE, skin, UiSkin.LIGHT);
         line.setAlignment(Align.center);
         line.setColor(night ? new Color(1f, 1f, 1f, 0.85f) : NIGHT);
         add(line, textX, 26, textWidth, 36);

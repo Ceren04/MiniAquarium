@@ -13,7 +13,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.account.Account;
@@ -22,20 +21,17 @@ import com.miniakvaryum.domain.core.account.SafetyColor;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.function.Consumer;
 
 /** Base of all account screens: shared widgets (fields, pictures, color circles). */
 abstract class AccountScreen extends BaseScreen {
 
-    static final Color ERROR = new Color(1f, 0.72f, 0.45f, 1f);
-    static final Color HINT = new Color(1f, 1f, 1f, 0.7f);
+    static final Color ERROR = UiTheme.WARNING;
+    static final Color HINT = UiTheme.TEXT_SOFT;
     static final float FIELD_WIDTH = 380f;
     static final float FIELD_HEIGHT = 52f;
     static final float WIDE_BUTTON = 200f;
-    private static final float DISABLED_ALPHA = 0.4f;
-    private static final float FIELD_PADDING = 12f;
-    /** Absolute font scale of small texts (the normal text is 1.6). */
-    private static final float SMALL_TEXT = 1.15f;
 
     /** Exact colors of the safety colors, in {@link SafetyColor} order. */
     private static final Color[] SAFETY = {
@@ -61,14 +57,9 @@ abstract class AccountScreen extends BaseScreen {
         return ui.background();
     }
 
-    /** The skin's text field look with some space inside; used by every account screen. */
+    /** The skin's text field look (rounded, with space inside); used by every account screen. */
     static TextField.TextFieldStyle paddedFieldStyle(Skin skin) {
-        TextField.TextFieldStyle style = new TextField.TextFieldStyle(skin.get(TextField.TextFieldStyle.class));
-        Drawable background = skin.newDrawable(UiSkin.WHITE, Color.WHITE);
-        background.setLeftWidth(FIELD_PADDING);
-        background.setRightWidth(FIELD_PADDING);
-        style.background = background;
-        return style;
+        return new TextField.TextFieldStyle(skin.get(TextField.TextFieldStyle.class));
     }
 
     // ---------------------------------------------------------------- texts
@@ -84,8 +75,8 @@ abstract class AccountScreen extends BaseScreen {
     }
 
     Label small(String text, Color color) {
-        Label label = new Label(text, skin);
-        label.setFontScale(SMALL_TEXT);
+        Label label = new Label(text, skin, UiSkin.LIGHT);
+        label.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
         label.setColor(color);
         return label;
     }
@@ -110,7 +101,7 @@ abstract class AccountScreen extends BaseScreen {
 
     /** A small "Show" / "Hide" button that toggles the password mode of the given fields. */
     TextButton showHide(TextField... fields) {
-        TextButton toggle = new TextButton(AccountStrings.SHOW, skin);
+        TextButton toggle = new TextButton(AccountStrings.SHOW, skin, UiSkin.SECONDARY);
         toggle.pad(0, UiConfig.GAP, 0, UiConfig.GAP);
         toggle.addListener(new ChangeListener() {
             @Override
@@ -133,10 +124,10 @@ abstract class AccountScreen extends BaseScreen {
         toggle.setText(AccountStrings.SHOW);
     }
 
+    /** Enables or disables a button; the skin draws the disabled look. */
     static void setEnabled(TextButton button, boolean enabled) {
         button.setDisabled(!enabled);
         button.setTouchable(enabled ? Touchable.enabled : Touchable.disabled);
-        button.getColor().a = enabled ? 1f : DISABLED_ALPHA;
     }
 
     /** Toggle button for "Remember me"; the state is the checked flag of the button. */
@@ -195,7 +186,7 @@ abstract class AccountScreen extends BaseScreen {
     }
 
     Image ring(int size) {
-        Image ring = new Image(ui.pictures().circle(size, Color.WHITE));
+        Image ring = new Image(ui.pictures().circle(size, UiTheme.PRIMARY));
         ring.setScaling(Scaling.fit);
         return ring;
     }
@@ -211,7 +202,7 @@ abstract class AccountScreen extends BaseScreen {
             choices[i] = new Choice(ring(108), circle, () -> onPick.accept(color));
             Table cell = new Table();
             cell.add(choices[i]).size(108).row();
-            cell.add(small(AccountStrings.COLOR_NAMES[i], Color.WHITE)).padTop(4);
+            cell.add(small(AccountStrings.COLOR_NAMES[i], UiTheme.TEXT)).padTop(4);
             grid.add(cell).pad(UiConfig.GAP);
             if (i == colors.length / 2 - 1) {
                 grid.row();

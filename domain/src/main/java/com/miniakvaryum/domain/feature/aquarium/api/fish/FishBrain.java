@@ -51,11 +51,40 @@ public final class FishBrain {
      */
     public FishEvent update(FishEntity fish, FoodField food, double dtSeconds) {
         FishState state = fish.state();
+        FishEvent event = FishEvent.NONE;
         if (state.remainingS() > 0) {
-            return advanceRunningAction(state, dtSeconds);
+            event = advanceRunningAction(state, dtSeconds);
+        } else {
+            startNewAction(fish, food);
         }
-        startNewAction(fish, food);
-        return FishEvent.NONE;
+        updateAttention(fish, food);
+        return event;
+    }
+
+    // ---------------------------------------------------------------- attention
+
+    /**
+     * Decides what the fish is looking at. No random draw, so the scripted tests are not affected.
+     * While eating, it looks at the pellet it claimed; otherwise at the nearest free pellet within
+     * detection range; otherwise at nothing.
+     */
+    private void updateAttention(FishEntity fish, FoodField food) {
+        FishState state = fish.state();
+        state.setAttentionTarget(attentionTargetOf(state, food).orElse(null));
+    }
+
+    private Optional<Vec2> attentionTargetOf(FishState state, FoodField food) {
+        String claimedId = state.claimedPelletId();
+        if (claimedId != null) {
+            return food.pellets().stream()
+                    .filter(pellet -> pellet.id().equals(claimedId))
+                    .map(Pellet::position)
+                    .findFirst();
+        }
+        Vec2 from = state.position();
+        return food.nearestFree(from)
+                .map(Pellet::position)
+                .filter(position -> position.distanceTo(from) <= fishConfig.detectRange());
     }
 
     // ---------------------------------------------------------------- running an action

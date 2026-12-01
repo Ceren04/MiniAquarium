@@ -11,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.core.account.AccountService;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.time.LocalDate;
 import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
@@ -39,7 +40,6 @@ final class DatePicker extends Group {
     private static final float BUTTON_HEIGHT = 56f;
     private static final float WIDE_BUTTON = 160f;
     private static final float COLUMN_GAP = 170f;
-    private static final float SMALL_TEXT = 1.2f;
     private static final Color PANEL_COLOR = new Color(0.30f, 0.06f, 0.06f, 0.92f);
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH);
@@ -73,7 +73,7 @@ final class DatePicker extends Group {
         background.setBounds(left, BOTTOM, WIDTH, HEIGHT);
         addActor(background);
 
-        Label title = new Label(DevToolsStrings.DATE_TITLE, skin);
+        Label title = new Label(DevToolsStrings.DATE_TITLE, skin, UiSkin.LIGHT);
         title.setAlignment(Align.center);
         title.setBounds(left, BOTTOM + HEIGHT - 50f, WIDTH, 40f);
         addActor(title);
@@ -97,14 +97,14 @@ final class DatePicker extends Group {
 
     /** One column: name, "+", the value, "-". Returns the value label. */
     private Label column(float centerX, String name, UnaryOperator<LocalDate> up, UnaryOperator<LocalDate> down) {
-        Label caption = new Label(name, skin);
-        caption.setFontScale(SMALL_TEXT);
+        Label caption = new Label(name, skin, UiSkin.LIGHT);
+        caption.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
         caption.setAlignment(Align.center);
         caption.setBounds(centerX - 60f, BOTTOM + 255f, 120f, 30f);
         addActor(caption);
         button(DevToolsStrings.PLUS, centerX - SMALL_BUTTON / 2f, BOTTOM + 186f, SMALL_BUTTON,
                 () -> accounts.setTodayForDevelopment(up.apply(accounts.today())));
-        Label value = new Label("", skin);
+        Label value = new Label("", skin, UiSkin.LIGHT);
         value.setAlignment(Align.center);
         value.setBounds(centerX - 70f, BOTTOM + 142f, 140f, 40f);
         addActor(value);

@@ -1,10 +1,7 @@
 package com.miniakvaryum.game.feature.games;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -14,32 +11,33 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
-import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
-import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 
-/** Colors, the games font, cards, labels and star rows shared by the games screens. */
+/**
+ * Colors, the games font, cards, labels and star rows shared by the games screens. The colors and
+ * shapes come from the design tokens ({@link UiTheme}, {@link UiSkin}), so the games look like the
+ * rest of the app.
+ */
 final class GamesLook {
 
-    static final Color NAVY = new Color(0.10f, 0.22f, 0.42f, 1f);
-    static final Color SOFT = new Color(0.30f, 0.40f, 0.55f, 1f);
-    static final Color CARD = new Color(1f, 1f, 1f, 1f);
-    static final Color DIM = new Color(0f, 0.05f, 0.15f, 0.55f);
+    static final Color NAVY = UiTheme.TEXT;
+    static final Color SOFT = UiTheme.TEXT_SOFT;
+    static final Color CARD = UiTheme.CARD;
+    /** Dims the game behind a question or the result card. */
+    static final Color DIM = UiTheme.SCRIM;
+    /** Behind the screen titles ("Smart Fish") and the energy over the sea pictures. */
+    static final Color HEADER = UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.88f);
     static final Color PLAY_BACKGROUND = new Color(0.55f, 0.80f, 0.95f, 1f);
-    static final Color TOP_BAR = new Color(0.08f, 0.24f, 0.40f, 0.92f);
-    static final Color SHADOW = new Color(0f, 0.08f, 0.2f, 0.45f);
+    static final Color TOP_BAR = UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.92f);
+    static final Color SHADOW = UiTheme.SHADOW;
 
     /** Text sizes in pixels. */
-    static final float TEXT = 24f;
+    static final float TEXT = UiTheme.TEXT_BODY;
     static final float BIG = 32f;
     static final float TITLE = 44f;
-
-    private static final String ROUNDED = "games-rounded";
-    private static final String ROUNDED_FILE = "games/common/rounded.png";
-    /** Size of a corner in {@code rounded.png}. */
-    private static final int CORNER = 22;
 
     private GamesLook() {
     }
@@ -51,25 +49,12 @@ final class GamesLook {
 
     /** A white card with rounded corners. */
     static Drawable card(Skin skin) {
-        return rounded(skin, CARD);
+        return UiSkin.rounded(skin, CARD, UiTheme.RADIUS_CARD);
     }
 
-    /**
-     * A box with rounded corners in any color (a nine-patch of {@code rounded.png}, so the
-     * corners keep their size however big the box is).
-     */
+    /** A box with rounded corners (the button radius) in any color. */
     static Drawable rounded(Skin skin, Color color) {
-        if (!skin.has(ROUNDED, NinePatch.class)) {
-            FileHandle file = Gdx.files.internal(ROUNDED_FILE);
-            if (!file.exists()) {
-                return skin.newDrawable(UiSkin.WHITE, color);
-            }
-            Texture texture = new Texture(file);
-            texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            skin.add(ROUNDED + "-page", texture);
-            skin.add(ROUNDED, new NinePatch(texture, CORNER, CORNER, CORNER, CORNER), NinePatch.class);
-        }
-        return new NinePatchDrawable(skin.get(ROUNDED, NinePatch.class)).tint(color);
+        return UiSkin.rounded(skin, color);
     }
 
     static Drawable fill(Skin skin, Color color) {

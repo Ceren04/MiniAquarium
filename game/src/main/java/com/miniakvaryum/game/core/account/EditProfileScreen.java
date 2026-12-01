@@ -12,6 +12,7 @@ import com.miniakvaryum.domain.core.account.EditResult;
 import com.miniakvaryum.domain.core.account.SignUpProblem;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Optional;
@@ -64,7 +65,7 @@ final class EditProfileScreen extends AccountScreen {
         Table pictureRow = new Table();
         picture.size(PICTURE).fill();
         pictureRow.add(picture).size(PICTURE).padRight(UiConfig.GAP * 2);
-        pictureRow.add(button(AccountStrings.CHANGE_PICTURE, () -> game.nav().show(AccountScreens.PICTURE)))
+        pictureRow.add(button(AccountStrings.CHANGE_PICTURE, UiSkin.SECONDARY, () -> game.nav().show(AccountScreens.PICTURE)))
                 .size(WIDE_BUTTON * 1.1f, UiConfig.MIN_TOUCH_SIZE);
         left.add(pictureRow).left().padBottom(UiConfig.GAP * 2).row();
         left.add(small(AccountStrings.FIRST_NAME, HINT)).left().row();
@@ -86,7 +87,7 @@ final class EditProfileScreen extends AccountScreen {
         right.add(repeat).size(FIELD_WIDTH, FIELD_HEIGHT).left().padBottom(UiConfig.GAP).row();
         right.add(changePassword).size(WIDE_BUTTON * 1.2f, UiConfig.MIN_TOUCH_SIZE).left().row();
         right.add(passwordStatus).left().height(30).padBottom(UiConfig.GAP).row();
-        right.add(button(AccountStrings.CHANGE_SAFETY_COLOR, () -> game.nav().show(AccountScreens.SAFETY_COLOR)))
+        right.add(button(AccountStrings.CHANGE_SAFETY_COLOR, UiSkin.SECONDARY, () -> game.nav().show(AccountScreens.SAFETY_COLOR)))
                 .size(WIDE_BUTTON * 1.5f, UiConfig.MIN_TOUCH_SIZE).left();
 
         root.add(left).top().padRight(UiConfig.GAP * 6);
@@ -94,9 +95,9 @@ final class EditProfileScreen extends AccountScreen {
         root.add(fixed).colspan(2).padTop(UiConfig.GAP).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, game.nav()::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
-        buttons.add(button(AccountStrings.DELETE_PROFILE, () -> game.nav().show(AccountScreens.DELETE_PROFILE)))
+        buttons.add(button(AccountStrings.DELETE_PROFILE, UiSkin.SECONDARY, () -> game.nav().show(AccountScreens.DELETE_PROFILE)))
                 .size(WIDE_BUTTON * 1.2f, UiConfig.MIN_TOUCH_SIZE);
         root.add(buttons).colspan(2).growX().expandY().bottom();
     }

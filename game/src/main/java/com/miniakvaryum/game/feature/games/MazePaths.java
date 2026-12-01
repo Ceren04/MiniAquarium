@@ -14,51 +14,96 @@ import java.util.List;
  * Draws the water paths of a "Find the way" map: from each fish up its lanes, crossing others in
  * soft S-curves, to its end. Each path is drawn with a dark edge and then its fill, path after
  * path, so at a crossing one path clearly lies over the other. The path a fish swims is lit: it
- * comes to the top in another color.
+ * comes to the top in another color, with a soft glow under it.
+ *
+ * <p>Every path is one continuous strip ({@link StrokeStrip}) with round ends, built once per
+ * map. The strips take their soft edges from a cross-section texture ({@code profile}) and the
+ * glow from a wider, softer one ({@code glow}).
  */
 final class MazePaths extends Actor {
 
     static final float WIDTH = 22f;
     private static final float EDGE = 5f;
+    private static final float GLOW_WIDTH = WIDTH * 3.5f;
     private static final int SAMPLES = 14;
     private static final Color EDGE_COLOR = new Color(0.12f, 0.25f, 0.45f, 1f);
     private static final Color LIT = new Color(1f, 0.93f, 0.45f, 1f);
 
-    private final Texture white;
-    private final Texture dot;
+    private final StripRenderer strips;
+    private final Texture profile;
+    private final Texture glow;
     private final List<List<Vector2>> paths = new ArrayList<>();
+    private final List<float[]> edgeStrips = new ArrayList<>();
+    private final List<float[]> fillStrips = new ArrayList<>();
+    private final List<float[]> glowStrips = new ArrayList<>();
     private final List<Color> colors;
+    private final Color litFill = new Color(LIT);
     private int lit = -1;
     private float time;
 
     /**
+     * @param strips  draws the strips; owned by the screen
+     * @param profile cross-section of a path, from edge to edge
+     * @param glow    cross-section of the glow under the lit path
      * @param laneX   x of every lane
      * @param fromY   y where the paths start (above the fish)
      * @param toY     y where they end (below the ends)
      * @param colors  one color per path
      */
-    MazePaths(Texture white, Texture dot, MazeMap map, float[] laneX, float fromY, float toY, List<Color> colors) {
-        this.white = white;
-        this.dot = dot;
+    MazePaths(StripRenderer strips, Texture profile, Texture glow, MazeMap map, float[] laneX, float fromY,
+            float toY, List<Color> colors) {
+        this.strips = strips;
+        this.profile = profile;
+        this.glow = glow;
         this.colors = colors;
-        int steps = map.steps();
         for (int f = 0; f < map.fishCount(); f++) {
-            List<Integer> lanes = map.lanes().get(f);
-            List<Vector2> points = new ArrayList<>();
-            for (int s = 0; s < steps - 1; s++) {
-                float x0 = laneX[lanes.get(s)];
-                float x1 = laneX[lanes.get(s + 1)];
-                float y0 = fromY + (toY - fromY) * s / (steps - 1);
-                float y1 = fromY + (toY - fromY) * (s + 1) / (steps - 1);
-                for (int i = 0; i < SAMPLES; i++) {
-                    float t = i / (float) SAMPLES;
-                    float smooth = t * t * (3 - 2 * t);
-                    points.add(new Vector2(x0 + (x1 - x0) * smooth, y0 + (y1 - y0) * t));
-                }
-            }
-            points.add(new Vector2(laneX[lanes.get(steps - 1)], toY));
+            List<Vector2> points = centerLine(map.lanes().get(f), laneX, fromY, toY);
             paths.add(points);
+            edgeStrips.add(StrokeStrip.build(points, WIDTH + 2 * EDGE));
+            fillStrips.add(StrokeStrip.build(points, WIDTH));
+            glowStrips.add(StrokeStrip.build(points, GLOW_WIDTH));
         }
+    }
+
+    /**
+     * The middle of a fish's path through its lanes, {@link #SAMPLES} points per step. Between two
+     * steps the path leaves at the slope it arrives with when it keeps going the same way (so a
+     * path that moves two lanes in a row is one smooth diagonal, without a vertical kink at the
+     * step), and stands upright where it stays in its lane or turns back. Within a step it never
+     * goes beyond the two lanes of that step, so it crosses no other path than the planned ones
+     * (monotone cubic Hermite curve, Fritsch-Carlson: the slope at a step is the harmonic mean of
+     * the slopes of the steps around it, or 0 when they differ in sign or one is 0).
+     */
+    static List<Vector2> centerLine(List<Integer> lanes, float[] laneX, float fromY, float toY) {
+        int steps = lanes.size();
+        float height = (toY - fromY) / (steps - 1);
+        float[] x = new float[steps];
+        for (int s = 0; s < steps; s++) {
+            x[s] = laneX[lanes.get(s)];
+        }
+        // dx/dy where the path passes each step; 0 at the fish and at the end.
+        float[] slope = new float[steps];
+        for (int s = 1; s < steps - 1; s++) {
+            float before = (x[s] - x[s - 1]) / height;
+            float after = (x[s + 1] - x[s]) / height;
+            if (before * after > 0f) {
+                slope[s] = 2f / (1f / before + 1f / after);
+            }
+        }
+        List<Vector2> points = new ArrayList<>();
+        for (int s = 0; s < steps - 1; s++) {
+            float y0 = fromY + height * s;
+            for (int i = 0; i < SAMPLES; i++) {
+                float t = i / (float) SAMPLES;
+                float t2 = t * t;
+                float t3 = t2 * t;
+                float px = (2 * t3 - 3 * t2 + 1) * x[s] + (t3 - 2 * t2 + t) * height * slope[s]
+                        + (-2 * t3 + 3 * t2) * x[s + 1] + (t3 - t2) * height * slope[s + 1];
+                points.add(new Vector2(px, y0 + height * t));
+            }
+        }
+        points.add(new Vector2(x[steps - 1], toY));
+        return points;
     }
 
     /** The points of a fish's path, from the fish to its end. */
@@ -78,44 +123,25 @@ final class MazePaths extends Actor {
 
     @Override
     public void draw(Batch batch, float parentAlpha) {
+        float alpha = parentAlpha * getColor().a;
+        strips.begin(batch, getX(), getY());
         for (int f = 0; f < paths.size(); f++) {
             if (f != lit) {
-                drawPath(batch, f, parentAlpha, false);
+                drawPath(f, alpha, colors.get(f));
             }
         }
         // The lit path is drawn last, over all crossings.
         if (lit >= 0) {
-            drawPath(batch, lit, parentAlpha, true);
-        }
-        batch.setColor(Color.WHITE);
-    }
-
-    private void drawPath(Batch batch, int f, float alpha, boolean isLit) {
-        List<Vector2> points = paths.get(f);
-        batch.setColor(EDGE_COLOR.r, EDGE_COLOR.g, EDGE_COLOR.b, alpha);
-        stroke(batch, points, WIDTH + 2 * EDGE);
-        Color fill = colors.get(f);
-        if (isLit) {
             float pulse = 0.75f + 0.25f * MathUtils.sin(time * 8f);
-            batch.setColor(LIT.r, LIT.g * pulse + (1 - pulse), LIT.b, alpha);
-        } else {
-            batch.setColor(fill.r, fill.g, fill.b, alpha);
+            strips.draw(glowStrips.get(lit), glow, LIT.r, LIT.g, LIT.b, alpha * (0.35f + 0.4f * pulse));
+            litFill.g = LIT.g * pulse + (1 - pulse);
+            drawPath(lit, alpha, litFill);
         }
-        stroke(batch, points, WIDTH);
+        strips.end();
     }
 
-    /** A thick line through the points, with round joints. */
-    private void stroke(Batch batch, List<Vector2> points, float width) {
-        for (int i = 0; i < points.size() - 1; i++) {
-            Vector2 a = points.get(i);
-            Vector2 b = points.get(i + 1);
-            float length = a.dst(b);
-            float angle = MathUtils.atan2(b.y - a.y, b.x - a.x) * MathUtils.radiansToDegrees;
-            batch.draw(white, getX() + a.x, getY() + a.y - width / 2f, 0, width / 2f, length, width, 1, 1, angle,
-                    0, 0, 1, 1, false, false);
-            batch.draw(dot, getX() + b.x - width / 2f, getY() + b.y - width / 2f, width, width);
-        }
-        Vector2 first = points.get(0);
-        batch.draw(dot, getX() + first.x - width / 2f, getY() + first.y - width / 2f, width, width);
+    private void drawPath(int f, float alpha, Color fill) {
+        strips.draw(edgeStrips.get(f), profile, EDGE_COLOR.r, EDGE_COLOR.g, EDGE_COLOR.b, alpha);
+        strips.draw(fillStrips.get(f), profile, fill.r, fill.g, fill.b, alpha);
     }
 }

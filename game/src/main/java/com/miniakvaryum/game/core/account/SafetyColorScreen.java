@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.miniakvaryum.domain.core.account.SafetyColor;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 
 /** Sign-up step 2: the child picks a favorite color, asked again after "Forgot password?". */
 final class SafetyColorScreen extends FlowScreen {
@@ -20,7 +21,7 @@ final class SafetyColorScreen extends FlowScreen {
         root.add(colorGrid(choices, this::pick)).row();
 
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, () -> flow.show(AccountFlow.ABOUT_YOU)))
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, () -> flow.show(AccountFlow.ABOUT_YOU)))
                 .size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add(small(String.format(AccountStrings.STEP, 2), HINT)).expandX();
         next = button(AccountStrings.NEXT, () -> flow.show(AccountFlow.PICTURE));

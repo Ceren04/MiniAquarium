@@ -24,8 +24,10 @@ import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.account.AccountScreens;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,15 +51,11 @@ final class ProfileScreen extends BaseScreen {
     private static final float FISH_BOX_HEIGHT = 150f;
     private static final float SMALL_FISH = 70f;
     private static final float TILE_WIDTH = 140f;
-    private static final float TILE_HEIGHT = 92f;
+    private static final float TILE_HEIGHT = 104f;
     private static final float BUTTON_WIDTH = 220f;
-    private static final Color BACKGROUND = new Color(0.05f, 0.24f, 0.38f, 1f);
+    /** The water of the little aquarium: the same color as the big one. */
     private static final Color WATER = new Color(0.55f, 0.80f, 0.95f, 1f);
-    private static final Color TILE = new Color(1f, 1f, 1f, 0.12f);
-    private static final Color GOLD = Color.valueOf("F2B84B");
-    private static final Color HINT = new Color(1f, 1f, 1f, 0.7f);
     /** Absolute font scale of small texts (the normal text is 1.6). */
-    private static final float SMALL_TEXT = 1.2f;
 
     private final UiContext ui;
     private final ProfileService profile;
@@ -83,11 +81,6 @@ final class ProfileScreen extends BaseScreen {
     }
 
     @Override
-    protected Color background() {
-        return BACKGROUND;
-    }
-
-    @Override
     protected void onShow() {
         rebuild();
     }
@@ -99,11 +92,11 @@ final class ProfileScreen extends BaseScreen {
         content.add(favoriteFish()).top().right().row();
         content.add(statsTiles()).colspan(2).padTop(UiConfig.GAP * 2).row();
         Table buttons = new Table();
-        buttons.add(button(ProfileStrings.BACK, ui.nav()::showMain)).size(BUTTON_WIDTH * 0.8f, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(ProfileStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain)).size(BUTTON_WIDTH * 0.8f, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
         buttons.add(button(ProfileStrings.EDIT_PROFILE, () -> ui.nav().show(AccountScreens.EDIT_PROFILE)))
                 .size(BUTTON_WIDTH, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP);
-        buttons.add(button(ProfileStrings.SIGN_OUT, () -> ui.nav().show(AccountScreens.SIGN_OUT)))
+        buttons.add(button(ProfileStrings.SIGN_OUT, UiSkin.SECONDARY, () -> ui.nav().show(AccountScreens.SIGN_OUT)))
                 .size(BUTTON_WIDTH * 0.8f, UiConfig.MIN_TOUCH_SIZE);
         content.add(buttons).colspan(2).growX().expandY().bottom();
     }
@@ -132,14 +125,14 @@ final class ProfileScreen extends BaseScreen {
 
         Table names = new Table();
         if (birthday) {
-            Label greeting = new Label(String.format(ProfileStrings.HAPPY_BIRTHDAY, account.firstName()), skin);
-            greeting.setColor(GOLD);
+            Label greeting = new Label(String.format(ProfileStrings.HAPPY_BIRTHDAY, account.firstName()), skin,
+                    UiSkin.HEADING);
+            greeting.setColor(UiTheme.WARNING);
             names.add(greeting).left().row();
         }
         Label name = new Label(account.firstName() + " " + account.lastName(), skin, UiSkin.TITLE);
         names.add(name).left().row();
-        Label username = new Label("@" + account.username(), skin);
-        username.setColor(HINT);
+        Label username = new Label("@" + account.username(), skin, UiSkin.SOFT);
         names.add(username).left();
         person.add(names).left();
         return person;
@@ -148,9 +141,10 @@ final class ProfileScreen extends BaseScreen {
     /** The favorite fish swimming in a small aquarium, and the other fish to pick from. */
     private Table favoriteFish() {
         Table box = new Table();
-        box.add(new Label(ProfileStrings.MY_FAVORITE_FISH, skin)).left().row();
+        box.setBackground(UiSkin.card(skin));
+        box.add(new Label(ProfileStrings.MY_FAVORITE_FISH, skin, UiSkin.HEADING)).left().padBottom(UiConfig.GAP / 2f).row();
         Stack aquarium = new Stack();
-        aquarium.add(new Image(skin.newDrawable(UiSkin.WHITE, WATER)));
+        aquarium.add(new Image(UiSkin.rounded(skin, WATER)));
         Optional<FishData> favorite = profile.favorite();
         if (favorite.isPresent()) {
             aquarium.add(new FishPortrait(ui.shapes(), FISH_BOX_WIDTH, FISH_BOX_HEIGHT, 0.8f, true));
@@ -167,7 +161,7 @@ final class ProfileScreen extends BaseScreen {
             for (FishData fish : all) {
                 boolean chosen = favorite.isPresent() && favorite.get().id().equals(fish.id());
                 Stack cell = new Stack();
-                cell.add(new Image(skin.newDrawable(UiSkin.WHITE, chosen ? GOLD : TILE)));
+                cell.add(new Image(UiSkin.rounded(skin, chosen ? UiTheme.REWARD : UiTheme.SURFACE)));
                 cell.add(new FishPortrait(ui.shapes(), SMALL_FISH, SMALL_FISH * 0.7f, 0.35f, false));
                 cell.setTouchable(Touchable.enabled);
                 cell.addListener(new ClickListener() {
@@ -179,9 +173,8 @@ final class ProfileScreen extends BaseScreen {
                 });
                 strip.add(cell).size(SMALL_FISH, SMALL_FISH * 0.7f).padRight(6);
             }
-            Label hint = new Label(ProfileStrings.TAP_TO_CHOOSE, skin);
-            hint.setFontScale(SMALL_TEXT);
-            hint.setColor(HINT);
+            Label hint = new Label(ProfileStrings.TAP_TO_CHOOSE, skin, UiSkin.SOFT);
+            hint.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
             box.add(hint).left().padTop(6).row();
             box.add(strip).left();
         }
@@ -200,7 +193,7 @@ final class ProfileScreen extends BaseScreen {
     private Table statsTiles() {
         Stats now = stats.snapshot();
         Table tiles = new Table();
-        tiles.add(new Label(ProfileStrings.MY_STATS, skin)).colspan(8).left().padBottom(6).row();
+        tiles.add(new Label(ProfileStrings.MY_STATS, skin, UiSkin.HEADING)).colspan(8).left().padBottom(6).row();
         tile(tiles, now.tasksDone(), ProfileStrings.TASKS_DONE);
         tile(tiles, now.foodGiven(), ProfileStrings.FOOD_GIVEN);
         tile(tiles, now.coinsEarned(), ProfileStrings.COINS_EARNED);
@@ -233,14 +226,14 @@ final class ProfileScreen extends BaseScreen {
 
     private Table tile(Table tiles, String value, String label) {
         Table tile = new Table();
-        tile.setBackground(skin.newDrawable(UiSkin.WHITE, TILE));
-        Label number = new Label(value, skin, UiSkin.TITLE);
-        number.setAlignment(Align.center);
+        tile.setBackground(UiSkin.rounded(skin, UiTheme.CARD, UiTheme.RADIUS_CARD));
+        Label number = SharpFont.label(skin, value, UiTheme.TEXT_TITLE * 0.85f, UiTheme.PRIMARY_DARK);
         tile.add(number).row();
-        Label text = new Label(label, skin);
-        text.setFontScale(SMALL_TEXT);
-        text.setColor(HINT);
-        tile.add(text);
+        Label text = new Label(label, skin, UiSkin.SOFT);
+        text.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
+        text.setAlignment(Align.center);
+        text.setWrap(true);
+        tile.add(text).width(TILE_WIDTH - UiConfig.GAP);
         tiles.add(tile).size(TILE_WIDTH, TILE_HEIGHT).pad(UiConfig.GAP / 2f);
         return tile;
     }

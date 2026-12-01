@@ -21,8 +21,8 @@ final class HowToPlayHand extends Actor {
 
     private static final float HAND_HEIGHT = 130f;
     /** Where the fingertip is in the hand picture, as parts of its width and height. */
-    private static final float TIP_X = 0.22f;
-    private static final float TIP_Y = 0.97f;
+    private static final float TIP_X = 0.15f;
+    private static final float TIP_Y = 0.96f;
     private static final float LIFT = 40f;
     private static final int TIMES = 2;
     /** One showing: appear 0.2, press 0.3, move 1.0, let go 0.2, fade 0.3, wait 0.3. */

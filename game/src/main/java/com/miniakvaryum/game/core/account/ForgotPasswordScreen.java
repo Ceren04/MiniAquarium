@@ -10,6 +10,7 @@ import com.miniakvaryum.domain.core.account.ResetResult;
 import com.miniakvaryum.domain.core.account.SafetyColor;
 import com.miniakvaryum.domain.core.account.SignUpProblem;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.Optional;
 
 /**
@@ -67,7 +68,7 @@ final class ForgotPasswordScreen extends FlowScreen {
         root.add(body).row();
         root.add(status).height(36).padTop(UiConfig.GAP).row();
         Table buttons = new Table();
-        buttons.add(button(AccountStrings.BACK, this::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
+        buttons.add(button(AccountStrings.BACK, UiSkin.SECONDARY, this::back)).size(WIDE_BUTTON, UiConfig.MIN_TOUCH_SIZE);
         buttons.add().expandX();
         root.add(buttons).growX().expandY().bottom();
     }
