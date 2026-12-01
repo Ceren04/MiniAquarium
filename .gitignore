@@ -13,3 +13,6 @@ build/
 save.json
 save.json.*
 .mini-akvaryum/
+
+# VS Code Java build output
+bin/
