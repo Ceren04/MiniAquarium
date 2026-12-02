@@ -3,6 +3,7 @@ package com.miniakvaryum.domain.feature.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.miniakvaryum.domain.core.save.SaveData;
 import com.miniakvaryum.domain.core.save.SaveSection;
@@ -38,6 +39,14 @@ class SecurityFeatureTest {
         start().saveNow();
 
         assertThat(game.store.lastSaved().sections()).containsKey("security");
+        assertThat(start().get(PinService.class).isPinSet()).isFalse();
+    }
+
+    @Test
+    void nullSectionLoadsAsNoPin() {
+        game.store.save(SaveData.of(new TimeAnchor(0, game.clock.monotonicNanos(), game.clock.wallMillis(), "boot-A"),
+                Map.of("security", new SaveSection(1, JsonNull.INSTANCE))));
+
         assertThat(start().get(PinService.class).isPinSet()).isFalse();
     }
 

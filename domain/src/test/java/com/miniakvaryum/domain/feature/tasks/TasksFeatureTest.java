@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
 import com.miniakvaryum.domain.core.save.SaveData;
 import com.miniakvaryum.domain.core.save.SaveSection;
@@ -11,6 +12,10 @@ import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.time.TimeAnchor;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
+import com.miniakvaryum.domain.feature.economy.api.LedgerEntry;
+import com.miniakvaryum.domain.feature.economy.api.Wallet;
+import com.miniakvaryum.domain.feature.security.api.ParentSession;
+import com.miniakvaryum.domain.feature.security.api.ParentSessions;
 import com.miniakvaryum.domain.feature.security.SecurityConfig;
 import com.miniakvaryum.domain.feature.security.SecurityFeature;
 import com.miniakvaryum.domain.feature.tasks.api.Task;
@@ -60,8 +65,49 @@ class TasksFeatureTest {
     }
 
     @Test
+    void nullSectionIsRejected() {
+        saveTasks(JsonNull.INSTANCE);
+
+        assertThatThrownBy(this::start)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("has no task list");
+    }
+
+    @Test
+    void sectionWithoutTaskListIsRejected() {
+        saveTasks(JsonParser.parseString("{}"));
+
+        assertThatThrownBy(this::start)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("has no task list");
+    }
+
+    @Test
+    void invalidSavedRewardFailsApprovalWithoutChangingTaskOrWallet() {
+        saveTasks(JsonParser.parseString("""
+                {"tasks":[{"id":"broken","title":"Bad task","coinReward":-1,"foodReward":0,"status":"PENDING"}]}
+                """));
+        GameSession session = start();
+        TaskService tasks = session.get(TaskService.class);
+        ParentSessions.forceUnlock(session.get(ParentSession.class));
+
+        assertThatThrownBy(() -> tasks.approve("broken"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("task:broken:coin")
+                .hasMessageContaining("INVALID_AMOUNT");
+
+        assertThat(tasks.list(TaskStatus.PENDING)).extracting(Task::id).containsExactly("broken");
+        assertThat(session.get(Wallet.class).entries()).extracting(LedgerEntry::refId).containsExactly("init:food");
+    }
+
+    @Test
     void featureNeedsEconomyAndSecurityBeforeIt() {
         assertThatThrownBy(() -> game.start(new TasksFeature(TasksConfig.defaults())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    private void saveTasks(JsonElement data) {
+        game.store.save(SaveData.of(new TimeAnchor(0, game.clock.monotonicNanos(), game.clock.wallMillis(), "boot-A"),
+                Map.of("tasks", new SaveSection(1, data))));
     }
 }
