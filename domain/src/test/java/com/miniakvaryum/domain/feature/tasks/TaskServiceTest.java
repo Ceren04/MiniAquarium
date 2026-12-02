@@ -93,6 +93,22 @@ class TaskServiceTest {
     }
 
     @Test
+    void preexistingCoinRewardIsAcceptedAndFoodUsesFakeGameTime() {
+        Task task = tasks.create("Tidy your room", 10, 2);
+        String coinRef = "task:" + task.id() + ":coin";
+        wallet.credit(Currency.COIN, 10, "task", coinRef, session.time().nowMillis());
+        tasks.reportDone(task.id());
+
+        game.clock.advanceMillis(2_500);
+        long approvalTime = session.time().nowMillis();
+        assertThat(tasks.approve(task.id())).isEqualTo(ApprovalResult.APPROVED);
+
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(START_COINS + 10);
+        assertThat(wallet.entries()).filteredOn(entry -> entry.refId().equals("task:" + task.id() + ":food"))
+                .extracting(LedgerEntry::gameMillis).containsExactly(approvalTime);
+    }
+
+    @Test
     void rejectReturnsToActiveAndALaterApprovePaysOnce() {
         Task task = reportedTask(10, 2);
 
