@@ -30,7 +30,7 @@ class StatsServiceTest {
         assertThat(stats.foodGiven()).isZero();
         assertThat(stats.coinsEarned()).isZero();
         assertThat(stats.cleanings()).isZero();
-        assertThat(stats.fishCount()).isEqualTo(3);
+        assertThat(stats.fishCount()).isEqualTo(1);
         assertThat(stats.bestLevel()).isEqualTo(1);
         assertThat(stats.daysPlayed()).isZero();
     }

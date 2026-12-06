@@ -3,7 +3,6 @@ package com.miniakvaryum.domain.feature.energy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.miniakvaryum.domain.core.session.GameSession;
-import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.aquarium.AquariumFeature;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
@@ -22,11 +21,11 @@ class EnergyFeatureTest {
 
     /** Economy, aquarium and energy with the given config; the fish start in the middle. */
     private GameSession startWith(EnergyConfig config) {
-        int fishCount = AquariumConfig.defaults().fish().initialFishCount();
+        int fishCount = TestGame.threeFish().fish().initialFishCount();
         for (int i = 0; i < fishCount * 2; i++) {
             game.random.doubles(0.5);
         }
-        return game.start(new EconomyFeature(EconomyConfig.defaults()), new AquariumFeature(AquariumConfig.defaults()),
+        return game.start(new EconomyFeature(EconomyConfig.defaults()), new AquariumFeature(TestGame.threeFish()),
                 new EnergyFeature(config, FishLevels.ALL_LEVEL_ONE));
     }
 
@@ -37,13 +36,13 @@ class EnergyFeatureTest {
     @Test
     void theRealGameCountsFishLevels() {
         GameSession session = game.startFullGame();
-        assertThat(energy(session).ratePerHour()).isEqualTo(10.0);   // 1 + 3 fish x (2 + level 1)
+        assertThat(energy(session).ratePerHour()).isEqualTo(4.0);    // 1 + 1 fish x (2 + level 1)
         FishEntity fish = session.get(AquariumWorld.class).fish().get(0);
         for (int i = 0; i < 20; i++) {
             fish.recordFeeding();
         }
         fish.addAquariumMillis(48 * HOUR);                          // this fish reaches level 2
-        assertThat(energy(session).ratePerHour()).isEqualTo(11.0);
+        assertThat(energy(session).ratePerHour()).isEqualTo(5.0);
     }
 
     @Test
@@ -101,13 +100,13 @@ class EnergyFeatureTest {
 
     @Test
     void playingTimeFillsTheEnergy() {
-        int fishCount = AquariumConfig.defaults().fish().initialFishCount();
+        int fishCount = TestGame.threeFish().fish().initialFishCount();
         for (int i = 0; i < fishCount * 2; i++) {
             game.random.doubles(0.5);
         }
         EnergyFeature feature = new EnergyFeature(EnergyConfig.defaults(), FishLevels.ALL_LEVEL_ONE);
         GameSession session = game.start(new EconomyFeature(EconomyConfig.defaults()),
-                new AquariumFeature(AquariumConfig.defaults()), feature);
+                new AquariumFeature(TestGame.threeFish()), feature);
         energy(session).setForDevelopment(0);
         // 30 minutes of frames of 0.1 s (only the energy feature ticks; fish would need dice).
         for (int i = 0; i < 30 * 60 * 10; i++) {

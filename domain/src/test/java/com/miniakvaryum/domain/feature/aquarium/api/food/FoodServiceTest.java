@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
  */
 class FoodServiceTest {
 
-    private final AquariumConfig config = AquariumConfig.defaults();
+    private final AquariumConfig config = TestGame.threeFish();
     private final TestGame game = new TestGame();
 
     private GameSession session;
