@@ -12,7 +12,7 @@ final class AquariumStrings {
     // The info card of a fish (FishInfoPanel)
     static final String CARD_TITLE = "%s - Level %d";
     static final String MOOD = "Mood";
-    /** How full the fish is (the opposite of hungry), easier for children to read (D-094). */
+    /** How full the fish is (the opposite of hungry), easier for children to read (D-101). */
     static final String FULLNESS = "Fullness";
     static final String WATER = "Water";
 

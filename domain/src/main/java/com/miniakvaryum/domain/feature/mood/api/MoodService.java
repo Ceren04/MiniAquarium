@@ -13,7 +13,7 @@ import java.util.function.LongSupplier;
  * each fish's last meal is, because it is a fact. Game time includes the time the app was closed
  * (at most 24 h per break), so a child who stays away finds hungry, unhappy fish.
  *
- * <p>Rules ({@link MoodConfig}, D-090): hunger grows from 0 (just fed) to 1 after
+ * <p>Rules ({@link MoodConfig}, D-097): hunger grows from 0 (just fed) to 1 after
  * {@code fullHungerHours}; dirt counts from 0 (clean) to 1 at {@code fullDirtPercent}. The mood score
  * is {@code 100 x (1 - hunger) x (1 - dirt)}: happy from {@code happyMinScore}, unhappy below
  * {@code unhappyBelowScore}, normal in between. Dirt lowers the mood of every fish alike; hunger is
@@ -93,7 +93,9 @@ public final class MoodService {
 
     private long hungryMillis(String fishId) {
         long nowMillis = now.getAsLong();
-        long last = lastFedMillis.getOrDefault(fishId, nowMillis);
+        // A fish seen for the first time (bought in the shop or made from a set, D-102) counts as
+        // fed now and gets hungry from then on.
+        long last = lastFedMillis.computeIfAbsent(fishId, id -> nowMillis);
         return Math.max(0, nowMillis - last);
     }
 

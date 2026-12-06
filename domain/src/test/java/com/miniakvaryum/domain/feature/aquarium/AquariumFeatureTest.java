@@ -102,6 +102,21 @@ class AquariumFeatureTest {
         assertThat(reloaded).extracting(FishEntity::aquariumMillis).containsExactly(2 * HOUR, 2 * HOUR, 2 * HOUR);
     }
 
+    @Test
+    void aRestingFishKeepsItsTypeAndPlaceButGetsNoOfflineTime() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        session.get(AquariumWorld.class).restFish("id-2");
+        session.saveNow();
+
+        game.clock.advanceMillis(2 * HOUR);
+        AquariumWorld reloaded = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
+
+        assertThat(reloaded.isResting("id-2")).isTrue();
+        assertThat(reloaded.fish()).extracting(FishEntity::id).containsExactly("id-1", "id-3");
+        assertThat(reloaded.allFish()).extracting(FishEntity::aquariumMillis).containsExactly(2 * HOUR, 0L, 2 * HOUR);
+        assertThat(reloaded.allFish()).extracting(FishEntity::fishType).containsOnly(FishType.CLOWN);
+    }
+
     /** Enough random values for the fish to pick their next actions in a few frames. */
     private void scriptFishChoices() {
         for (int i = 0; i < 60; i++) {
@@ -192,7 +207,7 @@ class AquariumFeatureTest {
         SaveData saved = game.store.lastSaved();
         JsonObject section = saved.sections().get("aquarium").data().getAsJsonObject();
         JsonArray fish = section.getAsJsonArray("fish");
-        fish.get(0).getAsJsonObject().remove("fishType");               // a save from before D-093
+        fish.get(0).getAsJsonObject().remove("fishType");               // a save from before D-100
         fish.get(1).getAsJsonObject().addProperty("fishType", 7);       // a test build wrote numbers
         Map<String, SaveSection> sections = new LinkedHashMap<>(saved.sections());
         sections.put("aquarium", new SaveSection(1, section));

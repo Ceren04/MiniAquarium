@@ -1,7 +1,7 @@
 package com.miniakvaryum.domain.feature.aquarium.api.fish;
 
 /**
- * The kind of a fish (D-093). Every fish has one; today all fish are clown fish and the game draws
+ * The kind of a fish (D-100). Every fish has one; today all fish are clown fish and the game draws
  * them all the same way. A fish that the child wins later (shop, trophy road) can come with
  * another type, and the game can then draw each type with its own model.
  *

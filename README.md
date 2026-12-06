@@ -73,6 +73,7 @@ domain/.../domain/
     tasks/     TaskService                               complete
     aquarium/  fish, food pellets, world simulation      complete except LevelRules
     dirt/      dirt spots on the glass, wiping           complete
+    inventory/ shop, owned things, places for fish       first version (V11, D-085)
   DomainFeatures.java          the list of features: one line each
 
 game/.../game/
@@ -84,6 +85,7 @@ game/.../game/
     dirt/      dirt spots, tap and rub to clean          complete
     security/  PIN gate screen                           complete
     tasks/     child task list, parent area              complete
+    inventory/ shop and inventory screen, accessories    first version (V11, D-087)
   GameFeatures.java            the list of UI features: one line each
 ```
 

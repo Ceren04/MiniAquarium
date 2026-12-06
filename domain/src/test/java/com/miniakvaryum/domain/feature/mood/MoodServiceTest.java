@@ -93,6 +93,16 @@ class MoodServiceTest {
     }
 
     @Test
+    void aFishThatJoinsLaterIsFedWhenFirstSeenAndThenGetsHungry() {
+        MoodService mood = service(Map.of());
+        now += 5 * HOUR;
+        assertThat(mood.hunger("bought")).isZero();                // first seen now: just fed
+        now += 12 * HOUR;
+        assertThat(mood.hunger("bought")).isCloseTo(0.5, within(1e-9));
+        assertThat(mood.savedLastFedMillis()).containsEntry("bought", 105 * HOUR);
+    }
+
+    @Test
     void configChecksItsNumbers() {
         assertThatThrownBy(() -> new MoodConfig(0, 75, 50, 15)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new MoodConfig(24, 0, 50, 15)).isInstanceOf(IllegalArgumentException.class);

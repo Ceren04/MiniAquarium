@@ -51,7 +51,7 @@ public final class FishEntity {
         return aquariumMillis;
     }
 
-    /** The kind of fish (D-093). */
+    /** The kind of fish (D-100). */
     public FishType fishType() {
         return fishType;
     }

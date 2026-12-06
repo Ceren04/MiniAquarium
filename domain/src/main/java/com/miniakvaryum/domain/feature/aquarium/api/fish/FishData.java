@@ -8,7 +8,7 @@ package com.miniakvaryum.domain.feature.aquarium.api.fish;
  * @param name           name given by the child, or null if the fish has no name
  * @param feedCount      how many pellets this fish has eaten
  * @param aquariumMillis how long this fish has lived in the aquarium (game time, offline time included)
- * @param fishType       the kind of fish (D-093); null means {@link FishType#DEFAULT}
+ * @param fishType       the kind of fish (D-100); null means {@link FishType#DEFAULT}
  */
 public record FishData(String id, String name, int feedCount, long aquariumMillis, FishType fishType) {
 

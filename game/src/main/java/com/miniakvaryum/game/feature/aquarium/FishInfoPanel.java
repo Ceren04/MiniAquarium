@@ -21,10 +21,10 @@ import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 /**
- * The info card of one fish (D-090, D-091): shown only after a tap on that fish, it floats next to it
+ * The info card of one fish (D-097, D-098): shown only after a tap on that fish, it floats next to it
  * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
  * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
- * aquarium), how full this fish is (D-094: full when just fed, empty after 24 h without food), and how good
+ * aquarium), how full this fish is (D-101: full when just fed, empty after 24 h without food), and how good
  * the water is. Each bar is green, yellow or red,
  * and its percentage stands next to it.
  *
@@ -180,7 +180,7 @@ final class FishInfoPanel extends Table {
     /**
      * How good the water is for the fish: full when clean, empty from the dirt level at which the dirt
      * alone makes the mood worst (75 % by default). It is the same scale the mood uses, so the mood bar
-     * is the water bar times the not-hungry part (D-092).
+     * is the water bar times the not-hungry part (D-099).
      */
     private double waterRatio() {
         return 1 - moods.dirtShare();
@@ -199,7 +199,7 @@ final class FishInfoPanel extends Table {
         return causeColor(moods.dirtShare());
     }
 
-    /** A cause is colored like the mood a fish would have with only this cause (D-092). */
+    /** A cause is colored like the mood a fish would have with only this cause (D-099). */
     private Color causeColor(double part) {
         return colorOf(FishInfoMath.moodTone(moods.moodForScore(FishInfoMath.aloneScore(part))));
     }

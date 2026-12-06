@@ -57,10 +57,9 @@ public final class AquariumGameFeature implements GameFeature {
         Function<String, Mood> moods = ui.session().find(MoodService.class)
                 .<Function<String, Mood>>map(service -> service::moodOf)
                 .orElse(id -> Mood.HAPPY);
-        for (FishEntity fish : world.fish()) {
-            ui.main().addWorldLayer(10, new FishActor(fish, world, moods, textures));
-        }
-        // The info card of one fish, only when the mood feature is there (D-090).
+        // FishGroup follows the swimming fish: bought, resting and woken fish come and go (D-090).
+        ui.main().addWorldLayer(10, new FishGroup(world, moods, textures));
+        // The info card of one fish, only when the mood feature is there (D-097).
         Optional<MoodService> moodService = ui.session().find(MoodService.class);
         Optional<FishInfoPanel> card = moodService.map(service -> new FishInfoPanel(ui.skin(), service, size,
                 world::levelOf, fish -> nameOf(world, fish.id())));
@@ -84,7 +83,7 @@ public final class AquariumGameFeature implements GameFeature {
                 }
                 spawnTapBubbles(bubbles, x, y);
                 // The pictures above are decoration; the game rules get their own bubbles at the same
-                // place, and fish nearby swim to them (D-089).
+                // place, and fish nearby swim to them (D-096).
                 world.blowBubbles(x, y);
                 return false; // other features may still use the tap
             }
@@ -100,7 +99,7 @@ public final class AquariumGameFeature implements GameFeature {
     /**
      * A tap on a fish opens its card; a second tap on the same fish closes it. A tap anywhere else
      * closes an open card and is not used up (bubbles, dirt). A dirt spot on the glass is in front of
-     * the fish, so a tap on a spot wipes it, opens nothing and blows no bubbles (D-092).
+     * the fish, so a tap on a spot wipes it, opens nothing and blows no bubbles (D-099).
      *
      * @return true if the tap hit a fish
      */
@@ -166,8 +165,10 @@ public final class AquariumGameFeature implements GameFeature {
 
     /** The fish's name, or "Fish 1", "Fish 2" ... by its place in the aquarium, like the profile. */
     private static String nameOf(AquariumWorld world, String fishId) {
-        for (int i = 0; i < world.fish().size(); i++) {
-            FishEntity fish = world.fish().get(i);
+        // "Fish 2" is the number in the fixed order of all fish, swimming or resting (D-090), like
+        // in the inventory, so a name does not change when another fish rests.
+        for (int i = 0; i < world.allFish().size(); i++) {
+            FishEntity fish = world.allFish().get(i);
             if (fish.id().equals(fishId)) {
                 String name = fish.toData().name();
                 return name != null && !name.isBlank() ? name : String.format(AquariumStrings.FISH_NUMBER, i + 1);

@@ -49,7 +49,7 @@ public final class MoodFeature implements DomainFeature {
         AquariumWorld world = ctx.require(AquariumWorld.class);
         DirtService dirt = ctx.require(DirtService.class);
         service = new MoodService(saved == null ? Map.of() : saved,
-                world.fish().stream().map(FishEntity::id).toList(),
+                world.allFish().stream().map(FishEntity::id).toList(),
                 () -> ctx.time().nowMillis(), dirt::levelPercent, config, ctx::requestSave);
         ctx.events().subscribe(FishFed.class, e -> service.fed(e.fishId()));
         ctx.provide(MoodService.class, service);
