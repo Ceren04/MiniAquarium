@@ -15,7 +15,7 @@ public final class FishEntity {
     private final String name;
     private int feedCount;
     private long aquariumMillis;
-    private int fishType;
+    private FishType fishType;
     private final FishState state;
 
     /**
@@ -51,21 +51,14 @@ public final class FishEntity {
         return aquariumMillis;
     }
 
-    /** Which fish model the game draws, from 1 (D-093). */
-    public int fishType() {
+    /** The kind of fish (D-093). */
+    public FishType fishType() {
         return fishType;
     }
 
-    /**
-     * Gives the fish another look; nothing else about it changes.
-     *
-     * @param fishType the new type, at least {@link FishData#FIRST_FISH_TYPE}
-     */
-    public void setFishType(int fishType) {
-        if (fishType < FishData.FIRST_FISH_TYPE) {
-            throw new IllegalArgumentException("fishType must be >= 1 but was " + fishType);
-        }
-        this.fishType = fishType;
+    /** Makes this fish another kind of fish; nothing else about it changes. */
+    public void setFishType(FishType fishType) {
+        this.fishType = Objects.requireNonNull(fishType, "fishType");
     }
 
     /** Runtime state: position, action, facing. */

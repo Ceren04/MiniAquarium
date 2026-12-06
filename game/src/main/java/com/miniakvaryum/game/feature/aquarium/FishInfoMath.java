@@ -9,10 +9,11 @@ import com.miniakvaryum.domain.feature.mood.api.Mood;
  */
 final class FishInfoMath {
 
-    // The drawn fish around its center at size 1: a fish model is fitted into a 150 x 96 box
-    // (FishModels, D-093), so it reaches at most 75 to each side and 48 up and down.
-    private static final double HALF_WIDTH = FishModels.MAX_WIDTH / 2.0;
-    private static final double HALF_HEIGHT = FishModels.MAX_HEIGHT / 2.0;
+    // The drawn fish around its body center for a fish facing right, at size 1 (see FishActor): the
+    // tail ends at -86, the head at +70, the fins reach about 40 up and down.
+    private static final double BACK = 86;
+    private static final double FRONT = 70;
+    private static final double HALF_HEIGHT = 40;
 
     /** Space between the fish and the card, and between the card and the edges. */
     static final float GAP = 12f;
@@ -27,12 +28,13 @@ final class FishInfoMath {
     /**
      * Does a tap at (tapX, tapY) hit the fish drawn at (fishX, fishY)?
      *
-     * The box is the same for both facings, because the picture is centered on the fish.
-     *
-     * @param size the drawn size of the fish (1.0, 1.2, 1.4 by level)
+     * @param facing +1 facing right, -1 facing left
+     * @param size   the drawn size of the fish (1.0, 1.2, 1.4 by level)
      */
-    static boolean hits(double fishX, double fishY, double size, double tapX, double tapY) {
-        return Math.abs(tapX - fishX) <= HALF_WIDTH * size && Math.abs(tapY - fishY) <= HALF_HEIGHT * size;
+    static boolean hits(double fishX, double fishY, int facing, double size, double tapX, double tapY) {
+        double forward = (tapX - fishX) * (facing < 0 ? -1 : 1);
+        double up = tapY - fishY;
+        return forward >= -BACK * size && forward <= FRONT * size && Math.abs(up) <= HALF_HEIGHT * size;
     }
 
     /**

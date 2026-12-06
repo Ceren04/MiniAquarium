@@ -14,6 +14,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
@@ -42,7 +43,7 @@ public final class AquariumFeature implements DomainFeature {
     /** Feature id and key of the save section. Never change it. */
     public static final String ID = "aquarium";
 
-    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType, a number from 1 (D-093). */
+    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType (D-093). */
     private static final int SECTION_VERSION = 2;
 
     private final AquariumConfig config;
@@ -113,8 +114,7 @@ public final class AquariumFeature implements DomainFeature {
     private List<FishData> newGameFish(FeatureContext ctx) {
         List<FishData> fish = new ArrayList<>();
         for (int i = 0; i < config.fish().initialFishCount(); i++) {
-            // The fish of a new game get types 1, 2, 3 ..., so they look different (D-093).
-            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishData.FIRST_FISH_TYPE + i));
+            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishType.CLOWN));
         }
         return fish;
     }
@@ -138,14 +138,14 @@ public final class AquariumFeature implements DomainFeature {
     }
 
     /**
-     * Version 1 to 2: every fish gets type 1. A fish type that a test build wrote as a name (for
-     * example "BLUE") is replaced too, so the number can be read.
+     * Version 1 to 2: every fish becomes a clown fish, the only fish there was. A type that a test build
+     * of the V10 branch wrote is replaced as well.
      */
     private static JsonElement addFishTypes(JsonElement json) {
         if (json.isJsonObject() && json.getAsJsonObject().get("fish") instanceof JsonArray fish) {
             for (JsonElement one : fish) {
                 if (one.isJsonObject()) {
-                    one.getAsJsonObject().addProperty("fishType", FishData.FIRST_FISH_TYPE);
+                    one.getAsJsonObject().addProperty("fishType", FishType.DEFAULT.name());
                 }
             }
         }

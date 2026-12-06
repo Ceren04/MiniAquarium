@@ -6,6 +6,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEvent;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
@@ -112,17 +113,13 @@ public final class AquariumWorld {
     }
 
     /**
-     * Gives one fish another type, that is another fish model (D-093), for example from the skin
-     * arrows of the fish card. The change is saved with the next save; call {@code requestSave} for
-     * an immediate one.
+     * Changes the kind of one fish (D-093), for example when the child gets a new fish type later.
+     * The change is saved with the next save; call {@code requestSave} for an immediate one.
      *
-     * @param type the new type, at least {@link FishData#FIRST_FISH_TYPE}
      * @return true if the fish exists and its type changed
      */
-    public boolean changeFishType(String fishId, int type) {
-        if (type < FishData.FIRST_FISH_TYPE) {
-            throw new IllegalArgumentException("type must be >= 1 but was " + type);
-        }
+    public boolean changeFishType(String fishId, FishType type) {
+        Objects.requireNonNull(type, "type");
         for (FishEntity one : fish) {
             if (one.id().equals(fishId)) {
                 if (one.fishType() == type) {
