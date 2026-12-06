@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
+import com.miniakvaryum.domain.feature.inventory.InventoryFeature;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
 import com.miniakvaryum.domain.feature.security.api.PinService;
 import com.miniakvaryum.domain.feature.tasks.api.Task;
@@ -103,14 +104,14 @@ class TrophiesFeatureTest {
         assertThat(trophies.stateOf(3)).isEqualTo(TrophyState.LOCKED);
     }
 
-    /** All features of the full game except the trophies. */
+    /** All features of the full game except the trophies (and the inventory, which needs them). */
     private DomainFeature[] withoutTrophies() {
         int fishCount = AquariumConfig.defaults().fish().initialFishCount();
         for (int i = 0; i < fishCount * 2; i++) {
             game.random.doubles(0.5);
         }
         return DomainFeatures.all(game.localClock).stream()
-                .filter(f -> !f.id().equals(TrophiesFeature.ID))
+                .filter(f -> !f.id().equals(TrophiesFeature.ID) && !f.id().equals(InventoryFeature.ID))
                 .toArray(DomainFeature[]::new);
     }
 }
