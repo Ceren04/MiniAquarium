@@ -15,8 +15,7 @@ import com.miniakvaryum.game.core.ui.UiSkin;
 final class NightOverlay extends Image {
 
     private static final Color NIGHT = Color.valueOf("0B2944");
-    private static final float NIGHT_ALPHA = 0.45f;
-    private static final float FADE_PER_SECOND = NIGHT_ALPHA / 2f;
+    private static final float NIGHT_ALPHA = 0.54f;
 
     private final BedtimeService bedtime;
 
@@ -25,21 +24,18 @@ final class NightOverlay extends Image {
         this.bedtime = bedtime;
         setBounds(0, 0, width, height);
         setTouchable(Touchable.disabled);
-        // At start-up the right state is shown at once, without fading.
-        getColor().a = bedtime.isBedtime() ? NIGHT_ALPHA : 0f;
+        applyImmediate();
     }
 
     @Override
     public void act(float delta) {
         super.act(delta);
-        float target = bedtime.isBedtime() ? NIGHT_ALPHA : 0f;
-        float alpha = getColor().a;
-        if (alpha < target) {
-            alpha = Math.min(target, alpha + FADE_PER_SECOND * delta);
-        } else if (alpha > target) {
-            alpha = Math.max(target, alpha - FADE_PER_SECOND * delta);
-        }
-        getColor().a = alpha;
-        setVisible(alpha > 0f);
+        applyImmediate();
+    }
+
+    private void applyImmediate() {
+        boolean isBedtime = bedtime.isBedtime();
+        getColor().a = isBedtime ? NIGHT_ALPHA : 0f;
+        setVisible(isBedtime);
     }
 }
