@@ -18,7 +18,7 @@ public final class InventoryGameFeature implements GameFeature {
     /** Id of the screen where decorations are dragged onto the sand. */
     static final String DECORATE_SCREEN = "decorate";
 
-    private static final float BUTTON_PICTURE_HEIGHT = 48f;
+    private static final float BUTTON_PICTURE_HEIGHT = 50f;
     private static final int DECORATION_Z = -85;
     private static final int ACCESSORY_Z = 15;
 

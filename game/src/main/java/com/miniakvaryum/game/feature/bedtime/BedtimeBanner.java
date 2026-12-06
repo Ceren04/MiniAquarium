@@ -22,7 +22,7 @@ import com.miniakvaryum.game.core.ui.UiTheme;
  *
  * <p>This is the simple version of V12 (moon and stars, or a rising sun, drawn in code). If
  * {@code assets/bedtime/goodnight.png} or {@code goodmorning.png} exists (V4), it is used as
- * the background instead. The card only moves while the main screen is shown, so a greeting
+ * the background instead. Both pictures and the drawn cards have rounded corners (D-111). The card only moves while the main screen is shown, so a greeting
  * that comes while the child is on another screen plays when the child comes back.
  */
 final class BedtimeBanner extends Group {
@@ -32,6 +32,8 @@ final class BedtimeBanner extends Group {
 
     static final float WIDTH = 760f;
     static final float HEIGHT = 160f;
+    /** Rounded corners (D-111); the pictures have the same corners in their transparency. */
+    private static final int CORNER = 28;
     private static final float SHOWN_Y = 30f;
     private static final float SLIDE_SECONDS = 0.45f;
     private static final float STAY_SECONDS = 3f;
@@ -108,7 +110,7 @@ final class BedtimeBanner extends Group {
             background.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             add(new Image(background), 0, 0, WIDTH, HEIGHT);
         } else if (night) {
-            add(new Image(shapes.rect(8, 8, NIGHT)), 0, 0, WIDTH, HEIGHT);
+            add(new Image(UiSkin.rounded(skin, NIGHT, CORNER)), 0, 0, WIDTH, HEIGHT);
             // Crescent: a moon circle partly covered by a circle of the night color.
             add(new Image(shapes.circle(96, MOON)), 40, 32, 96, 96);
             add(new Image(shapes.circle(96, NIGHT)), 70, 48, 96, 96);
@@ -124,8 +126,9 @@ final class BedtimeBanner extends Group {
             zzz.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
             add(zzz, 130, 110, 80, 30);
         } else {
-            add(new Image(shapes.rect(8, 8, MORNING)), 0, 0, WIDTH, HEIGHT);
-            add(new Image(shapes.rect(8, 8, SKY)), 0, 0, WIDTH, 34);
+            add(new Image(UiSkin.rounded(skin, MORNING, CORNER)), 0, 0, WIDTH, HEIGHT);
+            add(new Image(UiSkin.rounded(skin, SKY, CORNER)), 0, 0, WIDTH, 34 + CORNER);
+            add(new Image(shapes.rect(8, 8, MORNING)), 0, 34, WIDTH, CORNER);
             // The sun rises behind the sea line.
             Image sun = new Image(shapes.circle(110, SUN));
             add(sun, 50, -40, 110, 110);

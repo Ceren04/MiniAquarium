@@ -18,7 +18,7 @@ import java.util.function.IntSupplier;
 
 /**
  * The energy display (top bar of the main screen, games screens): a lightning bolt, a bar that fills from left to right, and
- * the number ("Energy 45"). At 100 the bar glows softly.
+ * the energy as a percentage ("45%", D-111). At 100 the bar glows softly.
  *
  * <p>The bolt is {@code assets/icons/energy.png} if that file exists, otherwise two yellow
  * triangles drawn in code.
@@ -32,19 +32,18 @@ public final class EnergyBar extends Table {
     private static final Color BOLT = UiTheme.REWARD;
 
     private final IntSupplier value;
-    private final String text;
+    private final int max;
     private final Label number;
     private int shown = -1;
 
     /**
      * @param value   the energy now, a whole number
      * @param exact   the energy now with its fraction, for a smooth bar
-     * @param max     the most energy there can be
-     * @param text    written before the number, for example "Energy "
+     * @param max     the most energy there can be; the number is shown as a share of it ("45%")
      */
-    public EnergyBar(Skin skin, ShapeTextures shapes, IntSupplier value, DoubleSupplier exact, int max, String text) {
+    public EnergyBar(Skin skin, ShapeTextures shapes, IntSupplier value, DoubleSupplier exact, int max) {
         this.value = Objects.requireNonNull(value, "value");
-        this.text = Objects.requireNonNull(text, "text");
+        this.max = max;
         number = new Label("", skin);
         add(bolt(shapes)).size(BOLT_WIDTH, BOLT_HEIGHT).padRight(6);
         add(new Meter(skin, value, exact, max)).size(BAR_WIDTH, BAR_HEIGHT).padRight(10);
@@ -62,7 +61,7 @@ public final class EnergyBar extends Table {
         int now = value.getAsInt();
         if (now != shown) {
             shown = now;
-            number.setText(text + now);
+            number.setText(Math.round(now * 100f / max) + "%");
         }
     }
 

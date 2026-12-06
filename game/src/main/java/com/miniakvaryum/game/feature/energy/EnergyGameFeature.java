@@ -1,9 +1,9 @@
 package com.miniakvaryum.game.feature.energy;
 
-import com.miniakvaryum.game.core.ui.EnergyBar;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.game.core.GameFeature;
 import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.EnergyBar;
 
 /**
  * UI of the energy feature: the energy bar in the top bar of the main screen, next to coins
@@ -20,7 +20,7 @@ public final class EnergyGameFeature implements GameFeature {
     public void install(UiContext ui) {
         EnergyService energy = ui.session().get(EnergyService.class);
         ui.main().addStatusWidget(new EnergyBar(ui.skin(), ui.shapes(), energy::energy, energy::exactValue,
-                energy.max(), EnergyStrings.ENERGY));
+                energy.max()));
         ui.main().addDebugLine(() -> String.format("Energy %.2f, %.1f per hour", energy.exactValue(),
                 energy.ratePerHour()));
     }

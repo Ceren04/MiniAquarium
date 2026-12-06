@@ -14,6 +14,7 @@ import com.miniakvaryum.domain.feature.tasks.api.Task;
 import com.miniakvaryum.domain.feature.tasks.api.TaskService;
 import com.miniakvaryum.domain.feature.tasks.api.TaskStatus;
 import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
@@ -39,7 +40,12 @@ final class ParentScreen extends BaseScreen {
     private static final float FIELD_HEIGHT = 56f;
     private static final float LIST_WIDTH = 700f;
     private static final float LIST_HEIGHT = 400f;
-    private static final float TASK_TITLE_WIDTH = 250f;
+    // Fixed columns (D-111): title, reward, then two buttons or the "Approved" chip, so nothing
+    // moves or is cut off at the right edge. 200 + 170 + 2 x 140 + paddings fit LIST_WIDTH.
+    private static final float TASK_TITLE_WIDTH = 200f;
+    private static final float REWARD_WIDTH = 170f;
+    private static final float ROW_BUTTON_WIDTH = 140f;
+    private static final float ICON = 26f;
     private static final float MESSAGE_SECONDS = 2.5f;
     /** The game uses the default tasks config (see DomainFeatures); the domain checks again. */
     private static final TasksConfig LIMITS = TasksConfig.defaults();
@@ -243,8 +249,8 @@ final class ParentScreen extends BaseScreen {
         title.setEllipsis(true);
         title.setAlignment(Align.left);
         list.add(title).width(TASK_TITLE_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 2);
-        list.add(new Label(String.format(TasksStrings.REWARD, task.coinReward(), task.foodReward()), skin))
-                .pad(UiConfig.GAP / 2);
+        list.add(Amount.coinsAndFood(skin, ui.shapes(), task.coinReward(), task.foodReward(), ICON))
+                .width(REWARD_WIDTH).left().pad(UiConfig.GAP / 2);
         switch (task.status()) {
             case ACTIVE -> {
                 addRowButton(TasksStrings.EDIT, UiSkin.SECONDARY, () -> edit(task));
@@ -259,14 +265,15 @@ final class ParentScreen extends BaseScreen {
                 chip.setBackground(UiSkin.rounded(skin, UiTheme.SUCCESS));
                 chip.pad(UiConfig.GAP / 2f, UiConfig.GAP, UiConfig.GAP / 2f, UiConfig.GAP);
                 chip.add(new Label(TasksStrings.STATUS_APPROVED, skin));
-                list.add(chip).colspan(2).pad(UiConfig.GAP / 2);
+                list.add(chip).colspan(2).width(ROW_BUTTON_WIDTH * 2 - UiConfig.GAP).pad(UiConfig.GAP / 2);
             }
         }
         list.row();
     }
 
     private void addRowButton(String text, String style, Runnable action) {
-        list.add(button(text, style, action)).minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 4);
+        list.add(button(text, style, action)).size(ROW_BUTTON_WIDTH - UiConfig.GAP / 2, UiConfig.MIN_TOUCH_SIZE)
+                .pad(UiConfig.GAP / 4);
     }
 
     /** Empty means 0. The digits-only filter and the length limit keep the text a small number (at most 4 digits). */

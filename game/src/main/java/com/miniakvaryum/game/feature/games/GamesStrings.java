@@ -12,7 +12,6 @@ final class GamesStrings {
     static final String YOUR_GAMES = "Your games";
     static final String CHOOSE_GROUP = "Other games";
     static final String NEW_GAMES = "New games for you!";
-    static final String ENERGY_TEXT = "Energy ";
     static final String STARS_OF = "%d / %d";
     static final String COIN = "1 coin";
     static final String COINS = "%d coins";

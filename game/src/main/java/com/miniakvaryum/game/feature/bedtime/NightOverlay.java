@@ -8,7 +8,8 @@ import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.game.core.ui.UiSkin;
 
 /**
- * A night-blue layer over the water and the sand during bedtime (not over the top bar). It fades in and out over two seconds,
+ * A night-blue layer over the whole aquarium during bedtime, also the water behind the top bar
+ * (the bar itself stays bright, D-111). It fades in and out over two seconds,
  * so 21:00 and 07:00 look like dusk and dawn rather than a switch.
  */
 final class NightOverlay extends Image {
