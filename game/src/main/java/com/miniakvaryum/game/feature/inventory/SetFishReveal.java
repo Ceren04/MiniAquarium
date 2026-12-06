@@ -14,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.core.util.RandomSource;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiMotion;
@@ -45,11 +46,12 @@ final class SetFishReveal extends Group {
     private final RandomSource random;
 
     /**
+     * @param type     the kind of the new fish, drawn with its own pictures
      * @param title    e.g. "Rainbow fish unlocked!"
      * @param subtitle where the fish is now
      * @param onClose  called after "Great!"
      */
-    SetFishReveal(Skin skin, ShapeTextures shapes, RandomSource random, InventoryPictures pictures, String set,
+    SetFishReveal(Skin skin, ShapeTextures shapes, RandomSource random, InventoryPictures pictures, FishType type,
             String title, String subtitle, Runnable onClose) {
         this.random = random;
         setSize(WIDTH, HEIGHT);
@@ -91,7 +93,7 @@ final class SetFishReveal extends Group {
         addActor(glow);
 
         // Yeni balık: küçükten büyüyerek "pat" diye gelir, sonra hafifçe süzülür.
-        SetFishPicture fish = new SetFishPicture(shapes, skin, set, FISH_WIDTH, FISH_HEIGHT);
+        FishPicture fish = new FishPicture(shapes, type, FISH_WIDTH, FISH_HEIGHT);
         fish.setOrigin(Align.center);
         fish.setPosition(CENTER_X, FISH_Y, Align.center);
         fish.setScale(0f);

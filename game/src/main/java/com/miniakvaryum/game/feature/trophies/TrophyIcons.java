@@ -126,7 +126,7 @@ final class TrophyIcons {
         String id = ((ItemReward) reward).itemId();
         MovingPicture picture = new MovingPicture(item(id), motionOf(id));
         if (id.equals("deco.chest")) {
-            picture.alternateWith(item("deco.chest-closed"));
+            picture.alternateWith(item("deco.chest-open"));
         } else if (id.equals("deco.castle")) {
             picture.bubbles(bubble, CASTLE_WINDOW_X, CASTLE_WINDOW_Y);
         }

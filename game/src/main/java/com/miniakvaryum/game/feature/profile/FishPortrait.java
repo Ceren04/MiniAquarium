@@ -6,7 +6,11 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.game.core.ui.FishArt;
+import com.miniakvaryum.game.core.ui.FishArt.Part;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
+import java.util.function.Supplier;
 
 /**
  * A fish drawn like the fish in the aquarium, for the profile. With {@code swim} it swims slowly
@@ -58,28 +62,34 @@ final class FishPortrait extends Group {
     /**
      * @param width  box width
      * @param height box height
+     * @param type   the kind of fish to draw (its pictures, see {@link FishArt})
      * @param scale  size of the fish (1 = as in the aquarium)
      * @param swim   true: moves; false: stands in the middle
      */
-    FishPortrait(ShapeTextures shapes, float width, float height, float scale, boolean swim) {
+    FishPortrait(ShapeTextures shapes, FishType type, float width, float height, float scale, boolean swim) {
         this.swim = swim;
         this.scale = scale;
         setSize(width, height);
         setTouchable(Touchable.disabled);
         // Back to front, as in the aquarium: the body covers the tail's joint, the head covers the fin's.
-        add(shapes.fileOr("fish/tail.png", () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, ShapeTextures.Tip.RIGHT)),
+        add(part(shapes, type, Part.TAIL, () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, ShapeTextures.Tip.RIGHT)),
                 TAIL_OFFSET_X, 0f, TAIL_WIDTH, TAIL_HEIGHT);
-        add(shapes.fileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY)),
+        add(part(shapes, type, Part.BODY, () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY)),
                 0f, 0f, BODY_WIDTH, BODY_HEIGHT);
-        add(shapes.fileOr("fish/pectoral_fin.png",
+        add(part(shapes, type, Part.PECTORAL_FIN,
                 () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, ShapeTextures.Tip.LEFT)),
                 PECTORAL_FIN_OFFSET_X, PECTORAL_FIN_OFFSET_Y, PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT);
-        add(shapes.fileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
+        add(part(shapes, type, Part.HEAD, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
                 HEAD_OFFSET_X, 0f, HEAD_WIDTH, HEAD_HEIGHT);
         fish.setScale(scale);
         // The tail is longer than the snout, so the body center sits a little right of the box center.
         fish.setPosition(width / 2f + (BACK_EXTENT - FRONT_EXTENT) * scale / 2f, height / 2f);
         addActor(fish);
+    }
+
+    /** One part of the type, the default type's where it has none, the placeholder without any file. */
+    private static Texture part(ShapeTextures shapes, FishType type, Part part, Supplier<Texture> placeholder) {
+        return FishArt.load(shapes, type.name(), FishType.DEFAULT.name(), part, placeholder);
     }
 
     /** Adds a part so that its center sits at the given offset from the body center. */

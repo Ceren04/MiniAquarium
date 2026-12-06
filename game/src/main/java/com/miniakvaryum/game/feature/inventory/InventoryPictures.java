@@ -14,7 +14,6 @@ import java.util.Map;
 final class InventoryPictures {
 
     private static final int PLACEHOLDER = 96;
-    private static final String PLAIN_FISH = "fish.basic";
     private static final int BACKGROUND_SIZE = 8;
     private static final Color WATER = new Color(0.2f, 0.5f, 0.8f, 1f);
 
@@ -27,7 +26,7 @@ final class InventoryPictures {
 
     /** Picture of a thing. */
     Texture item(String itemId) {
-        String path = PLAIN_FISH.equals(itemId) ? "fish/body.png" : "trophies/items/" + itemId + ".png";
+        String path = "trophies/items/" + itemId + ".png";
         return items.computeIfAbsent(itemId, key -> shapes.smoothFileOr(path,
                 () -> shapes.circle(PLACEHOLDER, Color.LIGHT_GRAY)));
     }

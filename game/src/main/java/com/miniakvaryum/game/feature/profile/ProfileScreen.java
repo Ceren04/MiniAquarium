@@ -147,7 +147,8 @@ final class ProfileScreen extends BaseScreen {
         aquarium.add(new Image(UiSkin.rounded(skin, WATER)));
         Optional<FishData> favorite = profile.favorite();
         if (favorite.isPresent()) {
-            aquarium.add(new FishPortrait(ui.shapes(), FISH_BOX_WIDTH, FISH_BOX_HEIGHT, 0.8f, true));
+            aquarium.add(new FishPortrait(ui.shapes(), favorite.get().fishType(), FISH_BOX_WIDTH, FISH_BOX_HEIGHT,
+                    0.8f, true));
         }
         box.add(aquarium).size(FISH_BOX_WIDTH, FISH_BOX_HEIGHT).row();
         List<FishData> all = world.allFish().stream().map(FishEntity::toData).toList();
@@ -162,7 +163,7 @@ final class ProfileScreen extends BaseScreen {
                 boolean chosen = favorite.isPresent() && favorite.get().id().equals(fish.id());
                 Stack cell = new Stack();
                 cell.add(new Image(UiSkin.rounded(skin, chosen ? UiTheme.REWARD : UiTheme.SURFACE)));
-                cell.add(new FishPortrait(ui.shapes(), SMALL_FISH, SMALL_FISH * 0.7f, 0.35f, false));
+                cell.add(new FishPortrait(ui.shapes(), fish.fishType(), SMALL_FISH, SMALL_FISH * 0.7f, 0.35f, false));
                 cell.setTouchable(Touchable.enabled);
                 cell.addListener(new ClickListener() {
                     @Override
