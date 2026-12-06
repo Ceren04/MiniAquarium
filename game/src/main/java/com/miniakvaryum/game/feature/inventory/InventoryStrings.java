@@ -1,0 +1,131 @@
+package com.miniakvaryum.game.feature.inventory;
+
+import java.util.Map;
+
+/** Every text of the shop and the inventory. In-game texts are English (D-057). */
+final class InventoryStrings {
+
+    static final String TITLE = "My aquarium";
+    static final String MY_THINGS = "My things";
+    static final String SHOP = "Shop";
+    static final String BACK = "Back";
+
+    static final String TAB_FISH = "Fish";
+    static final String TAB_ACCESSORIES = "Accessories";
+    static final String TAB_DECORATIONS = "Decorations";
+    static final String TAB_COLLECTION = "Collection";
+
+    /** Use with String.format: coins. */
+    static final String COINS = "Coins: %d";
+    /** Use with String.format: fish, places. */
+    static final String PLACES = "Fish: %d / %d places";
+    /** Use with String.format: number of the fish (1, 2, ...). */
+    static final String FISH_NAME = "Fish %d";
+    static final String NEW_PLACE = "+1 place";
+    static final String MAX_PLACES = "The aquarium is as big as it gets";
+
+    /** Use with String.format: coins. */
+    static final String PRICE = "%d coins";
+    static final String BUY = "Buy";
+    static final String OWNED = "You have it";
+    static final String TROPHY_ONLY = "Trophy road";
+    /** Use with String.format: item name, price. */
+    static final String CONFIRM = "Buy %s for %d coins?";
+    static final String YES = "Yes";
+    static final String NO = "No";
+    /** Use with String.format: item name. */
+    static final String BOUGHT = "Super! You got: %s";
+    /** Use with String.format: coins missing. */
+    static final String MISSING = "You need %d more coins";
+    static final String FULL = "The aquarium is full. Buy a new place first!";
+    static final String ALREADY_OWNED = "You already have it";
+    static final String NOT_FOR_SALE = "This is not for sale";
+
+    static final String SWIMMING = "Swimming";
+    static final String RESTING = "Resting in the bag";
+    static final String INTO_BAG = "Into the bag";
+    static final String INTO_AQUARIUM = "Into the aquarium";
+    /** Use with String.format: number of resting fish. */
+    static final String IN_BAG = "In the bag: %d";
+    static final String LAST_FISH = "One fish must stay in the aquarium!";
+    static final String FULL_FOR_RESTING = "The aquarium is full. Put another fish in the bag or buy a new place!";
+
+    // Parça setleri (D-091)
+    static final String COMBINE = "Complete!";
+    static final String COMBINED = "Fish made!";
+    /** Use with String.format: set name ("Rainbow"). */
+    static final String UNLOCKED = "%s fish unlocked!";
+    static final String NOW_SWIMMING = "It is swimming in your aquarium now.";
+    static final String NOW_IN_BAG = "The aquarium is full, so it waits in your bag.";
+    static final String GREAT = "Great!";
+    /** Use with String.format: set name ("Rainbow"). */
+    static final String SET_FISH = "%s fish";
+
+    static final String NOTHING_YET = "Nothing here yet. Have a look in the shop!";
+    static final String NO_ACCESSORY = "No accessory";
+    /** Use with String.format: fish name. */
+    static final String WORN_BY = "Worn by %s";
+    static final String NOT_WORN = "Not worn";
+    static final String PUT_ON = "Put on";
+    static final String TAKE_OFF = "Take off";
+    /** Use with String.format: item name. */
+    static final String CHOOSE_FISH = "Who gets the %s?";
+    static final String CANCEL = "Cancel";
+
+    static final String DECORATE = "Decorate";
+    static final String DONE = "Done";
+    static final String DECORATE_HINT = "Drag your decorations onto the sand!";
+    static final String BAG_EMPTY = "Your bag is empty. Buy decorations in the shop!";
+    /** Use with String.format: how many are left in the bag. */
+    static final String COUNT = "x %d";
+    /** Use with String.format: owned, on the sand. */
+    static final String DECORATION_COUNT = "You have %d (%d on the sand)";
+    /** Use with String.format: on the sand, most on the sand. */
+    static final String ON_SAND = "On the sand: %d / %d";
+    /** Use with String.format: most decorations on the sand. */
+    static final String SAND_FULL = "The sand is full (%d). Drag one back into the bag first.";
+    /** Use with String.format: price, how many owned. */
+    static final String PRICE_AND_COUNT = "%d coins, you have %d";
+
+    /** Use with String.format: set name, parts owned. */
+    static final String SET_PROGRESS = "%s set: %d / 4";
+
+    private static final Map<String, String> NAMES = Map.ofEntries(
+            Map.entry("fish.basic", "Fish"),
+            Map.entry("fish.clown", "Clownfish"),
+            Map.entry("fish.puffer", "Pufferfish"),
+            Map.entry("fish.legend", "Legend fish"),
+            Map.entry("acc.hat", "Hat"),
+            Map.entry("acc.bow", "Bow"),
+            Map.entry("acc.glasses", "Glasses"),
+            Map.entry("acc.scarf", "Scarf"),
+            Map.entry("acc.crown", "Crown"),
+            Map.entry("deco.rock", "Rock"),
+            Map.entry("deco.plant", "Plant"),
+            Map.entry("deco.shell", "Shell"),
+            Map.entry("deco.coral", "Coral"),
+            Map.entry("deco.chest", "Treasure chest"),
+            Map.entry("deco.castle", "Castle"));
+
+    private InventoryStrings() {
+    }
+
+    /** Name of a thing for the child, e.g. "Hat" or "Gold tail". */
+    static String name(String itemId) {
+        String known = NAMES.get(itemId);
+        if (known != null) {
+            return known;
+        }
+        if (itemId.startsWith("part.")) {
+            String[] parts = itemId.split("\\.");
+            if (parts.length == 3) {
+                return capital(parts[1]) + " " + parts[2];
+            }
+        }
+        return itemId;
+    }
+
+    static String capital(String word) {
+        return word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1);
+    }
+}

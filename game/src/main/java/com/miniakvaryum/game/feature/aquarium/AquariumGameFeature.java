@@ -4,7 +4,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.aquarium.WorldConfig;
-import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.game.core.GameFeature;
 import com.miniakvaryum.game.core.UiContext;
@@ -43,9 +42,7 @@ public final class AquariumGameFeature implements GameFeature {
         BubbleField bubbles = new BubbleField(decorationRandom, size.waterTop(), textures.bubbles.length);
         ui.main().addWorldLayer(5, new BubbleLayer(bubbles, new FishBubbleEmitter(decorationRandom),
                 world.fish(), textures.bubbles));
-        for (FishEntity fish : world.fish()) {
-            ui.main().addWorldLayer(10, new FishActor(fish, textures));
-        }
+        ui.main().addWorldLayer(10, new FishGroup(world, textures));
 
         ui.main().addToggle(AquariumStrings.FEED_BUTTON, on -> feedMode = on);
         ui.main().addWorldTapHandler((x, y) -> {

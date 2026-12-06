@@ -6,13 +6,21 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEvent;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The simulated aquarium: all fish and all pellets, advanced together once per frame.
  * The renderer reads {@link #fish()} and {@link #food()} every frame.
+ *
+ * <p>A fish can <b>rest</b> (D-090): it is taken out into the inventory, stops swimming, is not
+ * drawn and uses no energy, but it still belongs to the child and is saved. {@link #fish()} are
+ * the swimming fish; {@link #allFish()} also contains the resting ones, always in the same order.
  *
  * <p>Tests: {@code AquariumWorldTest}.
  */
@@ -22,7 +30,11 @@ public final class AquariumWorld {
     public static final double MAX_STEP_SECONDS = 1.0 / 15.0;
 
     private final AquariumConfig config;
+    /** All fish, swimming or resting, in a fixed order (the order they came into the game). */
+    private final List<FishEntity> all;
+    /** The swimming fish, in the same order as {@link #all}. */
     private final List<FishEntity> fish;
+    private final Set<String> resting = new HashSet<>();
     private final FoodField food;
     private final FoodService foodService;
     private final FishBrain brain;
@@ -33,7 +45,8 @@ public final class AquariumWorld {
     public AquariumWorld(AquariumConfig config, List<FishEntity> fish, FoodField food,
             FoodService foodService, FishBrain brain) {
         this.config = Objects.requireNonNull(config, "config");
-        this.fish = List.copyOf(fish);
+        this.all = new ArrayList<>(List.copyOf(fish));
+        this.fish = new ArrayList<>(this.all);
         this.food = Objects.requireNonNull(food, "food");
         this.foodService = Objects.requireNonNull(foodService, "foodService");
         this.brain = Objects.requireNonNull(brain, "brain");
@@ -44,9 +57,67 @@ public final class AquariumWorld {
         return config;
     }
 
-    /** Returns all fish. The list cannot be modified. */
+    /**
+     * Returns the swimming fish. The list cannot be modified, but it is live: it always shows the
+     * fish swimming right now. Use {@link #addFish}, {@link #restFish} and {@link #wakeFish}.
+     */
     public List<FishEntity> fish() {
-        return fish;
+        return Collections.unmodifiableList(fish);
+    }
+
+    /** Returns every fish of the child, swimming or resting, in a fixed order. Live, like {@link #fish()}. */
+    public List<FishEntity> allFish() {
+        return Collections.unmodifiableList(all);
+    }
+
+    /** Returns the resting fish, in the fixed order. */
+    public List<FishEntity> restingFish() {
+        return all.stream().filter(f -> resting.contains(f.id())).toList();
+    }
+
+    /** True if the fish with this id rests in the inventory. */
+    public boolean isResting(String fishId) {
+        return resting.contains(fishId);
+    }
+
+    /**
+     * Puts a new fish into the aquarium, for example one bought in the shop (D-086). It is visited
+     * from the next frame on and saved with the others.
+     */
+    public void addFish(FishEntity newFish) {
+        Objects.requireNonNull(newFish, "newFish");
+        all.add(newFish);
+        fish.add(newFish);
+    }
+
+    /**
+     * Takes a swimming fish out of the water to rest (D-090). It keeps everything it has (name,
+     * feedings, time); a pellet it was eating is freed again by the claim timeout.
+     *
+     * @throws IllegalArgumentException if no fish with this id is swimming
+     */
+    public void restFish(String fishId) {
+        FishEntity one = swimming(fishId);
+        fish.remove(one);
+        resting.add(fishId);
+    }
+
+    /**
+     * Puts a resting fish back into the water, where it was when it went to rest.
+     *
+     * @throws IllegalArgumentException if no fish with this id is resting
+     */
+    public void wakeFish(String fishId) {
+        if (!resting.remove(fishId)) {
+            throw new IllegalArgumentException("No resting fish with id " + fishId);
+        }
+        fish.clear();
+        all.stream().filter(f -> !resting.contains(f.id())).forEach(fish::add);
+    }
+
+    private FishEntity swimming(String fishId) {
+        return fish.stream().filter(f -> f.id().equals(fishId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No swimming fish with id " + fishId));
     }
 
     /** Returns the pellets in the water. */
