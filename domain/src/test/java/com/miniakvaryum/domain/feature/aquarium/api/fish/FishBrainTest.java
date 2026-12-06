@@ -7,6 +7,8 @@ import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.util.JavaRandomSource;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
+import com.miniakvaryum.domain.feature.aquarium.BubbleConfig;
+import com.miniakvaryum.domain.feature.aquarium.api.bubble.BubbleField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.food.PelletState;
@@ -428,5 +430,62 @@ class FishBrainTest {
         brain.update(fish, field, DT);
 
         assertThat(fish.state().attentionTarget()).isEmpty();
+    }
+
+    // ---------------------------------------------------------------- bubbles (D-096)
+    private BubbleField bubblesAt(double x, double y) {
+        BubbleField bubbles = new BubbleField(new BubbleConfig(1, 0, 70, 4, 12, 450), config.world());
+        bubbles.blow(x, y);
+        return bubbles;
+    }
+
+    @Test
+    void aBubbleInRangeAttractsLikeDetectedFoodWithoutARandomAngle() {
+        game.random.ints(0); // SLOW_MOVE in the FOOD_DETECTED column; no double is scripted
+        FishEntity fish = fishAt(300, 300);
+
+        brain.update(fish, field, bubblesAt(400, 300), DT);   // 100 to the right
+
+        assertThat(fish.state().action()).isEqualTo(ActionType.SLOW_MOVE);
+        assertThat(fish.state().velocity().x()).isCloseTo(config.fish().slowSpeed(), within(TOLERANCE));
+        assertThat(fish.state().velocity().y()).isCloseTo(0, within(TOLERANCE));
+        assertThat(fish.state().facing()).isEqualTo(1);
+    }
+
+    @Test
+    void aBubbleCanOnlyMakeAFishMoveOrIdleNeverEat() {
+        game.random.ints(5);              // 5 is IDLE in the FOOD_DETECTED column (3/2/1/0)
+        game.random.doubles(0.0, 0.99);   // idle duration, no flip
+        FishEntity fish = fishAt(300, 300);
+
+        brain.update(fish, field, bubblesAt(310, 300), DT);   // even very close
+
+        assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
+    }
+
+    @Test
+    void aBubbleOutOfRangeChangesNothing() {
+        game.random.ints(0);        // SLOW_MOVE in the NORMAL column
+        game.random.doubles(0.25);  // random angle: straight up
+        FishEntity fish = fishAt(300, 300);
+
+        brain.update(fish, field, bubblesAt(300 + config.bubbles().attractRange() + 1, 300), DT);
+
+        assertThat(fish.state().velocity().x()).isCloseTo(0, within(TOLERANCE));
+        assertThat(fish.state().velocity().y()).isCloseTo(config.fish().slowSpeed(), within(TOLERANCE));
+    }
+
+    @Test
+    void foodWinsOverABubble() {
+        dropPellet();
+        game.random.ints(0); // SLOW_MOVE in the FOOD_DETECTED column
+        FishEntity fish = fishAt(440, 520); // 200 left of and 100 below the pellet
+        Vec2 toPellet = new Vec2(PELLET_X, pelletY).minus(fish.state().position()).normalized();
+
+        brain.update(fish, field, bubblesAt(340, 520), DT);  // a bubble 100 to the left
+
+        double speed = config.fish().slowSpeed();
+        assertThat(fish.state().velocity().x()).isCloseTo(toPellet.x() * speed, within(TOLERANCE));
+        assertThat(fish.state().velocity().y()).isCloseTo(toPellet.y() * speed, within(TOLERANCE));
     }
 }

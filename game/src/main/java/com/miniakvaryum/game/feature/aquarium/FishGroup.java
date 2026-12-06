@@ -3,10 +3,12 @@ package com.miniakvaryum.game.feature.aquarium;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
+import com.miniakvaryum.domain.feature.mood.api.Mood;
 
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * All swimming fish of the aquarium. Each frame the group follows {@link AquariumWorld#fish()}:
@@ -16,12 +18,14 @@ import java.util.Map;
 final class FishGroup extends Group {
 
     private final AquariumWorld world;
+    private final Function<String, Mood> moods;
     private final AquariumTextures textures;
     // Hangi balığın hangi aktörü var; balık çantaya girince aktörü buradan bulup kaldırırız.
     private final Map<FishEntity, FishActor> actors = new IdentityHashMap<>();
 
-    FishGroup(AquariumWorld world, AquariumTextures textures) {
+    FishGroup(AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures) {
         this.world = world;
+        this.moods = moods;
         this.textures = textures;
         sync();
     }
@@ -45,7 +49,7 @@ final class FishGroup extends Group {
         // Yeni gelen ya da çantadan dönen balıklara aktör ekle.
         for (FishEntity fish : swimming) {
             if (!actors.containsKey(fish)) {
-                FishActor actor = new FishActor(fish, textures);
+                FishActor actor = new FishActor(fish, world, moods, textures);
                 actors.put(fish, actor);
                 addActor(actor);
             }

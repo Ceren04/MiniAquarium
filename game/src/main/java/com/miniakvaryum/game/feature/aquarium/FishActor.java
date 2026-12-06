@@ -1,12 +1,25 @@
 package com.miniakvaryum.game.feature.aquarium;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishState;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
+import com.miniakvaryum.domain.feature.mood.api.Mood;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Draws one fish. The actor never decides anything: every frame it copies position and facing
@@ -16,6 +29,9 @@ import java.util.Optional;
  * placed relative to that center for a fish facing right. Turning the fish is then one line:
  * {@code setScaleX(facing)} mirrors the whole group around its origin, and no offset has to be
  * recalculated.
+ *
+ * <p>The fish is bigger at a higher level (1.0, 1.2, 1.4) and grows smoothly when it levels up.
+ * Its colors show its mood: full when happy, a little paler when normal, pale when unhappy.
  *
  * <p>The fish has four parts, added back to front: tail, body, pectoral fin, head. The tail is drawn
  * behind the body: its joint (the right edge, which is also its pivot) is tucked under the body's rear
@@ -65,10 +81,31 @@ final class FishActor extends Group {
     /** How fast the body tilts; slower than the head, so the body feels heavier and the movement fluid. */
     private static final float BODY_PITCH_RATE_PER_SECOND = 5f;
 
+    // Box around all parts (also with swinging tail and fin), centered on the body, in world units,
+    // and how many pixels per unit the off-screen picture of a pale fish has (sharp when the
+    // window is bigger than the 1280 x 720 world).
+    private static final float BOX_WIDTH = 200f;
+    private static final float BOX_HEIGHT = 120f;
+    private static final float BUFFER_RESOLUTION = 2f;
+    private static final Matrix4 IDENTITY = new Matrix4();
+
+    private static FrameBuffer sharedFadeBuffer;
+
+    private final Matrix4 scratchProjection = new Matrix4();
+    private final Matrix4 scratchTransform = new Matrix4();
+    private final Matrix4 bufferProjection = new Matrix4();
+    private final Color scratchColor = new Color();
+
     private final FishEntity fish;
+    private final AquariumWorld world;
+    private final Function<String, Mood> moods;
+    private final AquariumTextures textures;
     private final Image tail;
+    private final Image body;
     private final Image pectoralFin;
     private final Image head;
+    /** The type whose pictures are shown; the parts are swapped when the fish's type changes. */
+    private FishType shownType;
 
     /** Position in the swim cycle in radians, between 0 and 2 PI. */
     private float swimPhase;
@@ -82,13 +119,31 @@ final class FishActor extends Group {
     /** The whole fish's current tilt in degrees (smoothed), positive = front of the fish up. */
     private float bodyPitchDeg;
 
-    FishActor(FishEntity fish, AquariumTextures textures) {
-        this.fish = fish;
+    /** Drawn size; follows the level slowly (see {@link FishAnimationMath#growToward}). */
+    private float size;
+    /** Color strength; follows the mood slowly (see {@link FishAnimationMath#fadeToward}). */
+    private float colorAlpha;
 
-        tail = new Image(textures.tail);
-        Image body = new Image(textures.body);
-        pectoralFin = new Image(textures.pectoralFin);
-        head = new Image(textures.head);
+    /**
+     * @param moods mood of a fish by id; the aquarium passes "always happy" when the mood
+     *              feature is not installed
+     */
+    FishActor(FishEntity fish, AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures) {
+        this.fish = fish;
+        this.world = world;
+        this.moods = moods;
+        // A fish starts at the size of its level and the colors of its mood; only changes while
+        // watching are animated.
+        this.size = FishAnimationMath.levelScale(world.levelOf(fish));
+        this.colorAlpha = FishAnimationMath.moodAlpha(moods.apply(fish.id()));
+
+        this.textures = textures;
+        this.shownType = fish.fishType();
+        AquariumTextures.FishParts parts = textures.fishParts(shownType);
+        tail = new Image(parts.tail());
+        body = new Image(parts.body());
+        pectoralFin = new Image(parts.pectoralFin());
+        head = new Image(parts.head());
         lookPhase = FishAnimationMath.phaseFromId(fish.id());
 
         // The size is fixed in world units, whatever the pixel size of the image file is.
@@ -120,15 +175,95 @@ final class FishActor extends Group {
     @Override
     public void act(float delta) {
         super.act(delta);
+        size = FishAnimationMath.growToward(size, FishAnimationMath.levelScale(world.levelOf(fish)), delta);
+        colorAlpha = FishAnimationMath.fadeToward(colorAlpha,
+                FishAnimationMath.moodAlpha(moods.apply(fish.id())), delta);
+        showType();
         syncWithDomain();
         animate(delta);
+    }
+
+    /** Swaps the pictures when the fish became another type (D-102); size and joints stay. */
+    private void showType() {
+        if (fish.fishType() == shownType) {
+            return;
+        }
+        shownType = fish.fishType();
+        AquariumTextures.FishParts parts = textures.fishParts(shownType);
+        tail.setDrawable(new TextureRegionDrawable(parts.tail()));
+        body.setDrawable(new TextureRegionDrawable(parts.body()));
+        pectoralFin.setDrawable(new TextureRegionDrawable(parts.pectoralFin()));
+        head.setDrawable(new TextureRegionDrawable(parts.head()));
     }
 
     private void syncWithDomain() {
         Vec2 position = fish.state().position();
         setPosition((float) position.x(), (float) position.y());
-        // +1 or -1: mirrors the group around its origin (the body center).
-        setScaleX(fish.state().facing());
+        // Facing (+1 or -1) mirrors the group around its origin (the body center); size grows it
+        // around the same point, so position and pivots stay right.
+        setScale(fish.state().facing() * size, size);
+    }
+
+    /**
+     * Draws the parts. A fully colored fish draws them directly. A paler fish is first drawn
+     * opaque into an off-screen picture and that picture is then drawn faded, so the fish fades
+     * as one piece: fading each part on its own would let the head and fin show through the body.
+     *
+     * <p>When this is called, the batch already uses this fish's own coordinates (position,
+     * size and mirroring), so the picture is simply drawn over the fish's box.
+     */
+    @Override
+    protected void drawChildren(Batch batch, float parentAlpha) {
+        if (colorAlpha >= 1f || getStage() == null) {
+            super.drawChildren(batch, parentAlpha);
+            return;
+        }
+        FrameBuffer buffer = fadeBuffer();
+        Matrix4 projection = scratchProjection.set(batch.getProjectionMatrix());
+        Matrix4 transform = scratchTransform.set(batch.getTransformMatrix());
+        Color color = scratchColor.set(batch.getColor());
+
+        // 1. The fish, fully opaque, into the off-screen picture (its box is centered on the body).
+        batch.flush();
+        buffer.begin();
+        Gdx.gl.glClearColor(0, 0, 0, 0);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        batch.setProjectionMatrix(bufferProjection.setToOrtho2D(-BOX_WIDTH / 2, -BOX_HEIGHT / 2, BOX_WIDTH, BOX_HEIGHT));
+        batch.setTransformMatrix(IDENTITY);
+        // Keep the alpha of soft edges right inside the picture (premultiplied result).
+        batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, GL20.GL_ONE,
+                GL20.GL_ONE_MINUS_SRC_ALPHA);
+        super.drawChildren(batch, 1f);
+        batch.flush();
+        buffer.end();
+        getStage().getViewport().apply();
+
+        // 2. The picture over the fish's box, faded as one piece (premultiplied alpha).
+        batch.setProjectionMatrix(projection);
+        batch.setTransformMatrix(transform);
+        batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        float alpha = parentAlpha * colorAlpha;
+        batch.setColor(alpha, alpha, alpha, alpha);
+        Texture picture = buffer.getColorBufferTexture();
+        batch.draw(picture, -BOX_WIDTH / 2, -BOX_HEIGHT / 2, BOX_WIDTH, BOX_HEIGHT,
+                0, 0, picture.getWidth(), picture.getHeight(), false, true);
+        batch.flush();
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        batch.setColor(color);
+    }
+
+    /**
+     * One off-screen picture shared by all fish: each fish fills it and draws it out right away,
+     * so they never need it at the same time. It lives as long as the window (a few hundred KB).
+     */
+    private static FrameBuffer fadeBuffer() {
+        if (sharedFadeBuffer == null) {
+            sharedFadeBuffer = new FrameBuffer(Pixmap.Format.RGBA8888,
+                    (int) (BOX_WIDTH * BUFFER_RESOLUTION), (int) (BOX_HEIGHT * BUFFER_RESOLUTION), false);
+            sharedFadeBuffer.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear,
+                    Texture.TextureFilter.Linear);
+        }
+        return sharedFadeBuffer;
     }
 
     private void animate(float delta) {

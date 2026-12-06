@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.save.SaveSection;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.inventory.api.FishTank;
@@ -97,7 +98,8 @@ public final class InventoryFeature implements DomainFeature {
                 double middleY = (world.config().world().minFishY() + world.config().world().maxFishY()) / 2;
                 Vec2 start = new Vec2(width / 2, middleY);
                 String id = ctx.ids().next();
-                world.addFish(new FishEntity(new FishData(id, null, 0, 0), start));
+                // Every new fish gets its kind right away (D-100); later a set or a shop item can choose another.
+                world.addFish(new FishEntity(new FishData(id, null, 0, 0, FishType.DEFAULT), start));
                 return id;
             }
         };

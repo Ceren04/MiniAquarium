@@ -1,6 +1,9 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.module.DomainFeature;
 import com.miniakvaryum.domain.core.module.FeatureContext;
 import com.miniakvaryum.domain.core.save.SaveMigrator;
@@ -10,13 +13,18 @@ import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -24,22 +32,26 @@ import java.util.Optional;
  * Aquarium feature: the fish, the pellets and the simulation that moves them.
  *
  * <p>Provides: {@link AquariumWorld}, {@link FoodService}. Requires: {@link Wallet} (economy).
- * Publishes: {@link FishFed}.
+ * Publishes: {@link FishFed}, {@link FishLeveledUp}.
  *
- * <p>The wiring in this class is complete: it creates or loads the fish, credits offline time
- * to their age and saves them. The rules live in the classes under {@code api}, which are
- * skeletons.
+ * <p>This class creates or loads the fish, credits offline time to their age and saves them.
+ * The rules live in the classes under {@code api}: {@code FishBrain}, {@code LevelRules},
+ * {@code FoodField}/{@code FoodService} and {@code BubbleField}.
  */
 public final class AquariumFeature implements DomainFeature {
 
     /** Feature id and key of the save section. Never change it. */
     public static final String ID = "aquarium";
 
-    private static final int SECTION_VERSION = 1;
+    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType (D-100). */
+    private static final int SECTION_VERSION = 2;
 
     private final AquariumConfig config;
     private final Gson gson = new Gson();
+    /** Last level seen per fish id; runtime only, levels are never saved. */
+    private final Map<String, Integer> knownLevels = new HashMap<>();
     private AquariumWorld world;
+    private EventBus events;
 
     public AquariumFeature(AquariumConfig config) {
         this.config = Objects.requireNonNull(config, "config");
@@ -58,9 +70,15 @@ public final class AquariumFeature implements DomainFeature {
         // Positions are never saved: every fish gets a fresh random position at start-up.
         List<FishEntity> fish = new ArrayList<>();
         for (FishData one : data) {
+            // The level before the offline time: a level reached while the app was closed is
+            // announced after the first frame, when the UI listens.
+            knownLevels.put(one.id(), LevelRules.levelOf(one.feedCount(), one.aquariumMillis(), config.fish()));
             FishEntity entity = new FishEntity(one, randomPosition(ctx.random()));
-            // Time that passed while the app was closed counts as time in the aquarium.
-            entity.addAquariumMillis(ctx.creditedGap().millis());
+            // Time that passed while the app was closed counts as time in the aquarium, but not
+            // for a fish resting in the bag (D-090).
+            if (saved.resting() == null || !saved.resting().contains(one.id())) {
+                entity.addAquariumMillis(ctx.creditedGap().millis());
+            }
             fish.add(entity);
         }
 
@@ -68,6 +86,7 @@ public final class AquariumFeature implements DomainFeature {
         FoodService foodService = new FoodService(field, ctx.require(Wallet.class), ctx.time(), ctx.ids(),
                 config, ctx.events());
         world = new AquariumWorld(config, fish, field, foodService, new FishBrain(config, ctx.random()));
+        events = ctx.events();
         // Fish resting in the inventory (D-090); a missing list (older saves) means none.
         if (saved.resting() != null) {
             for (String id : saved.resting()) {
@@ -84,6 +103,18 @@ public final class AquariumFeature implements DomainFeature {
     @Override
     public void tick(double dtSeconds) {
         world.update(dtSeconds);
+        announceLevelUps();
+    }
+
+    /** Publishes {@link FishLeveledUp} for every fish whose level went up since the last frame. */
+    private void announceLevelUps() {
+        for (FishEntity one : world.fish()) {
+            int level = world.levelOf(one);
+            Integer known = knownLevels.put(one.id(), level);
+            if (known != null && level > known) {
+                events.publish(new FishLeveledUp(one.id(), level));
+            }
+        }
     }
 
     @Override
@@ -96,7 +127,7 @@ public final class AquariumFeature implements DomainFeature {
     private List<FishData> newGameFish(FeatureContext ctx) {
         List<FishData> fish = new ArrayList<>();
         for (int i = 0; i < config.fish().initialFishCount(); i++) {
-            fish.add(new FishData(ctx.ids().next(), null, 0, 0));
+            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishType.CLOWN));
         }
         return fish;
     }
@@ -110,12 +141,28 @@ public final class AquariumFeature implements DomainFeature {
     }
 
     private Section readSection(SaveSection section) {
-        Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION).migrate(section.version(), section.data()),
+        Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION)
+                .step(1, AquariumFeature::addFishTypes).migrate(section.version(), section.data()),
                 Section.class);
         if (parsed == null || parsed.fish() == null) {
             throw new IllegalStateException("The '" + ID + "' section of the save file has no fish list");
         }
         return parsed;
+    }
+
+    /**
+     * Version 1 to 2: every fish becomes a clown fish, the only fish there was. A type that a test build
+     * of the V10 branch wrote is replaced as well.
+     */
+    private static JsonElement addFishTypes(JsonElement json) {
+        if (json.isJsonObject() && json.getAsJsonObject().get("fish") instanceof JsonArray fish) {
+            for (JsonElement one : fish) {
+                if (one.isJsonObject()) {
+                    one.getAsJsonObject().addProperty("fishType", FishType.DEFAULT.name());
+                }
+            }
+        }
+        return json;
     }
 
     /**
