@@ -36,7 +36,7 @@ class AquariumFeatureTest {
     private GameSession start(double... positionDraws) {
         game.random.doubles(positionDraws);
         return game.start(new EconomyFeature(EconomyConfig.defaults()),
-                new AquariumFeature(AquariumConfig.defaults()));
+                new AquariumFeature(TestGame.threeFish()));
     }
 
     @Test
@@ -46,9 +46,9 @@ class AquariumFeatureTest {
         List<FishEntity> fish = session.get(AquariumWorld.class).fish();
 
         assertThat(fish).extracting(FishEntity::toData).containsExactly(
-                new FishData("id-1", null, 0, 0),
-                new FishData("id-2", null, 0, 0),
-                new FishData("id-3", null, 0, 0));
+                new FishData("id-1", null, 0, 0, FishType.BLUE),
+                new FishData("id-2", null, 0, 0, FishType.SALMON),
+                new FishData("id-3", null, 0, 0, FishType.KOI));
         // Random 0 / 0.5 / 1 map to the lower-left corner, the middle and the upper-right corner.
         assertThat(fish.get(0).state().position()).isEqualTo(new Vec2(70, 115));
         assertThat(fish.get(1).state().position()).isEqualTo(new Vec2(640, 360));
@@ -114,7 +114,8 @@ class AquariumFeatureTest {
         assertThat(reloaded.isResting("id-2")).isTrue();
         assertThat(reloaded.fish()).extracting(FishEntity::id).containsExactly("id-1", "id-3");
         assertThat(reloaded.allFish()).extracting(FishEntity::aquariumMillis).containsExactly(2 * HOUR, 0L, 2 * HOUR);
-        assertThat(reloaded.allFish()).extracting(FishEntity::fishType).containsOnly(FishType.CLOWN);
+        assertThat(reloaded.allFish()).extracting(FishEntity::fishType)
+                .containsExactly(FishType.BLUE, FishType.SALMON, FishType.KOI);
     }
 
     /** Enough random values for the fish to pick their next actions in a few frames. */
@@ -174,7 +175,7 @@ class AquariumFeatureTest {
                 .getAsJsonObject().getAsJsonArray("fish").get(0).getAsJsonObject();
 
         assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis", "fishType");
-        assertThat(first.get("fishType").getAsString()).isEqualTo("CLOWN");
+        assertThat(first.get("fishType").getAsString()).isEqualTo("BLUE");
         assertThat(first.get("id").getAsString()).isEqualTo("id-1");
     }
 
@@ -195,10 +196,10 @@ class AquariumFeatureTest {
     }
 
     @Test
-    void theFishOfANewGameAreClownFish() {
+    void theFishOfANewGameAreABlueTangASalmonAndAKoi() {
         List<FishEntity> fish = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class).fish();
 
-        assertThat(fish).extracting(FishEntity::fishType).containsOnly(FishType.CLOWN);
+        assertThat(fish).extracting(FishEntity::fishType).containsExactly(FishType.BLUE, FishType.SALMON, FishType.KOI);
     }
 
     @Test
@@ -235,7 +236,7 @@ class AquariumFeatureTest {
         AquariumWorld world = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
 
         assertThat(world.changeFishType("nobody", FishType.CLOWN)).isFalse();
-        assertThat(world.changeFishType("id-1", FishType.CLOWN)).isFalse();
+        assertThat(world.changeFishType("id-1", FishType.BLUE)).isFalse();
         assertThatThrownBy(() -> world.changeFishType("id-1", null)).isInstanceOf(NullPointerException.class);
     }
 
