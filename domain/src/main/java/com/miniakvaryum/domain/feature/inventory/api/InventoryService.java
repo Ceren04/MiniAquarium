@@ -23,8 +23,11 @@ import java.util.function.LongSupplier;
  *   <li><b>Shop:</b> {@link #buy} takes the price with {@code Wallet.debit} and the refId
  *       {@code shop:<n>} (n counts the purchases), so the balance can never become negative and no
  *       purchase is paid twice. Not enough coins changes nothing and says how many are missing.</li>
- *   <li><b>Capacity:</b> the number of places for fish. A fish can only be bought while a place is
- *       free; {@link #buyCapacity} adds one place, up to {@link #maxCapacity()}.</li>
+ *   <li><b>Capacity:</b> the number of places for swimming fish. A fish can only be bought while a
+ *       place is free; {@link #buyCapacity} adds one place, up to {@link #maxCapacity()}.</li>
+ *   <li><b>Resting fish</b> (D-090): a fish can be taken out of the water into the bag
+ *       ({@link #putInBag}) and put back while a place is free ({@link #putInAquarium}). A resting
+ *       fish takes no place and uses no energy. The last swimming fish always stays.</li>
  *   <li><b>Accessories:</b> each exists once. One fish wears at most one, and one accessory is worn
  *       by at most one fish; putting it on another fish takes it off the first one.</li>
  *   <li><b>Decorations:</b> can be bought many times. The owned ones are either in the bag or on the
@@ -32,6 +35,9 @@ import java.util.function.LongSupplier;
  *       {@link #takeBack}); at most {@code maxPlaced} stand on the sand at once.</li>
  *   <li><b>Trophy road:</b> things from collected trophies are added with {@link #receive}. A
  *       decoration is simply one more; an accessory that was already bought is paid back once.</li>
+ *   <li><b>Part sets</b> (D-091): fish parts are ids {@code part.<set>.<part>}. When all parts of a
+ *       set are owned, {@link #combine} makes one fish of that set, once. The parts stay in the
+ *       collection; the fish swims if a place is free, otherwise it waits in the bag.</li>
  * </ul>
  */
 public final class InventoryService {
@@ -63,6 +69,10 @@ public final class InventoryService {
     private long nextPlacementId;
     /** Trophy things already handed to the inventory, so a restart does not add them twice. */
     private final Set<String> received = new LinkedHashSet<>();
+    /** Part sets already put together into a fish. */
+    private final Set<String> combinedSets = new LinkedHashSet<>();
+    /** Fish id to the set it was made of. */
+    private final Map<String, String> fishLooks = new LinkedHashMap<>();
 
     /**
      * @param sand     where decorations may stand
@@ -111,6 +121,8 @@ public final class InventoryService {
         }
         nextPlacementId = Math.max(saved.nextPlacementId(), highestId + 1);
         received.addAll(saved.received());
+        saved.combinedSets().stream().filter(set -> partSets().contains(set)).forEach(combinedSets::add);
+        fishLooks.putAll(saved.fishLooks());
     }
 
     private boolean isCategory(String id, boolean decoration) {
@@ -157,9 +169,55 @@ public final class InventoryService {
 
     // ------------------------------------------------------------ aquarium places
 
-    /** Ids of the fish in the aquarium. */
+    /** Ids of the swimming fish. */
     public List<String> fishIds() {
         return tank.fishIds();
+    }
+
+    /** Ids of every fish of the child, swimming or resting, in a fixed order (for names like "Fish 2"). */
+    public List<String> allFishIds() {
+        return tank.allFishIds();
+    }
+
+    /** Ids of the fish resting in the bag. */
+    public List<String> restingFishIds() {
+        return tank.restingFishIds();
+    }
+
+    /**
+     * Takes a swimming fish out of the water into the bag. It keeps its accessory.
+     *
+     * @return {@link MoveResult#LAST_FISH} if it is the only swimming fish, otherwise {@link MoveResult#MOVED}
+     * @throws IllegalArgumentException if no fish with this id is swimming
+     */
+    public MoveResult putInBag(String fishId) {
+        if (!tank.fishIds().contains(fishId)) {
+            throw new IllegalArgumentException("No swimming fish with id " + fishId);
+        }
+        if (tank.fishIds().size() <= 1) {
+            return MoveResult.LAST_FISH;
+        }
+        tank.rest(fishId);
+        onChange.run();
+        return MoveResult.MOVED;
+    }
+
+    /**
+     * Puts a resting fish back into the water.
+     *
+     * @return {@link MoveResult#AQUARIUM_FULL} if every place is taken, otherwise {@link MoveResult#MOVED}
+     * @throws IllegalArgumentException if no fish with this id is resting
+     */
+    public MoveResult putInAquarium(String fishId) {
+        if (!tank.restingFishIds().contains(fishId)) {
+            throw new IllegalArgumentException("No resting fish with id " + fishId);
+        }
+        if (aquariumFull()) {
+            return MoveResult.AQUARIUM_FULL;
+        }
+        tank.wake(fishId);
+        onChange.run();
+        return MoveResult.MOVED;
     }
 
     /** Places for fish in the aquarium. */
@@ -172,7 +230,7 @@ public final class InventoryService {
         return config.startCapacity() + config.capacityPrices().size();
     }
 
-    /** True if every place is taken. */
+    /** True if every place is taken by a swimming fish. */
     public boolean aquariumFull() {
         return tank.fishIds().size() >= capacity;
     }
@@ -266,15 +324,15 @@ public final class InventoryService {
      * Puts an owned accessory on a fish. If another fish wore it, that fish loses it; if this fish
      * wore another accessory, that one goes back into the inventory.
      *
-     * @throws IllegalArgumentException if the accessory is not owned or the fish is not in the aquarium
+     * @throws IllegalArgumentException if the accessory is not owned or there is no such fish (swimming or resting)
      */
     public void wear(String accessoryId, String fishId) {
         CatalogItem item = catalog.get(accessoryId);
         if (item == null || item.category() != ItemCategory.ACCESSORY || !owned.contains(accessoryId)) {
             throw new IllegalArgumentException("Not an owned accessory: " + accessoryId);
         }
-        if (!tank.fishIds().contains(fishId)) {
-            throw new IllegalArgumentException("No such fish in the aquarium: " + fishId);
+        if (!tank.allFishIds().contains(fishId)) {
+            throw new IllegalArgumentException("No such fish: " + fishId);
         }
         wearerOf(accessoryId).ifPresent(worn::remove);
         worn.put(fishId, accessoryId);
@@ -404,11 +462,90 @@ public final class InventoryService {
         return true;
     }
 
+    // ------------------------------------------------------------ part sets (D-091)
+
+    private static final String PART_PREFIX = "part.";
+
+    /** The part sets in catalog order, e.g. "rainbow", "gold", "crystal". */
+    public List<String> partSets() {
+        Set<String> sets = new LinkedHashSet<>();
+        for (CatalogItem item : catalog.values()) {
+            String set = setOf(item.id());
+            if (item.category() == ItemCategory.FISH_PART && set != null) {
+                sets.add(set);
+            }
+        }
+        return List.copyOf(sets);
+    }
+
+    /** How many parts the set has. */
+    public int partsInSet(String set) {
+        String prefix = PART_PREFIX + set + ".";
+        return (int) catalog.keySet().stream().filter(id -> id.startsWith(prefix)).count();
+    }
+
+    /** How many parts of the set are owned. */
+    public int ownedParts(String set) {
+        return ownedCount(PART_PREFIX + set + ".");
+    }
+
+    /** True once the set was put together into a fish. */
+    public boolean isCombined(String set) {
+        return combinedSets.contains(set);
+    }
+
+    /** True if every part of the set is owned and no fish was made of it yet. */
+    public boolean canCombine(String set) {
+        int parts = partsInSet(set);
+        return parts > 0 && !isCombined(set) && ownedParts(set) == parts;
+    }
+
+    /** Sets that can be put together now (for the "!" on the collection). */
+    public List<String> setsReadyToCombine() {
+        return partSets().stream().filter(this::canCombine).toList();
+    }
+
+    /**
+     * Puts the parts of a complete set together into a new fish. It swims if a place is free,
+     * otherwise it waits in the bag. Each set gives its fish once.
+     *
+     * @throws IllegalArgumentException if a part is missing or the set was already put together
+     */
+    public SetFish combine(String set) {
+        if (!canCombine(set)) {
+            throw new IllegalArgumentException("Set cannot be put together: " + set);
+        }
+        boolean full = aquariumFull();
+        String fishId = tank.addFish();
+        if (full) {
+            tank.rest(fishId);
+        }
+        combinedSets.add(set);
+        fishLooks.put(fishId, set);
+        onChange.run();
+        return new SetFish(set, fishId, full);
+    }
+
+    /** The set a fish was made of, or empty for a plain fish. */
+    public Optional<String> lookOf(String fishId) {
+        return Optional.ofNullable(fishLooks.get(fishId));
+    }
+
+    /** "rainbow" for "part.rainbow.tail", otherwise null. */
+    private static String setOf(String partId) {
+        if (!partId.startsWith(PART_PREFIX)) {
+            return null;
+        }
+        int dot = partId.indexOf('.', PART_PREFIX.length());
+        return dot < 0 ? null : partId.substring(PART_PREFIX.length(), dot);
+    }
+
     // ------------------------------------------------------------ save
 
     /** Everything that must be saved. */
     public InventoryState state() {
         return new InventoryState(capacity, purchases, List.copyOf(owned), Map.copyOf(decorations), Map.copyOf(worn),
-                List.copyOf(placed), nextPlacementId, List.copyOf(received));
+                List.copyOf(placed), nextPlacementId, List.copyOf(received), List.copyOf(combinedSets),
+                Map.copyOf(fishLooks));
     }
 }

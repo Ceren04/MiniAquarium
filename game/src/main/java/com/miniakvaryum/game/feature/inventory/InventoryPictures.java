@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Pictures of the things: {@code assets/trophies/items/<id>.png}, the same files as on the trophy
  * road (D-059). A missing file becomes a grey circle, so a new id never breaks the game.
- * The plain shop fish has no item picture; its card shows the body of the aquarium fish.
+ * Fish have no item picture: their cards show a whole fish ({@code FishPicture}).
  */
 final class InventoryPictures {
 
@@ -32,15 +32,16 @@ final class InventoryPictures {
                 () -> shapes.circle(PLACEHOLDER, Color.LIGHT_GRAY)));
     }
 
-    /** Picture of a fish in the aquarium. */
-    Texture fish() {
-        return item(PLAIN_FISH);
-    }
-
     /** The aquarium background (water and sand), the same picture as on the main screen. */
     Texture background() {
         return items.computeIfAbsent("background", key -> shapes.smoothFileOr("background.png",
                 () -> shapes.rect(BACKGROUND_SIZE, BACKGROUND_SIZE, WATER)));
+    }
+
+    /** A soft round light, the same as in the learning games; behind the new fish of a part set. */
+    Texture glow() {
+        return items.computeIfAbsent("glow", key -> shapes.smoothFileOr("games/scenes/glow.png",
+                () -> shapes.circle(PLACEHOLDER, new Color(1f, 1f, 1f, 0.35f))));
     }
 
     /** Picture of the button in the top bar: the treasure chest. */

@@ -70,13 +70,35 @@ public final class InventoryFeature implements DomainFeature {
             }
 
             @Override
-            public void addFish() {
+            public List<String> allFishIds() {
+                return world.allFish().stream().map(FishEntity::id).toList();
+            }
+
+            @Override
+            public List<String> restingFishIds() {
+                return world.restingFish().stream().map(FishEntity::id).toList();
+            }
+
+            @Override
+            public void rest(String fishId) {
+                world.restFish(fishId);
+            }
+
+            @Override
+            public void wake(String fishId) {
+                world.wakeFish(fishId);
+            }
+
+            @Override
+            public String addFish() {
                 // A bought fish starts in the middle of the water, without a random number, so
                 // that the scripted random numbers of the fish behavior stay the same.
                 double width = world.config().world().worldWidth();
                 double middleY = (world.config().world().minFishY() + world.config().world().maxFishY()) / 2;
                 Vec2 start = new Vec2(width / 2, middleY);
-                world.addFish(new FishEntity(new FishData(ctx.ids().next(), null, 0, 0), start));
+                String id = ctx.ids().next();
+                world.addFish(new FishEntity(new FishData(id, null, 0, 0), start));
+                return id;
             }
         };
         service = new InventoryService(config, ctx.require(Wallet.class), tank, sandOf(world), ctx.time()::nowMillis,
