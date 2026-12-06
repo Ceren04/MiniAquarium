@@ -132,7 +132,7 @@ final class MazeGameScreen extends PlayScreen {
 
     private Texture endPicture(MazeMap.End end) {
         return switch (end) {
-            case TREASURE -> pictures.file("trophies/items/deco.chest-closed.png");
+            case TREASURE -> pictures.file("trophies/items/deco.chest.png");
             case CAVE -> pictures.file("games/maze/maze-cave.png");
             case ROCK -> pictures.file("games/maze/maze-rock.png");
             case SEAWEED -> pictures.file("games/scenes/smart/weed-green.png");
@@ -172,7 +172,7 @@ final class MazeGameScreen extends PlayScreen {
         one.addAction(Actions.sequence(new SwimAlong(paths.path(index)), Actions.run(() -> {
             if (found) {
                 right();
-                treasure.setDrawable(new TextureRegionDrawable(pictures.file("trophies/items/deco.chest.png")));
+                treasure.setDrawable(new TextureRegionDrawable(pictures.file("trophies/items/deco.chest-open.png")));
                 treasure.setOrigin(Align.center);
                 treasure.addAction(Actions.sequence(Actions.scaleTo(1.2f, 1.2f, 0.15f), Actions.scaleTo(1f, 1f, 0.2f)));
                 progress(round.mapIndex(), round.total());

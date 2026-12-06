@@ -56,7 +56,7 @@ final class TrophyStrings {
             Map.entry("deco.chest", "Treasure chest"),
             Map.entry("deco.coral", "Coral"),
             Map.entry("deco.castle", "Big castle"),
-            Map.entry("acc.hat", "Hat"),
+            Map.entry("acc.hat", "Top hat"),
             Map.entry("acc.glasses", "Glasses"),
             Map.entry("acc.bow", "Bow"),
             Map.entry("acc.scarf", "Scarf"),

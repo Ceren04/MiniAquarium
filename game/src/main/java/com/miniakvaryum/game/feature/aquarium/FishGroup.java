@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
+import com.miniakvaryum.game.core.ui.FishHeads;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -20,13 +21,15 @@ final class FishGroup extends Group {
     private final AquariumWorld world;
     private final Function<String, Mood> moods;
     private final AquariumTextures textures;
+    private final FishHeads heads;
     // Hangi balığın hangi aktörü var; balık çantaya girince aktörü buradan bulup kaldırırız.
     private final Map<FishEntity, FishActor> actors = new IdentityHashMap<>();
 
-    FishGroup(AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures) {
+    FishGroup(AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures, FishHeads heads) {
         this.world = world;
         this.moods = moods;
         this.textures = textures;
+        this.heads = heads;
         sync();
     }
 
@@ -44,12 +47,13 @@ final class FishGroup extends Group {
                 return false;
             }
             entry.getValue().remove();
+            heads.remove(entry.getKey().id());
             return true;
         });
         // Yeni gelen ya da çantadan dönen balıklara aktör ekle.
         for (FishEntity fish : swimming) {
             if (!actors.containsKey(fish)) {
-                FishActor actor = new FishActor(fish, world, moods, textures);
+                FishActor actor = new FishActor(fish, world, moods, textures, heads);
                 actors.put(fish, actor);
                 addActor(actor);
             }

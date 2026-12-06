@@ -81,6 +81,13 @@ public final class InventoryFeature implements DomainFeature {
             }
 
             @Override
+            public FishType typeOf(String fishId) {
+                return world.allFish().stream().filter(f -> f.id().equals(fishId)).findFirst()
+                        .map(FishEntity::fishType)
+                        .orElseThrow(() -> new IllegalArgumentException("no fish with id " + fishId));
+            }
+
+            @Override
             public void rest(String fishId) {
                 world.restFish(fishId);
             }
@@ -91,15 +98,15 @@ public final class InventoryFeature implements DomainFeature {
             }
 
             @Override
-            public String addFish() {
+            public String addFish(FishType type) {
                 // A bought fish starts in the middle of the water, without a random number, so
                 // that the scripted random numbers of the fish behavior stay the same.
                 double width = world.config().world().worldWidth();
                 double middleY = (world.config().world().minFishY() + world.config().world().maxFishY()) / 2;
                 Vec2 start = new Vec2(width / 2, middleY);
                 String id = ctx.ids().next();
-                // Every new fish gets its kind right away (D-100); later a set or a shop item can choose another.
-                world.addFish(new FishEntity(new FishData(id, null, 0, 0, FishType.DEFAULT), start));
+                // Every new fish gets its kind right away (D-100): the one of the shop item, trophy or set (D-104).
+                world.addFish(new FishEntity(new FishData(id, null, 0, 0, type), start));
                 return id;
             }
         };

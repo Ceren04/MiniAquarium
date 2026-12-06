@@ -7,7 +7,9 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.math.Affine2;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
@@ -18,6 +20,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishState;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
+import com.miniakvaryum.game.core.ui.FishHeads;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -97,6 +100,10 @@ final class FishActor extends Group {
     private final Color scratchColor = new Color();
 
     private final FishEntity fish;
+    /** Where other features find this fish's head (accessories, D-108). */
+    private final FishHeads heads;
+    private final Affine2 headToWorld = new Affine2();
+    private final Affine2 headToFish = new Affine2();
     private final AquariumWorld world;
     private final Function<String, Mood> moods;
     private final AquariumTextures textures;
@@ -128,8 +135,10 @@ final class FishActor extends Group {
      * @param moods mood of a fish by id; the aquarium passes "always happy" when the mood
      *              feature is not installed
      */
-    FishActor(FishEntity fish, AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures) {
+    FishActor(FishEntity fish, AquariumWorld world, Function<String, Mood> moods, AquariumTextures textures,
+            FishHeads heads) {
         this.fish = fish;
+        this.heads = heads;
         this.world = world;
         this.moods = moods;
         // A fish starts at the size of its level and the colors of its mood; only changes while
@@ -157,6 +166,8 @@ final class FishActor extends Group {
         addCentered(tail, TAIL_OFFSET_X, TAIL_OFFSET_Y);
         addCentered(body, 0, 0);
         addCentered(pectoralFin, PECTORAL_FIN_OFFSET_X, PECTORAL_FIN_OFFSET_Y);
+        // Between the body and the head: things other features put around the neck (D-108), e.g. a scarf.
+        addActor(new UnderHeadSlot());
         addCentered(head, HEAD_OFFSET_X, HEAD_OFFSET_Y);
 
         tail.setOrigin(TAIL_PIVOT_X, TAIL_PIVOT_Y);
@@ -181,6 +192,38 @@ final class FishActor extends Group {
         showType();
         syncWithDomain();
         animate(delta);
+        publishHead();
+    }
+
+    /**
+     * Tells {@link FishHeads} where the head is now: the group's transform (position, tilt, size and
+     * mirroring around the body center) followed by the head's own (its place and its turn around the
+     * neck). The result maps head coordinates into the coordinates of this fish's parent, the world layer.
+     */
+    private void publishHead() {
+        headToWorld.setToTrnRotScl(getX(), getY(), getRotation(), getScaleX(), getScaleY())
+                .mul(headToFish());
+        heads.update(fish.id(), headToWorld);
+    }
+
+    /** Head coordinates into this fish's own coordinates: the head's place and its turn around the neck. */
+    private Affine2 headToFish() {
+        return headToFish.setToTranslation(head.getX() + head.getOriginX(), head.getY() + head.getOriginY())
+                .rotate(head.getRotation())
+                .translate(-head.getOriginX(), -head.getOriginY());
+    }
+
+    /**
+     * The place in the drawing order between the body and the head. It draws nothing itself; it lets
+     * {@link FishHeads#underHead()} draw there, in this fish's coordinates, so those things also fade
+     * with the fish's mood.
+     */
+    private final class UnderHeadSlot extends Actor {
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            heads.underHead().draw(batch, fish.id(), headToFish(), parentAlpha);
+        }
     }
 
     /** Swaps the pictures when the fish became another type (D-102); size and joints stay. */

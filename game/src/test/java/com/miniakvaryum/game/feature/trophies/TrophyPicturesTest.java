@@ -24,7 +24,7 @@ class TrophyPicturesTest {
             }
         }
         for (String file : new String[] {"trophy", "trophy-locked", "gift-lid", "gift-box-open", "frame-locked",
-            "frame-ready", "frame-claimed", "pearl", "bubble", "food", "coins", "items/deco.chest-closed"}) {
+            "frame-ready", "frame-claimed", "pearl", "bubble", "food", "coins", "items/deco.chest-open"}) {
             assertThat(Files.exists(ASSETS.resolve("trophies/" + file + ".png"))).as(file).isTrue();
         }
     }

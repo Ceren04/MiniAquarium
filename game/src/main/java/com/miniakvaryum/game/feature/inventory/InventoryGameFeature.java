@@ -34,7 +34,7 @@ public final class InventoryGameFeature implements GameFeature {
         InventoryPictures pictures = new InventoryPictures(ui.shapes());
 
         ui.main().addWorldLayer(DECORATION_Z, new DecorationLayer(inventory, pictures));
-        ui.main().addWorldLayer(ACCESSORY_Z, new AccessoryLayer(world, inventory, pictures));
+        ui.main().addWorldLayer(ACCESSORY_Z, new AccessoryLayer(world, inventory, pictures, ui.main().fishHeads()));
         ui.nav().register(SCREEN, () -> new InventoryScreen(ui, pictures));
         ui.nav().register(DECORATE_SCREEN, () -> new DecorateScreen(ui, pictures));
         ui.main().addPictureButton(pictures.button(), BUTTON_PICTURE_HEIGHT, () -> ui.nav().show(SCREEN));

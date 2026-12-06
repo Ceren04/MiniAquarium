@@ -6,6 +6,7 @@ import com.miniakvaryum.domain.core.session.CoreConfig;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.session.GameSessionFactory;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -33,6 +34,16 @@ public final class TestGame {
     public final SequentialIds ids = new SequentialIds();
     /** Local time for bedtime; 15:00 by default, so bedtime does not interfere with other tests. */
     public final FixedLocalClock localClock = new FixedLocalClock(LocalDateTime.of(2026, 11, 24, 15, 0));
+
+    /**
+     * The real aquarium numbers, but a new game starts with three fish (a blue tang, a salmon and a koi),
+     * as it did before D-110. Rule tests that need several fish start the aquarium with this.
+     */
+    public static AquariumConfig threeFish() {
+        AquariumConfig real = AquariumConfig.defaults();
+        return new AquariumConfig(real.world(), real.fish().withInitialFishTypes(
+                List.of(FishType.BLUE, FishType.SALMON, FishType.KOI)), real.food(), real.bubbles());
+    }
 
     /**
      * Starts a session with every feature of the real game ({@link DomainFeatures#all}).

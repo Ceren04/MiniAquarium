@@ -54,6 +54,7 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     private final float[] lastFingerX = new float[MAX_FINGERS];
     private final float[] lastFingerY = new float[MAX_FINGERS];
     private final List<Supplier<String>> debugLines = new ArrayList<>();
+    private final FishHeads fishHeads = new FishHeads();
     private final Label debug;
     private final Actor tapArea = new Actor();
     private final Table bar = new Table();
@@ -269,6 +270,11 @@ public final class MainScreen extends BaseScreen implements MainLayout {
     @Override
     public void addWorldDragHandler(WorldDragHandler handler) {
         dragHandlers.add(handler);
+    }
+
+    @Override
+    public FishHeads fishHeads() {
+        return fishHeads;
     }
 
     @Override

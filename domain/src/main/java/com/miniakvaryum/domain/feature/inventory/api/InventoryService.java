@@ -3,6 +3,7 @@ package com.miniakvaryum.domain.feature.inventory.api;
 import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
 import com.miniakvaryum.domain.feature.economy.api.TxResult;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.inventory.InventoryConfig;
 import java.util.ArrayList;
@@ -185,6 +186,15 @@ public final class InventoryService {
     }
 
     /**
+     * The kind of one of the child's fish, swimming or resting, so its card shows the right fish.
+     *
+     * @throws IllegalArgumentException if there is no fish with this id
+     */
+    public FishType fishTypeOf(String fishId) {
+        return tank.typeOf(fishId);
+    }
+
+    /**
      * Takes a swimming fish out of the water into the bag. It keeps its accessory.
      *
      * @return {@link MoveResult#LAST_FISH} if it is the only swimming fish, otherwise {@link MoveResult#MOVED}
@@ -266,7 +276,7 @@ public final class InventoryService {
             return paid;
         }
         switch (item.category()) {
-            case FISH -> tank.addFish();
+            case FISH -> tank.addFish(item.fishType());
             case DECORATION -> decorations.merge(itemId, 1, Integer::sum);
             default -> owned.add(itemId);
         }
@@ -435,9 +445,10 @@ public final class InventoryService {
 
     /**
      * Adds a thing from a collected trophy. Each trophy thing is handled once, also after a
-     * restart. A decoration is one more in the bag. Another thing that is already owned (an
-     * accessory bought before) is paid back once with its shop price (refId
-     * {@code trophy-duplicate:<id>}). Unknown ids are only remembered.
+     * restart. A decoration is one more in the bag. A fish (D-104) is also put into the aquarium as a
+     * fish of its kind; it swims if a place is free, otherwise it waits in the bag. Another thing
+     * that is already owned (an accessory bought before) is paid back once with its shop price
+     * (refId {@code trophy-duplicate:<id>}). Unknown ids are only remembered.
      *
      * @return true if the inventory or the wallet changed
      */
@@ -456,6 +467,9 @@ public final class InventoryService {
                 }
             } else {
                 owned.add(itemId);
+                if (item.category() == ItemCategory.FISH) {
+                    addFishOrRest(item.fishType());
+                }
             }
         }
         onChange.run();
@@ -516,14 +530,29 @@ public final class InventoryService {
             throw new IllegalArgumentException("Set cannot be put together: " + set);
         }
         boolean full = aquariumFull();
-        String fishId = tank.addFish();
-        if (full) {
-            tank.rest(fishId);
-        }
+        String fishId = addFishOrRest(setFishType(set));
         combinedSets.add(set);
         fishLooks.put(fishId, set);
         onChange.run();
         return new SetFish(set, fishId, full);
+    }
+
+    /** Puts a new fish of this kind into the aquarium, or into the bag when no place is free. */
+    private String addFishOrRest(FishType type) {
+        boolean full = aquariumFull();
+        String fishId = tank.addFish(type);
+        if (full) {
+            tank.rest(fishId);
+        }
+        return fishId;
+    }
+
+    /** The kind of fish a set becomes: the one its parts carry (D-104). */
+    private FishType setFishType(String set) {
+        String prefix = PART_PREFIX + set + ".";
+        return catalog.values().stream().filter(item -> item.id().startsWith(prefix)).findFirst()
+                .map(CatalogItem::fishType)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown set: " + set));
     }
 
     /** The set a fish was made of, or empty for a plain fish. */
