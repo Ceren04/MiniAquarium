@@ -75,8 +75,12 @@ public final class AquariumGameFeature implements GameFeature {
         });
         ui.main().addWorldTapHandler((x, y) -> {
             if (!feedMode) {
-                if (card.isPresent() && tapOnFishCard(card.get(), world, dirt, x, y)) {
+                boolean onDirt = dirt.isPresent() && dirt.get().hasSpotAt(x, y);
+                if (card.isPresent() && tapOnFishCard(card.get(), world, onDirt, x, y)) {
                     return true; // a tap on a fish opens (or closes) its card, without bubbles
+                }
+                if (onDirt) {
+                    return false; // the dirt feature wipes the spot; no bubbles behind the glass
                 }
                 spawnTapBubbles(bubbles, x, y);
                 // The pictures above are decoration; the game rules get their own bubbles at the same
@@ -96,16 +100,13 @@ public final class AquariumGameFeature implements GameFeature {
     /**
      * A tap on a fish opens its card; a second tap on the same fish closes it. A tap anywhere else
      * closes an open card and is not used up (bubbles, dirt). A dirt spot on the glass is in front of
-     * the fish, so a tap on a spot wipes it and opens nothing.
+     * the fish, so a tap on a spot wipes it, opens nothing and blows no bubbles (D-092).
      *
      * @return true if the tap hit a fish
      */
-    private static boolean tapOnFishCard(FishInfoPanel card, AquariumWorld world, Optional<DirtService> dirt,
+    private static boolean tapOnFishCard(FishInfoPanel card, AquariumWorld world, boolean onDirt,
             float x, float y) {
-        FishEntity hit = null;
-        if (dirt.isEmpty() || !dirt.get().hasSpotAt(x, y)) {
-            hit = fishAt(world, x, y);
-        }
+        FishEntity hit = onDirt ? null : fishAt(world, x, y);
         if (hit == null) {
             card.hide();
             return false;

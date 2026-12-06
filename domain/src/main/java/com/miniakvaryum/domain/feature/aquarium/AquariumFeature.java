@@ -31,9 +31,9 @@ import java.util.Optional;
  * <p>Provides: {@link AquariumWorld}, {@link FoodService}. Requires: {@link Wallet} (economy).
  * Publishes: {@link FishFed}, {@link FishLeveledUp}.
  *
- * <p>The wiring in this class is complete: it creates or loads the fish, credits offline time
- * to their age and saves them. The rules live in the classes under {@code api}, which are
- * skeletons.
+ * <p>This class creates or loads the fish, credits offline time to their age and saves them.
+ * The rules live in the classes under {@code api}: {@code FishBrain}, {@code LevelRules},
+ * {@code FoodField}/{@code FoodService} and {@code BubbleField}.
  */
 public final class AquariumFeature implements DomainFeature {
 

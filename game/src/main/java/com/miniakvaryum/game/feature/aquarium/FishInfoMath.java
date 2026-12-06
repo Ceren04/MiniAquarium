@@ -70,14 +70,12 @@ final class FishInfoMath {
     }
 
     /**
-     * The color of a cause (hunger, or the dirt's share): with the default mood numbers, green is a
-     * part that alone still leaves the fish happy (up to 0.5, a score of 50), red one that alone makes
-     * it unhappy (from 0.85, a score below 15), yellow in between.
+     * The mood score a fish would have if this cause (hunger, or the dirt's share) were the only one,
+     * rounded down like {@code MoodService.moodScore}. The card colors a cause by the mood word of
+     * this score, so green means "alone it still leaves the fish happy" and red "alone it makes the
+     * fish unhappy", whatever thresholds the mood config has.
      */
-    static Tone causeTone(double part) {
-        if (part <= 0.5) {
-            return Tone.GOOD;
-        }
-        return part < 0.85 ? Tone.OK : Tone.BAD;
+    static int aloneScore(double part) {
+        return (int) Math.floor(100 * (1 - Math.max(0, Math.min(1, part))) + 1e-9);
     }
 }
