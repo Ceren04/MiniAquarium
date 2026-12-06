@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.feature.aquarium;
 
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
+import com.miniakvaryum.domain.feature.mood.api.Mood;
 
 /**
  * The pure math of the fish animation. It uses no libGDX class, so it can be unit tested
@@ -39,7 +40,52 @@ final class FishAnimationMath {
     private static final float IDLE_SWAY_DEG = 7f;
     static final float IDLE_SWAY_HZ = 0.35f;
 
+    /** Size of a fish per level (index 0 = level 1). */
+    private static final float[] LEVEL_SCALE = {1.0f, 1.2f, 1.4f};
+    /** How fast the drawn size follows a new level, in scale units per second. */
+    private static final float GROW_SPEED_PER_S = 0.25f;
+    /** How fast the color strength follows a new mood, per second. */
+    private static final float FADE_SPEED_PER_S = 0.5f;
+
     private FishAnimationMath() {
+    }
+
+    /** Returns the size of a fish of this level: 1.0, 1.2 or 1.4 (levels outside 1..3 are clamped). */
+    static float levelScale(int level) {
+        int index = Math.max(1, Math.min(LEVEL_SCALE.length, level)) - 1;
+        return LEVEL_SCALE[index];
+    }
+
+    /**
+     * Moves the drawn size one frame toward the size of the level, so a fish grows smoothly
+     * (0.2 takes 0.8 s) instead of jumping. It never overshoots.
+     */
+    static float growToward(float current, float target, float deltaSeconds) {
+        return moveToward(current, target, GROW_SPEED_PER_S * deltaSeconds);
+    }
+
+    /**
+     * How strong the colors of a fish are: a happy fish is fully colored, a normal one a little
+     * paler, an unhappy one clearly pale (the water shows through).
+     */
+    static float moodAlpha(Mood mood) {
+        return switch (mood) {
+            case HAPPY -> 1.0f;
+            case NORMAL -> 0.85f;
+            case UNHAPPY -> 0.55f;
+        };
+    }
+
+    /** Moves the color strength one frame toward the mood's value (0.45 takes 0.9 s), never past it. */
+    static float fadeToward(float current, float target, float deltaSeconds) {
+        return moveToward(current, target, FADE_SPEED_PER_S * deltaSeconds);
+    }
+
+    private static float moveToward(float current, float target, float step) {
+        if (Math.abs(target - current) <= step) {
+            return target;
+        }
+        return current + Math.signum(target - current) * step;
     }
 
     /** Returns how often tail and pectoral fin swing per second for the given action. */

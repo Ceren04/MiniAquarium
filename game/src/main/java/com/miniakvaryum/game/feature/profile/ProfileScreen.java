@@ -151,8 +151,8 @@ final class ProfileScreen extends BaseScreen {
         }
         box.add(aquarium).size(FISH_BOX_WIDTH, FISH_BOX_HEIGHT).row();
         List<FishData> all = world.allFish().stream().map(FishEntity::toData).toList();
-        // Fish levels come with V10; until then every fish is level 1.
-        Label line = new Label(favorite.map(f -> String.format(ProfileStrings.FISH_LINE, nameOf(f, all), 1))
+        Label line = new Label(favorite.map(f -> String.format(ProfileStrings.FISH_LINE, nameOf(f, all),
+                        profile.levelOf(f)))
                 .orElse(ProfileStrings.NO_FISH), skin);
         box.add(line).left().padTop(4).row();
 

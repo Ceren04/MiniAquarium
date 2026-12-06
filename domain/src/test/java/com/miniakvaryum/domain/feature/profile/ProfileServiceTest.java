@@ -8,7 +8,9 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.profile.api.ProfileService;
 import com.miniakvaryum.domain.testsupport.TestGame;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ProfileServiceTest {
@@ -17,10 +19,22 @@ class ProfileServiceTest {
             new FishData("f1", "Fish 1", 3, 1_000L),
             new FishData("f2", "Fish 2", 0, 9_000L),
             new FishData("f3", "Fish 3", 1, 5_000L)));
+    private final Map<String, Integer> levels = new HashMap<>();
     private int saves;
 
     private ProfileService service(String saved) {
-        return new ProfileService(saved, () -> fish, () -> saves++);
+        return new ProfileService(saved, () -> fish, f -> levels.getOrDefault(f.id(), 1), () -> saves++);
+    }
+
+    @Test
+    void withoutAChoiceTheHighestLevelWinsBeforeTheOldest() {
+        levels.put("f1", 2);                       // f1 is the youngest, but level 2
+        ProfileService profile = service("");
+        assertThat(profile.favorite()).map(FishData::id).contains("f1");
+        assertThat(profile.levelOf(fish.get(0))).isEqualTo(2);
+
+        levels.put("f3", 2);                       // same level: the older one (f3) wins
+        assertThat(profile.favorite()).map(FishData::id).contains("f3");
     }
 
     @Test

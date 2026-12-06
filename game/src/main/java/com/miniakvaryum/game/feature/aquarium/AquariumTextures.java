@@ -2,8 +2,12 @@ package com.miniakvaryum.game.feature.aquarium;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.ShapeTextures.Tip;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * The images of the aquarium. Each one is a placeholder drawn in code, unless a file with the
@@ -24,6 +28,12 @@ import com.miniakvaryum.game.core.ui.ShapeTextures.Tip;
  *   background     1280 x 720 (drawn stretched)  none (water + sand rectangles)  assets/background.png
  * </pre>
  * All fish images are drawn for a fish that faces RIGHT; facing left is done by mirroring.
+ *
+ * <p><b>Fish types (D-102).</b> The four part files above are the clown fish ({@code CLOWN}). Every
+ * other {@link FishType} takes its parts from its own folder, named after the type in lower case,
+ * for example {@code assets/fish/puffer/body.png}, with the same file names, sizes and joints. A
+ * part that is missing there is taken from the clown fish, so a new type works before its art is
+ * done. Adding a type: one value in {@code FishType} and one folder of pictures; no code here.
  *
  * <p>Art notes: the tail joins the body at the middle of its RIGHT edge; the pectoral fin joins
  * the body at the middle of its RIGHT edge and points back (left). The head is the front of the
@@ -67,10 +77,11 @@ final class AquariumTextures {
         new Color(0.40f, 0.70f, 0.25f, 1f), new Color(0.20f, 0.45f, 0.85f, 1f),
     };
 
-    final Texture body;
-    final Texture head;
-    final Texture tail;
-    final Texture pectoralFin;
+    /** The four pictures of one fish type. */
+    record FishParts(Texture body, Texture head, Texture tail, Texture pectoralFin) {
+    }
+
+    private final Map<FishType, FishParts> fishParts = new EnumMap<>(FishType.class);
     /** Bubble pictures from the biggest (0) to the smallest (8); see BubbleField. */
     final Texture[] bubbles;
 
@@ -79,11 +90,25 @@ final class AquariumTextures {
     final Texture[] pellets;
 
     AquariumTextures(ShapeTextures shapes) {
-        body = shapes.fileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY));
-        head = shapes.fileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD));
-        tail = shapes.fileOr("fish/tail.png", () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, Tip.RIGHT));
-        pectoralFin = shapes.fileOr("fish/pectoral_fin.png",
+        Texture body = shapes.fileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY));
+        Texture head = shapes.fileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD));
+        Texture tail = shapes.fileOr("fish/tail.png",
+                () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, Tip.RIGHT));
+        Texture pectoralFin = shapes.fileOr("fish/pectoral_fin.png",
                 () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, Tip.LEFT));
+        FishParts clown = new FishParts(body, head, tail, pectoralFin);
+        for (FishType type : FishType.values()) {
+            if (type == FishType.CLOWN) {
+                fishParts.put(type, clown);
+                continue;
+            }
+            String folder = "fish/" + type.name().toLowerCase(Locale.ROOT) + "/";
+            fishParts.put(type, new FishParts(
+                    shapes.fileOr(folder + "body.png", clown::body),
+                    shapes.fileOr(folder + "head.png", clown::head),
+                    shapes.fileOr(folder + "tail.png", clown::tail),
+                    shapes.fileOr(folder + "pectoral_fin.png", clown::pectoralFin)));
+        }
         background = shapes.fileOr("background.png", () -> null);
         bubbles = new Texture[BUBBLE_COUNT];
         for (int i = 0; i < bubbles.length; i++) {
@@ -96,5 +121,10 @@ final class AquariumTextures {
             pellets[i] = shapes.fileOr("pellets/pellet_" + PELLET_FILES[i] + ".png",
                     () -> shapes.circle(12, placeholderColor));
         }
+    }
+
+    /** The pictures of a fish of this type (the clown fish's parts where the type has none). */
+    FishParts fishParts(FishType type) {
+        return fishParts.get(type);
     }
 }

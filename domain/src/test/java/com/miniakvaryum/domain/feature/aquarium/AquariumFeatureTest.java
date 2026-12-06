@@ -1,19 +1,28 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.miniakvaryum.domain.core.save.SaveData;
+import com.miniakvaryum.domain.core.save.SaveSection;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
 import com.miniakvaryum.domain.testsupport.TestGame;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Tests the wiring of the feature (install, save, load). The simulation rules have their own tests. */
@@ -94,6 +103,69 @@ class AquariumFeatureTest {
     }
 
     @Test
+    void aRestingFishKeepsItsTypeAndPlaceButGetsNoOfflineTime() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        session.get(AquariumWorld.class).restFish("id-2");
+        session.saveNow();
+
+        game.clock.advanceMillis(2 * HOUR);
+        AquariumWorld reloaded = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
+
+        assertThat(reloaded.isResting("id-2")).isTrue();
+        assertThat(reloaded.fish()).extracting(FishEntity::id).containsExactly("id-1", "id-3");
+        assertThat(reloaded.allFish()).extracting(FishEntity::aquariumMillis).containsExactly(2 * HOUR, 0L, 2 * HOUR);
+        assertThat(reloaded.allFish()).extracting(FishEntity::fishType).containsOnly(FishType.CLOWN);
+    }
+
+    /** Enough random values for the fish to pick their next actions in a few frames. */
+    private void scriptFishChoices() {
+        for (int i = 0; i < 60; i++) {
+            game.random.doubles(0.5).ints(0);
+        }
+    }
+
+    private static void makeLevelTwo(FishEntity fish, long extraMillis) {
+        for (int i = 0; i < 20; i++) {
+            fish.recordFeeding();
+        }
+        fish.addAquariumMillis(extraMillis);
+    }
+
+    @Test
+    void reachingANewLevelIsAnnouncedOnce() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        scriptFishChoices();
+        List<FishLeveledUp> events = new ArrayList<>();
+        session.events().subscribe(FishLeveledUp.class, events::add);
+
+        session.tick(0.1);
+        assertThat(events).isEmpty();
+
+        makeLevelTwo(session.get(AquariumWorld.class).fish().get(0), 48 * HOUR);
+        session.tick(0.1);
+        session.tick(0.1);
+
+        assertThat(events).containsExactly(new FishLeveledUp("id-1", 2));
+    }
+
+    @Test
+    void aLevelReachedWhileTheAppWasClosedIsAnnouncedAfterTheFirstFrame() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        makeLevelTwo(session.get(AquariumWorld.class).fish().get(0), 40 * HOUR);   // 40 h: still level 1
+        session.saveNow();
+
+        game.clock.advanceMillis(10 * HOUR);                                   // 50 h after the restart
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        scriptFishChoices();
+        List<FishLeveledUp> events = new ArrayList<>();
+        restarted.events().subscribe(FishLeveledUp.class, events::add);
+        assertThat(events).isEmpty();
+
+        restarted.tick(0.1);
+        assertThat(events).containsExactly(new FishLeveledUp("id-1", 2));
+    }
+
+    @Test
     void saveSectionContainsOnlyTheFacts() {
         GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
         session.saveNow();
@@ -101,7 +173,8 @@ class AquariumFeatureTest {
         JsonObject first = game.store.lastSaved().sections().get("aquarium").data()
                 .getAsJsonObject().getAsJsonArray("fish").get(0).getAsJsonObject();
 
-        assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis");
+        assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis", "fishType");
+        assertThat(first.get("fishType").getAsString()).isEqualTo("CLOWN");
         assertThat(first.get("id").getAsString()).isEqualTo("id-1");
     }
 
@@ -119,5 +192,61 @@ class AquariumFeatureTest {
         assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
         assertThat(fish.state().remainingS()).isGreaterThan(0);
         });
+    }
+
+    @Test
+    void theFishOfANewGameAreClownFish() {
+        List<FishEntity> fish = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class).fish();
+
+        assertThat(fish).extracting(FishEntity::fishType).containsOnly(FishType.CLOWN);
+    }
+
+    @Test
+    void fishFromAVersionOneSaveOrWithAnUnknownTypeAreClownFish() {
+        start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).saveNow();
+        SaveData saved = game.store.lastSaved();
+        JsonObject section = saved.sections().get("aquarium").data().getAsJsonObject();
+        JsonArray fish = section.getAsJsonArray("fish");
+        fish.get(0).getAsJsonObject().remove("fishType");               // a save from before D-100
+        fish.get(1).getAsJsonObject().addProperty("fishType", 7);       // a test build wrote numbers
+        Map<String, SaveSection> sections = new LinkedHashMap<>(saved.sections());
+        sections.put("aquarium", new SaveSection(1, section));
+        game.store.save(SaveData.of(saved.time(), sections));
+
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+
+        assertThat(restarted.get(AquariumWorld.class).fish()).extracting(FishEntity::fishType)
+                .containsExactly(FishType.CLOWN, FishType.CLOWN, FishType.CLOWN);
+    }
+
+    @Test
+    void aTypeOfANewerVersionIsReadAsTheDefaultType() {
+        start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).saveNow();
+        game.store.lastSaved().sections().get("aquarium").data().getAsJsonObject().getAsJsonArray("fish")
+                .get(2).getAsJsonObject().addProperty("fishType", "DRAGON");
+
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+
+        assertThat(restarted.get(AquariumWorld.class).fish().get(2).fishType()).isEqualTo(FishType.DEFAULT);
+    }
+
+    @Test
+    void changingTheTypeOfAnUnknownFishOrToTheSameTypeChangesNothing() {
+        AquariumWorld world = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
+
+        assertThat(world.changeFishType("nobody", FishType.CLOWN)).isFalse();
+        assertThat(world.changeFishType("id-1", FishType.CLOWN)).isFalse();
+        assertThatThrownBy(() -> world.changeFishType("id-1", null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void aFishWithoutATypeIsAClownFishAndKeepsItsTypeInTheSave() {
+        assertThat(new FishData("f", null, 0, 0).fishType()).isEqualTo(FishType.CLOWN);
+        assertThat(new FishData("f", null, 0, 0, null).fishType()).isEqualTo(FishType.CLOWN);
+
+        FishEntity fish = new FishEntity(new FishData("f", "Nemo", 3, 10, FishType.CLOWN), Vec2.ZERO);
+        fish.setFishType(FishType.CLOWN);
+        assertThat(fish.toData()).isEqualTo(new FishData("f", "Nemo", 3, 10, FishType.CLOWN));
+        assertThatThrownBy(() -> fish.setFishType(null)).isInstanceOf(NullPointerException.class);
     }
 }

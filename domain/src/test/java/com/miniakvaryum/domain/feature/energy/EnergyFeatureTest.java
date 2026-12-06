@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.aquarium.AquariumFeature;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
@@ -30,6 +32,18 @@ class EnergyFeatureTest {
 
     private EnergyService energy(GameSession session) {
         return session.get(EnergyService.class);
+    }
+
+    @Test
+    void theRealGameCountsFishLevels() {
+        GameSession session = game.startFullGame();
+        assertThat(energy(session).ratePerHour()).isEqualTo(10.0);   // 1 + 3 fish x (2 + level 1)
+        FishEntity fish = session.get(AquariumWorld.class).fish().get(0);
+        for (int i = 0; i < 20; i++) {
+            fish.recordFeeding();
+        }
+        fish.addAquariumMillis(48 * HOUR);                          // this fish reaches level 2
+        assertThat(energy(session).ratePerHour()).isEqualTo(11.0);
     }
 
     @Test

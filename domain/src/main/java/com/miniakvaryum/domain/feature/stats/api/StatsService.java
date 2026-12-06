@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 /**
  * Statistics for the profile. Most numbers are read from the existing save (tasks, wallet,
@@ -21,6 +22,7 @@ public final class StatsService {
     private final TaskService tasks;
     private final Wallet wallet;
     private final Supplier<List<FishData>> fish;
+    private final ToIntFunction<FishData> levels;
     private final Runnable onChange;
     private int cleanings;
     private int daysPlayed;
@@ -30,13 +32,15 @@ public final class StatsService {
      * @param cleanings     saved count of cleanings
      * @param daysPlayed    saved count of days
      * @param lastDayPlayed the last day counted, or null
+     * @param levels        level of a fish ({@code AquariumWorld::levelOf})
      * @param onChange      asks for a save
      */
     public StatsService(TaskService tasks, Wallet wallet, Supplier<List<FishData>> fish, int cleanings, int daysPlayed,
-            LocalDate lastDayPlayed, Runnable onChange) {
+            LocalDate lastDayPlayed, ToIntFunction<FishData> levels, Runnable onChange) {
         this.tasks = Objects.requireNonNull(tasks, "tasks");
         this.wallet = Objects.requireNonNull(wallet, "wallet");
         this.fish = Objects.requireNonNull(fish, "fish");
+        this.levels = Objects.requireNonNull(levels, "levels");
         this.onChange = Objects.requireNonNull(onChange, "onChange");
         this.cleanings = Math.max(0, cleanings);
         this.daysPlayed = Math.max(0, daysPlayed);
@@ -51,7 +55,7 @@ public final class StatsService {
                 .filter(e -> e.currency() == Currency.COIN && e.delta() > 0)
                 .mapToLong(LedgerEntry::delta).sum();
         return new Stats(tasks.list(TaskStatus.APPROVED).size(), food, coins, cleanings, all.size(),
-                all.isEmpty() ? 0 : 1, daysPlayed);
+                all.stream().mapToInt(levels).max().orElse(0), daysPlayed);
     }
 
     /** Counts one complete cleaning. */
