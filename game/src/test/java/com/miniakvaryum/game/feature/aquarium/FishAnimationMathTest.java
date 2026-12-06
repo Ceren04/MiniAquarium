@@ -12,6 +12,7 @@ class FishAnimationMathTest {
 
     private static final float TOLERANCE = 0.001f;
     private static final float HALF_PI = (float) (Math.PI / 2);
+    private static final float COS_50_DEG = (float) Math.cos(Math.toRadians(50));
 
     @Test
     void everyActionHasItsSwimFrequency() {
@@ -36,6 +37,68 @@ class FishAnimationMathTest {
         // No time passes: the pose must be the same for any frequency.
         assertThat(FishAnimationMath.advancePhase(phase, 0.8f, 0f)).isEqualTo(phase);
         assertThat(FishAnimationMath.advancePhase(phase, 3.0f, 0f)).isEqualTo(phase);
+    }
+
+    @Test
+    void tailIsFullLengthInTheMiddleAndShortestAtBothEndsOfTheSwing() {
+        assertThat(FishAnimationMath.tailScaleX(0f)).isCloseTo(1f, within(TOLERANCE));
+        assertThat(FishAnimationMath.tailScaleX(HALF_PI)).isCloseTo(COS_50_DEG, within(TOLERANCE));
+        assertThat(FishAnimationMath.tailScaleX((float) Math.PI)).isCloseTo(1f, within(TOLERANCE));
+        assertThat(FishAnimationMath.tailScaleX(3 * HALF_PI)).isCloseTo(COS_50_DEG, within(TOLERANCE));
+    }
+
+    @Test
+    void tailScaleStaysInsideItsRangeForTheWholeSwing() {
+        for (float phase = 0f; phase < 2 * Math.PI; phase += 0.05f) {
+            assertThat(FishAnimationMath.tailScaleX(phase)).isBetween(COS_50_DEG - TOLERANCE, 1f + TOLERANCE);
+        }
+    }
+
+    @Test
+    void pectoralFinSwingsBetweenMinusAndPlusFifteenDegreesAQuarterPeriodAheadOfTheTail() {
+        assertThat(FishAnimationMath.pectoralFinAngleDeg(0f)).isCloseTo(15f, within(TOLERANCE));
+        assertThat(FishAnimationMath.pectoralFinAngleDeg(HALF_PI)).isCloseTo(0f, within(TOLERANCE));
+        assertThat(FishAnimationMath.pectoralFinAngleDeg((float) Math.PI)).isCloseTo(-15f, within(TOLERANCE));
+
+        // "A quarter period ahead": when the tail is at the middle of its swing (full length),
+        // the fin is at its maximum.
+        assertThat(FishAnimationMath.tailScaleX(0f)).isCloseTo(1f, within(TOLERANCE));
+        assertThat(FishAnimationMath.pectoralFinAngleDeg(0f)).isCloseTo(15f, within(TOLERANCE));
+    }
+
+    // ---------------------------------------------------------------- head turn
+
+    @Test
+    void headTurnsTowardATargetAboveAndAhead() {
+        float expected = (float) Math.toDegrees(Math.atan2(10, 100));
+
+        assertThat(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 200, 110)).isCloseTo(expected, within(TOLERANCE));
+        assertThat(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 200, 100)).isCloseTo(0f, within(TOLERANCE));
+    }
+
+    @Test
+    void headTurnIsClampedSoTheHeadStaysAttachedToTheBody() {
+        assertThat(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 120, 300)).isEqualTo(FishAnimationMath.MAX_HEAD_TURN_DEG);
+        assertThat(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 120, -200)).isEqualTo(-FishAnimationMath.MAX_HEAD_TURN_DEG);
+    }
+
+    @Test
+    void headTurnIsMirrorSafe() {
+        // A fish facing left with a target to its left and above turns its head exactly like a fish facing right.
+        assertThat(FishAnimationMath.headTurnToward(-1, 0f, 100, 100, 0, 110))
+                .isCloseTo(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 200, 110), within(TOLERANCE));
+    }
+
+    @Test
+    void aTargetBehindTheFishDoesNotTurnTheHead() {
+        assertThat(FishAnimationMath.headTurnToward(1, 0f, 100, 100, 0, 150)).isEqualTo(0f);
+        assertThat(FishAnimationMath.headTurnToward(-1, 0f, 100, 100, 200, 150)).isEqualTo(0f);
+    }
+
+    @Test
+    void idleSwayStartsStraightAndPeaksAtSevenDegrees() {
+        assertThat(FishAnimationMath.idleHeadSwayDeg(0f)).isCloseTo(0f, within(TOLERANCE));
+        assertThat(FishAnimationMath.idleHeadSwayDeg(HALF_PI)).isCloseTo(7f, within(TOLERANCE));
     }
 
     @Test
@@ -95,6 +158,17 @@ class FishAnimationMathTest {
     }
 
     @Test
+    void headTurnIsRelativeToTheBodyTilt() {
+        // target 20 degrees above the horizon; body already tilted 15 -> head covers the remaining 5
+        double up = 100 * Math.tan(Math.toRadians(20));
+        assertThat(FishAnimationMath.headTurnToward(1, 15f, 0, 0, 100, up)).isCloseTo(5f, within(0.01f));
+        // body tilted exactly toward the target -> head straight
+        assertThat(FishAnimationMath.headTurnToward(1, 20f, 0, 0, 100, up)).isCloseTo(0f, within(0.01f));
+    }
+
+    // ---- level size and mood colors ----
+
+    @Test
     void higherLevelsAreBiggerAndLevelsOutsideOneToThreeAreClamped() {
         assertThat(FishAnimationMath.levelScale(1)).isEqualTo(1.0f);
         assertThat(FishAnimationMath.levelScale(2)).isEqualTo(1.2f);
@@ -122,22 +196,5 @@ class FishAnimationMathTest {
         // 0.5 per second: after 0.4 s a fish fading from 1.0 toward 0.55 is at 0.8.
         assertThat(FishAnimationMath.fadeToward(1.0f, 0.55f, 0.4f)).isCloseTo(0.8f, within(TOLERANCE));
         assertThat(FishAnimationMath.fadeToward(0.6f, 0.55f, 1f)).isEqualTo(0.55f);
-    }
-
-    @Test
-    void theFishPictureWobblesFourDegreesEachWay() {
-        assertThat(FishAnimationMath.modelWobbleDeg(0f)).isCloseTo(0f, within(TOLERANCE));
-        assertThat(FishAnimationMath.modelWobbleDeg(HALF_PI)).isCloseTo(4f, within(TOLERANCE));
-        assertThat(FishAnimationMath.modelWobbleDeg(3 * HALF_PI)).isCloseTo(-4f, within(TOLERANCE));
-    }
-
-    @Test
-    void theFishPictureStretchesAtMostThreePercentAndTwicePerSwing() {
-        for (float phase = 0f; phase < 2 * Math.PI; phase += 0.05f) {
-            assertThat(FishAnimationMath.modelStretch(phase)).isBetween(0.97f - TOLERANCE, 1.03f + TOLERANCE);
-        }
-        assertThat(FishAnimationMath.modelStretch(HALF_PI / 2)).isCloseTo(1.03f, within(TOLERANCE));
-        assertThat(FishAnimationMath.modelStretch(HALF_PI)).isCloseTo(1f, within(TOLERANCE));
-        assertThat(FishAnimationMath.modelStretch(3 * HALF_PI / 2)).isCloseTo(0.97f, within(TOLERANCE));
     }
 }

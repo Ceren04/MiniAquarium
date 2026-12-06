@@ -14,8 +14,6 @@ final class AquariumStrings {
     static final String MOOD = "Mood";
     static final String HUNGER = "Hunger";
     static final String WATER = "Water";
-    /** The row of the fish card whose arrows change the fish model (D-093). */
-    static final String SKIN = "Skin";
 
     private AquariumStrings() {
     }

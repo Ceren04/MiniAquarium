@@ -8,22 +8,18 @@ package com.miniakvaryum.domain.feature.aquarium.api.fish;
  * @param name           name given by the child, or null if the fish has no name
  * @param feedCount      how many pellets this fish has eaten
  * @param aquariumMillis how long this fish has lived in the aquarium (game time, offline time included)
- * @param fishType       which fish model the game draws, counted from 1 (D-093); it changes only the look.
- *                       A value below 1 (for example a missing field) means {@link #FIRST_FISH_TYPE}
+ * @param fishType       the kind of fish (D-093); null means {@link FishType#DEFAULT}
  */
-public record FishData(String id, String name, int feedCount, long aquariumMillis, int fishType) {
-
-    /** The first fish type; the game decides how many there are (one per fish picture). */
-    public static final int FIRST_FISH_TYPE = 1;
+public record FishData(String id, String name, int feedCount, long aquariumMillis, FishType fishType) {
 
     public FishData {
-        if (fishType < FIRST_FISH_TYPE) {
-            fishType = FIRST_FISH_TYPE;
+        if (fishType == null) {
+            fishType = FishType.DEFAULT;
         }
     }
 
-    /** A fish of the first type. */
+    /** A fish of the default type (clown fish). */
     public FishData(String id, String name, int feedCount, long aquariumMillis) {
-        this(id, name, feedCount, aquariumMillis, FIRST_FISH_TYPE);
+        this(id, name, feedCount, aquariumMillis, FishType.DEFAULT);
     }
 }
