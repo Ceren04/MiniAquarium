@@ -58,7 +58,7 @@ public final class FishBrain {
      * Like {@link #update(FishEntity, FoodField, double)}, with bubbles in the water: when a fish
      * chooses a new action, has no pellet within detection range, but a bubble is within
      * {@code attractRange}, it behaves as if food were detected and swims toward the nearest bubble
-     * (D-089). Food always wins over bubbles. Without bubbles nothing changes, also not the
+     * (D-096). Food always wins over bubbles. Without bubbles nothing changes, also not the
      * random draws.
      *
      * @param bubbles bubbles in the water, or null

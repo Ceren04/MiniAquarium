@@ -1,7 +1,7 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 /**
- * Numbers of the bubbles a tap into the water makes (backlog E2.F3, D-089).
+ * Numbers of the bubbles a tap into the water makes (backlog E2.F3, D-096).
  *
  * @param bubblesPerTap how many bubbles one tap makes
  * @param spacing       horizontal distance between the bubbles of one tap, in world units

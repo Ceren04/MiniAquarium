@@ -42,7 +42,7 @@ public final class StatsFeature implements DomainFeature {
                 .orElse(new Section(0, 0, null));
         AquariumWorld world = ctx.require(AquariumWorld.class);
         service = new StatsService(ctx.require(TaskService.class), ctx.require(Wallet.class),
-                () -> world.fish().stream().map(FishEntity::toData).toList(), saved.cleanings(), saved.daysPlayed(),
+                () -> world.allFish().stream().map(FishEntity::toData).toList(), saved.cleanings(), saved.daysPlayed(),
                 saved.lastDayPlayed() == null ? null : LocalDate.parse(saved.lastDayPlayed()), world::levelOf,
                 ctx::requestSave);
         ctx.events().subscribe(AquariumCleaned.class, e -> service.countCleaning());

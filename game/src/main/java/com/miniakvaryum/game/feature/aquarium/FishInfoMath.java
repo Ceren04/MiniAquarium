@@ -3,7 +3,7 @@ package com.miniakvaryum.game.feature.aquarium;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
 
 /**
- * The pure math of the fish info card (D-090): which fish a tap hits, where the card goes and how
+ * The pure math of the fish info card (D-097): which fish a tap hits, where the card goes and how
  * its bars look. It uses no libGDX class, so it can be unit tested without a window (see
  * {@code FishInfoMathTest}).
  */

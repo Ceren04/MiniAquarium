@@ -432,7 +432,7 @@ class FishBrainTest {
         assertThat(fish.state().attentionTarget()).isEmpty();
     }
 
-    // ---------------------------------------------------------------- bubbles (D-089)
+    // ---------------------------------------------------------------- bubbles (D-096)
     private BubbleField bubblesAt(double x, double y) {
         BubbleField bubbles = new BubbleField(new BubbleConfig(1, 0, 70, 4, 12, 450), config.world());
         bubbles.blow(x, y);

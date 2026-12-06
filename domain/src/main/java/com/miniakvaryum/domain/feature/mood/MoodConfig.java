@@ -1,7 +1,7 @@
 package com.miniakvaryum.domain.feature.mood;
 
 /**
- * Numbers of the mood rules (D-088, D-090).
+ * Numbers of the mood rules (D-095, D-097).
  *
  * <p>Hunger and dirt are each a part between 0 and 1; the mood score is
  * {@code 100 x (1 - hunger) x (1 - dirt)}, so either one alone can make a fish unhappy, and a little of

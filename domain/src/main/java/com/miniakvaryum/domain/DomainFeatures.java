@@ -22,6 +22,8 @@ import com.miniakvaryum.domain.feature.security.SecurityFeature;
 import com.miniakvaryum.domain.feature.stats.StatsFeature;
 import com.miniakvaryum.domain.feature.games.GamesConfig;
 import com.miniakvaryum.domain.feature.games.GamesFeature;
+import com.miniakvaryum.domain.feature.inventory.InventoryConfig;
+import com.miniakvaryum.domain.feature.inventory.InventoryFeature;
 import com.miniakvaryum.domain.feature.trophies.TrophiesFeature;
 import com.miniakvaryum.domain.feature.trophies.TrophyConfig;
 import com.miniakvaryum.domain.feature.tasks.TasksConfig;
@@ -54,12 +56,13 @@ public final class DomainFeatures {
                 new TasksFeature(TasksConfig.defaults()),       // needs economy, security
                 new BedtimeFeature(BedtimeConfig.defaults(), localClock),
                 new AquariumFeature(aquarium),                   // needs economy; later bedtime (V10)
-                new EnergyFeature(EnergyConfig.defaults(), levels), // needs the aquarium; real fish levels (D-086)
+                new EnergyFeature(EnergyConfig.defaults(), levels), // needs the aquarium; real fish levels (D-093)
                 new DirtFeature(DirtConfig.defaults()),
                 new MoodFeature(MoodConfig.defaults()),          // needs aquarium, dirt
                 new ProfileFeature(),                            // needs aquarium
                 new StatsFeature(),                              // needs economy, tasks, aquarium
                 new TrophiesFeature(TrophyConfig.defaults()),    // needs economy, tasks
+                new InventoryFeature(InventoryConfig.defaults()), // shop and inventory; needs economy, aquarium, trophies
                 new GamesFeature(GamesConfig.defaults())         // needs economy, energy, bedtime
         );
     }

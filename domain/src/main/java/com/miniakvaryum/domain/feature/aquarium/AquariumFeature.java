@@ -43,7 +43,7 @@ public final class AquariumFeature implements DomainFeature {
     /** Feature id and key of the save section. Never change it. */
     public static final String ID = "aquarium";
 
-    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType (D-093). */
+    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType (D-100). */
     private static final int SECTION_VERSION = 2;
 
     private final AquariumConfig config;
@@ -64,7 +64,8 @@ public final class AquariumFeature implements DomainFeature {
 
     @Override
     public void install(FeatureContext ctx) {
-        List<FishData> data = ctx.savedSection().map(this::readSection).orElseGet(() -> newGameFish(ctx));
+        Section saved = ctx.savedSection().map(this::readSection).orElseGet(() -> new Section(newGameFish(ctx), null));
+        List<FishData> data = saved.fish();
 
         // Positions are never saved: every fish gets a fresh random position at start-up.
         List<FishEntity> fish = new ArrayList<>();
@@ -73,8 +74,11 @@ public final class AquariumFeature implements DomainFeature {
             // announced after the first frame, when the UI listens.
             knownLevels.put(one.id(), LevelRules.levelOf(one.feedCount(), one.aquariumMillis(), config.fish()));
             FishEntity entity = new FishEntity(one, randomPosition(ctx.random()));
-            // Time that passed while the app was closed counts as time in the aquarium.
-            entity.addAquariumMillis(ctx.creditedGap().millis());
+            // Time that passed while the app was closed counts as time in the aquarium, but not
+            // for a fish resting in the bag (D-090).
+            if (saved.resting() == null || !saved.resting().contains(one.id())) {
+                entity.addAquariumMillis(ctx.creditedGap().millis());
+            }
             fish.add(entity);
         }
 
@@ -83,6 +87,14 @@ public final class AquariumFeature implements DomainFeature {
                 config, ctx.events());
         world = new AquariumWorld(config, fish, field, foodService, new FishBrain(config, ctx.random()));
         events = ctx.events();
+        // Fish resting in the inventory (D-090); a missing list (older saves) means none.
+        if (saved.resting() != null) {
+            for (String id : saved.resting()) {
+                if (world.fish().stream().anyMatch(f -> f.id().equals(id))) {
+                    world.restFish(id);
+                }
+            }
+        }
 
         ctx.provide(AquariumWorld.class, world);
         ctx.provide(FoodService.class, foodService);
@@ -107,8 +119,9 @@ public final class AquariumFeature implements DomainFeature {
 
     @Override
     public Optional<SaveSection> save() {
-        List<FishData> data = world.fish().stream().map(FishEntity::toData).toList();
-        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(new Section(data))));
+        List<FishData> data = world.allFish().stream().map(FishEntity::toData).toList();
+        List<String> resting = world.restingFish().stream().map(FishEntity::id).toList();
+        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(new Section(data, resting))));
     }
 
     private List<FishData> newGameFish(FeatureContext ctx) {
@@ -127,14 +140,14 @@ public final class AquariumFeature implements DomainFeature {
         return new Vec2(x, y);
     }
 
-    private List<FishData> readSection(SaveSection section) {
+    private Section readSection(SaveSection section) {
         Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION)
                 .step(1, AquariumFeature::addFishTypes).migrate(section.version(), section.data()),
                 Section.class);
         if (parsed == null || parsed.fish() == null) {
             throw new IllegalStateException("The '" + ID + "' section of the save file has no fish list");
         }
-        return parsed.fish();
+        return parsed;
     }
 
     /**
@@ -152,7 +165,10 @@ public final class AquariumFeature implements DomainFeature {
         return json;
     }
 
-    /** Shape of the save section: {@code { "fish": [ ... ] }}. */
-    private record Section(List<FishData> fish) {
+    /**
+     * Shape of the save section: {@code { "fish": [ ... ], "resting": [ ids ] }}. {@code fish} holds
+     * every fish, swimming or resting, in the fixed order; {@code resting} (D-090) may be missing.
+     */
+    private record Section(List<FishData> fish, List<String> resting) {
     }
 }
