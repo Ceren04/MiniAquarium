@@ -12,6 +12,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
@@ -110,7 +111,8 @@ public final class AquariumFeature implements DomainFeature {
     private List<FishData> newGameFish(FeatureContext ctx) {
         List<FishData> fish = new ArrayList<>();
         for (int i = 0; i < config.fish().initialFishCount(); i++) {
-            fish.add(new FishData(ctx.ids().next(), null, 0, 0));
+            // The fish of a new game get different types, so they look different (D-093).
+            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishType.forNewFish(i)));
         }
         return fish;
     }

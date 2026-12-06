@@ -11,6 +11,7 @@ final class DevToolsStrings {
     static final String UNDO_TIME = "Undo";
     static final String ENERGY_0 = "E: 0";
     static final String ENERGY_100 = "E: 100";
+    static final String FISH_TYPES = "Fish";
     static final String CLOCK_REAL = "Clock: real";
     static final String CLOCK_AT = "Clock: %s";
     static final String CLOCK_SHIFTED = "Clock: shifted";

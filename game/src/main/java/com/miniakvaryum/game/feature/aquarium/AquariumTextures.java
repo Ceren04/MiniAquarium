@@ -2,8 +2,13 @@ package com.miniakvaryum.game.feature.aquarium;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.ShapeTextures.Tip;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * The images of the aquarium. Each one is a placeholder drawn in code, unless a file with the
@@ -24,6 +29,11 @@ import com.miniakvaryum.game.core.ui.ShapeTextures.Tip;
  *   background     1280 x 720 (drawn stretched)  none (water + sand rectangles)  assets/background.png
  * </pre>
  * All fish images are drawn for a fish that faces RIGHT; facing left is done by mirroring.
+ *
+ * <p>Fish types (D-093): each fish has a {@code FishType}. A type can have its own four pictures in
+ * {@code assets/fish/<type>/} (for example {@code assets/fish/blue/body.png}, same sizes and joints as
+ * below); a part without its own file is the clown fish picture above in the type's color, see
+ * {@link #lookOf}. The clown fish uses the pictures directly in {@code assets/fish/}.
  *
  * <p>Art notes: the tail joins the body at the middle of its RIGHT edge; the pectoral fin joins
  * the body at the middle of its RIGHT edge and points back (left). The head is the front of the
@@ -67,10 +77,9 @@ final class AquariumTextures {
         new Color(0.40f, 0.70f, 0.25f, 1f), new Color(0.20f, 0.45f, 0.85f, 1f),
     };
 
-    final Texture body;
-    final Texture head;
-    final Texture tail;
-    final Texture pectoralFin;
+    private final ShapeTextures shapes;
+    /** The pictures of each fish type, loaded the first time a fish of that type is drawn. */
+    private final Map<FishType, FishLook> looks = new EnumMap<>(FishType.class);
     /** Bubble pictures from the biggest (0) to the smallest (8); see BubbleField. */
     final Texture[] bubbles;
 
@@ -79,11 +88,7 @@ final class AquariumTextures {
     final Texture[] pellets;
 
     AquariumTextures(ShapeTextures shapes) {
-        body = shapes.fileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY));
-        head = shapes.fileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD));
-        tail = shapes.fileOr("fish/tail.png", () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, Tip.RIGHT));
-        pectoralFin = shapes.fileOr("fish/pectoral_fin.png",
-                () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, Tip.LEFT));
+        this.shapes = shapes;
         background = shapes.fileOr("background.png", () -> null);
         bubbles = new Texture[BUBBLE_COUNT];
         for (int i = 0; i < bubbles.length; i++) {
@@ -96,5 +101,38 @@ final class AquariumTextures {
             pellets[i] = shapes.fileOr("pellets/pellet_" + PELLET_FILES[i] + ".png",
                     () -> shapes.circle(12, placeholderColor));
         }
+    }
+
+    /**
+     * The pictures of a fish type (D-093). A type uses its own files in {@code assets/fish/<type>/}
+     * (for example {@code fish/blue/body.png}) where they exist; a missing part is the clown fish
+     * picture of {@code assets/fish/} turned to the type's color ({@link FishColors}); without that
+     * too, a plain shape in the type's color.
+     */
+    FishLook lookOf(FishType type) {
+        return looks.computeIfAbsent(type, this::load);
+    }
+
+    private FishLook load(FishType type) {
+        float shift = FishColors.hueShiftOf(type);
+        return new FishLook(
+                part(type, "body.png", shift, () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, tinted(BODY, shift))),
+                part(type, "head.png", shift, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, tinted(HEAD, shift))),
+                part(type, "tail.png", shift,
+                        () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, tinted(TAIL, shift), Tip.RIGHT)),
+                part(type, "pectoral_fin.png", shift, () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT,
+                        tinted(PECTORAL_FIN, shift), Tip.LEFT)));
+    }
+
+    private Texture part(FishType type, String file, float shift, Supplier<Texture> shape) {
+        String own = "fish/" + type.name().toLowerCase(Locale.ROOT) + "/" + file;
+        String clown = "fish/" + file;
+        return shapes.fileOr(own, () -> shift == 0f
+                ? shapes.fileOr(clown, shape)
+                : shapes.recoloredFileOr(clown, pixel -> FishColors.shiftHue(pixel, shift), shape));
+    }
+
+    private static Color tinted(Color color, float shift) {
+        return new Color(FishColors.shiftHue(Color.rgba8888(color), shift));
     }
 }
