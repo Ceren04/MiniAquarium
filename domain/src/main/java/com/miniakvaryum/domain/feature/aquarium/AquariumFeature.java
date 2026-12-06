@@ -1,6 +1,8 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.module.DomainFeature;
 import com.miniakvaryum.domain.core.module.FeatureContext;
@@ -12,7 +14,6 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
-import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
@@ -41,7 +42,8 @@ public final class AquariumFeature implements DomainFeature {
     /** Feature id and key of the save section. Never change it. */
     public static final String ID = "aquarium";
 
-    private static final int SECTION_VERSION = 1;
+    /** 1: id, name, feedCount, aquariumMillis. 2: plus fishType, a number from 1 (D-093). */
+    private static final int SECTION_VERSION = 2;
 
     private final AquariumConfig config;
     private final Gson gson = new Gson();
@@ -111,8 +113,8 @@ public final class AquariumFeature implements DomainFeature {
     private List<FishData> newGameFish(FeatureContext ctx) {
         List<FishData> fish = new ArrayList<>();
         for (int i = 0; i < config.fish().initialFishCount(); i++) {
-            // The fish of a new game get different types, so they look different (D-093).
-            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishType.forNewFish(i)));
+            // The fish of a new game get types 1, 2, 3 ..., so they look different (D-093).
+            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishData.FIRST_FISH_TYPE + i));
         }
         return fish;
     }
@@ -126,12 +128,28 @@ public final class AquariumFeature implements DomainFeature {
     }
 
     private List<FishData> readSection(SaveSection section) {
-        Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION).migrate(section.version(), section.data()),
+        Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION)
+                .step(1, AquariumFeature::addFishTypes).migrate(section.version(), section.data()),
                 Section.class);
         if (parsed == null || parsed.fish() == null) {
             throw new IllegalStateException("The '" + ID + "' section of the save file has no fish list");
         }
         return parsed.fish();
+    }
+
+    /**
+     * Version 1 to 2: every fish gets type 1. A fish type that a test build wrote as a name (for
+     * example "BLUE") is replaced too, so the number can be read.
+     */
+    private static JsonElement addFishTypes(JsonElement json) {
+        if (json.isJsonObject() && json.getAsJsonObject().get("fish") instanceof JsonArray fish) {
+            for (JsonElement one : fish) {
+                if (one.isJsonObject()) {
+                    one.getAsJsonObject().addProperty("fishType", FishData.FIRST_FISH_TYPE);
+                }
+            }
+        }
+        return json;
     }
 
     /** Shape of the save section: {@code { "fish": [ ... ] }}. */

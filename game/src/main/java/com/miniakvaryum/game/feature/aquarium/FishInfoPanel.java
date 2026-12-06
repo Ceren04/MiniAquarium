@@ -3,12 +3,16 @@ package com.miniakvaryum.game.feature.aquarium;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.WorldConfig;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
@@ -22,13 +26,17 @@ import java.util.function.ToIntFunction;
 
 /**
  * The info card of one fish (D-090, D-091): shown only after a tap on that fish, it floats next to it
- * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
+ * (it stays there while it is open, D-093). It is small and shows everything as bars, so a child who cannot read numbers yet
  * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
  * aquarium), the hunger of this fish, and how good the water is. Each bar is green, yellow or red,
  * and its percentage stands next to it.
  *
- * <p>It is a world layer in front of the dirt and is not touchable: a tap on it falls through to the
- * aquarium, which closes it.
+ * <p>Below the bars, the skin row shows the fish's model (D-093) between two arrows; the arrows
+ * switch to the previous or next model, and "3/12" tells which one it is.
+ *
+ * <p>It is a world layer in front of the dirt. The world does not get scene2d touches, so the aquarium's
+ * tap handler asks {@link #arrowAt} and {@link #covers}: an arrow changes the model, a tap elsewhere on
+ * the card does nothing, and a tap outside it closes it.
  */
 final class FishInfoPanel extends Table {
 
@@ -38,6 +46,12 @@ final class FishInfoPanel extends Table {
     private static final float ROW_GAP = 5f;
     /** Space under the top bar, which floats over the water. */
     private static final float TOP_BAR_SPACE = 92f;
+
+    /** The fish picture in the skin row, and how far around an arrow a tap still counts. */
+    private static final float SKIN_WIDTH = 60f;
+    private static final float SKIN_HEIGHT = 38f;
+    private static final float ARROW_GAP = 8f;
+    private static final float ARROW_SLOP = 10f;
 
     private static final Color GOOD = UiTheme.SUCCESS;
     private static final Color OK = UiTheme.REWARD;
@@ -52,6 +66,12 @@ final class FishInfoPanel extends Table {
     private final Label moodNumber;
     private final Label hungerNumber;
     private final Label waterNumber;
+    private final AquariumTextures textures;
+    private final Image arrowLeft;
+    private final Image arrowRight;
+    private final Image skinPicture;
+    private final Label skinNumber;
+    private final Vector2 scratch = new Vector2();
 
     private FishEntity fish;
 
@@ -61,14 +81,16 @@ final class FishInfoPanel extends Table {
     private int shownMood = -1;
     private int shownHunger = -1;
     private int shownWater = -1;
+    private int shownSkin = -1;
 
     /**
      * @param levels level of a fish
      * @param names  the name shown for a fish ("Fish 1" without a name)
      */
     FishInfoPanel(Skin skin, MoodService moods, WorldConfig world, ToIntFunction<FishEntity> levels,
-            Function<FishEntity, String> names) {
+            Function<FishEntity, String> names, AquariumTextures textures) {
         this.moods = moods;
+        this.textures = textures;
         this.world = world;
         this.levels = levels;
         this.names = names;
@@ -88,6 +110,20 @@ final class FishInfoPanel extends Table {
         addRow(skin, AquariumStrings.MOOD, this::moodRatio, this::moodColor, moodNumber);
         addRow(skin, AquariumStrings.HUNGER, this::hungerRatio, this::hungerColor, hungerNumber);
         addRow(skin, AquariumStrings.WATER, this::waterRatio, this::waterColor, waterNumber);
+
+        // The skin row: arrows left and right of the fish's picture change its model (D-093).
+        arrowLeft = new Image(textures.arrowLeft);
+        arrowRight = new Image(textures.arrowRight);
+        skinPicture = new Image();
+        skinPicture.setScaling(Scaling.fit);
+        skinNumber = label(skin, "", UiSkin.SOFT);
+        Table picker = new Table();
+        picker.add(arrowLeft).size(AquariumTextures.ARROW_WIDTH, AquariumTextures.ARROW_HEIGHT).padRight(ARROW_GAP);
+        picker.add(skinPicture).size(SKIN_WIDTH, SKIN_HEIGHT);
+        picker.add(arrowRight).size(AquariumTextures.ARROW_WIDTH, AquariumTextures.ARROW_HEIGHT).padLeft(ARROW_GAP);
+        add(label(skin, AquariumStrings.SKIN, UiSkin.SOFT)).padTop(ROW_GAP).padRight(8);
+        add(picker).padTop(ROW_GAP).padRight(6);
+        add(skinNumber).right().minWidth(40).padTop(ROW_GAP).row();
     }
 
     private void addRow(Skin skin, String name, DoubleSupplier ratio, Supplier<Color> color, Label number) {
@@ -103,14 +139,40 @@ final class FishInfoPanel extends Table {
         shownMood = -1;
         shownHunger = -1;
         shownWater = -1;
+        shownSkin = -1;
         refresh();
         setVisible(true);
-        follow();
+        placeNextToFish();
     }
 
     void hide() {
         fish = null;
         setVisible(false);
+    }
+
+    /**
+     * Which skin arrow a tap at (x, y) hits, in the coordinates of the world: -1 the left one, +1 the
+     * right one, 0 none (also when the card is closed). A tap a little next to an arrow still counts.
+     */
+    int arrowAt(float x, float y) {
+        if (!isVisible() || fish == null) {
+            return 0;
+        }
+        if (near(arrowLeft, x, y)) {
+            return -1;
+        }
+        return near(arrowRight, x, y) ? 1 : 0;
+    }
+
+    /** Is (x, y), in world coordinates, on the open card? */
+    boolean covers(float x, float y) {
+        return isVisible() && x >= getX() && x <= getX() + getWidth() && y >= getY() && y <= getY() + getHeight();
+    }
+
+    private boolean near(Image arrow, float x, float y) {
+        Vector2 corner = arrow.localToAscendantCoordinates(getParent(), scratch.set(0, 0));
+        return x >= corner.x - ARROW_SLOP && x <= corner.x + arrow.getWidth() + ARROW_SLOP
+                && y >= corner.y - ARROW_SLOP && y <= corner.y + arrow.getHeight() + ARROW_SLOP;
     }
 
     /** The fish whose card is open, or null. */
@@ -122,8 +184,9 @@ final class FishInfoPanel extends Table {
     public void act(float delta) {
         super.act(delta);
         if (fish != null) {
+            // The card stays where it opened, so a child can hit the skin arrows while the fish
+            // swims on (D-093); the picture in the skin row shows which fish it belongs to.
             refresh();
-            follow();
         }
     }
 
@@ -154,12 +217,20 @@ final class FishInfoPanel extends Table {
             waterNumber.setText(water + "%");
             changed = true;
         }
+        int type = FishModels.shownType(fish.fishType());
+        if (type != shownSkin) {
+            shownSkin = type;
+            skinPicture.setDrawable(new TextureRegionDrawable(textures.model(type)));
+            skinNumber.setText(type + "/" + FishModels.count());
+            changed = true;
+        }
         if (changed) {
             pack();
         }
     }
 
-    private void follow() {
+    /** Puts the card next to the fish, where it is when the card opens. */
+    private void placeNextToFish() {
         Vec2 at = fish.state().position();
         float size = FishAnimationMath.levelScale(levels.applyAsInt(fish));
         FishInfoMath.Spot spot = FishInfoMath.place(at.x(), at.y(), size, getWidth(), getHeight(),

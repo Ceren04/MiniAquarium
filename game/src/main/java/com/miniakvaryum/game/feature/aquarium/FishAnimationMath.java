@@ -4,7 +4,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
 
 /**
- * The pure math of the fish animation. It uses no libGDX class, so it can be unit tested
+ * The pure math of the fish animation (one picture per fish, D-093). It uses no libGDX class, so it can be unit tested
  * without a window (see {@code FishAnimationMathTest}).
  *
  * <p>The animation is driven by a <b>phase</b> in radians (0 up to 2 PI) instead of by a running
@@ -16,29 +16,16 @@ final class FishAnimationMath {
 
     private static final double TWO_PI = 2 * Math.PI;
 
-    /**
-     * Maximum angle in degrees by which the tail turns away from the camera. The game is a side
-     * view, so a sideways (left-right) tail beat is seen as a shortening of the tail. The angle
-     * is deliberately larger than a real fish's so the effect is visible on a tablet.
-     */
-    private static final double TAIL_SWING_DEG = 50.0;
-    private static final float PECTORAL_AMPLITUDE_DEG = 15f;
-
-    /**
-     * The head never turns further than this from straight ahead. The head is a separate part that
-     * turns around the neck, so a larger angle would open a gap between head and body.
-     */
-    static final float MAX_HEAD_TURN_DEG = 15f;
+    /** How far a fish model turns back and forth while it swims, in degrees. */
+    private static final double WOBBLE_DEG = 4.0;
+    /** How much a fish model squashes and stretches while it swims (0.03 = 3 percent). */
+    private static final double STRETCH = 0.03;
 
     /**
      * The whole fish tilts up or down toward where it swims, at most this far. A cartoon fish that swims
      * straight up at 25 degrees still reads as "going up", and a larger tilt would look like it is falling over.
      */
     static final float MAX_BODY_PITCH_DEG = 25f;
-
-    /** How far the head sways while an idle fish looks around, and how fast (swings per second). */
-    private static final float IDLE_SWAY_DEG = 7f;
-    static final float IDLE_SWAY_HZ = 0.35f;
 
     /** Size of a fish per level (index 0 = level 1). */
     private static final float[] LEVEL_SCALE = {1.0f, 1.2f, 1.4f};
@@ -108,23 +95,20 @@ final class FishAnimationMath {
     }
 
     /**
-     * Returns the horizontal scale of the tail, between {@code cos(50 deg)} (about 0.64) and 1.
-     *
-     * <p>The tail swings sideways by {@code 50 * sin(phase)} degrees. Seen from the side, a tail
-     * that is turned by that angle looks {@code cos(angle)} times as long. It is shortest at both
-     * ends of the swing and full length in the middle, so the scale pulses twice per swing.
+     * Returns how far the fish picture turns around its center while swimming: {@code 4 * sin(phase)}
+     * degrees. A fish model is one picture (D-093), so this small turn stands for the tail beat.
      */
-    static float tailScaleX(float phaseRad) {
-        double swingDeg = TAIL_SWING_DEG * Math.sin(phaseRad);
-        return (float) Math.cos(Math.toRadians(swingDeg));
+    static float modelWobbleDeg(float phaseRad) {
+        return (float) (WOBBLE_DEG * Math.sin(phaseRad));
     }
 
     /**
-     * Returns the rotation of the pectoral fin in degrees: {@code 15 * sin(phase + PI / 2)}.
-     * The fin is a quarter swing ahead of the tail.
+     * Returns the horizontal scale of the fish picture while swimming, between 0.97 and 1.03; the
+     * actor uses {@code 2 - stretch} vertically, so the picture keeps its area. It pulses twice per
+     * swing, once at each end of the wobble, like a tail that is beating.
      */
-    static float pectoralFinAngleDeg(float phaseRad) {
-        return (float) (PECTORAL_AMPLITUDE_DEG * Math.sin(phaseRad + Math.PI / 2));
+    static float modelStretch(float phaseRad) {
+        return (float) (1 + STRETCH * Math.sin(2 * phaseRad));
     }
 
     /**
@@ -136,34 +120,6 @@ final class FishAnimationMath {
         double forward = Math.max(velocityX * facing, 0);
         double degrees = Math.toDegrees(Math.atan2(velocityY, forward));
         return (float) Math.max(-MAX_BODY_PITCH_DEG, Math.min(MAX_BODY_PITCH_DEG, degrees));
-    }
-
-    /**
-     * Returns the angle in degrees by which the head must turn, <b>relative to the body</b>, to look at a point.
-     * Positive means the front of the head goes up.
-     *
-     * <p>The head turns in the body's frame. If the whole fish is already tilted by {@code bodyPitchDeg}, the head only
-     * has to cover the rest of the angle; otherwise it would turn twice and overshoot.
-     *
-     * <p>Everything is measured in the fish's own frame, so it works for a fish facing left as well. A target behind
-     * the fish gives 0 (the head stays in line with the body), because a fish cannot look backward; the brain turns
-     * the whole fish at the start of its next action.
-     */
-    static float headTurnToward(int facing, float bodyPitchDeg,
-                                double fishX, double fishY, double targetX, double targetY) {
-        double forward = (targetX - fishX) * facing;
-        double up = targetY - fishY;
-        if (forward <= 0) {
-            return 0f;
-        }
-        double toTarget = Math.toDegrees(Math.atan2(up, forward));
-        double relative = toTarget - bodyPitchDeg;
-        return (float) Math.max(-MAX_HEAD_TURN_DEG, Math.min(MAX_HEAD_TURN_DEG, relative));
-    }
-
-    /** Returns the head angle of an idle fish that looks around: a slow sway of 7 degrees up and down. */
-    static float idleHeadSwayDeg(float phaseRad) {
-        return (float) (IDLE_SWAY_DEG * Math.sin(phaseRad));
     }
 
     /**

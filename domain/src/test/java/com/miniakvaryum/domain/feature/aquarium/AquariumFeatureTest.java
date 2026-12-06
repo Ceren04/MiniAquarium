@@ -1,23 +1,27 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.miniakvaryum.domain.core.save.SaveData;
+import com.miniakvaryum.domain.core.save.SaveSection;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
-import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
 import com.miniakvaryum.domain.testsupport.TestGame;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Tests the wiring of the feature (install, save, load). The simulation rules have their own tests. */
@@ -41,9 +45,9 @@ class AquariumFeatureTest {
         List<FishEntity> fish = session.get(AquariumWorld.class).fish();
 
         assertThat(fish).extracting(FishEntity::toData).containsExactly(
-                new FishData("id-1", null, 0, 0, FishType.CLOWN),
-                new FishData("id-2", null, 0, 0, FishType.BLUE),
-                new FishData("id-3", null, 0, 0, FishType.YELLOW));
+                new FishData("id-1", null, 0, 0, 1),
+                new FishData("id-2", null, 0, 0, 2),
+                new FishData("id-3", null, 0, 0, 3));
         // Random 0 / 0.5 / 1 map to the lower-left corner, the middle and the upper-right corner.
         assertThat(fish.get(0).state().position()).isEqualTo(new Vec2(70, 115));
         assertThat(fish.get(1).state().position()).isEqualTo(new Vec2(640, 360));
@@ -154,7 +158,7 @@ class AquariumFeatureTest {
                 .getAsJsonObject().getAsJsonArray("fish").get(0).getAsJsonObject();
 
         assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis", "fishType");
-        assertThat(first.get("fishType").getAsString()).isEqualTo("CLOWN");
+        assertThat(first.get("fishType").getAsInt()).isEqualTo(1);
         assertThat(first.get("id").getAsString()).isEqualTo("id-1");
     }
 
@@ -178,36 +182,58 @@ class AquariumFeatureTest {
     void aChangedFishTypeIsSavedAndLoadedAgain() {
         GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
         AquariumWorld world = session.get(AquariumWorld.class);
-        assertThat(world.changeFishType("id-2", FishType.PINK)).isTrue();
+        assertThat(world.changeFishType("id-2", 7)).isTrue();
         session.saveNow();
 
         GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
 
         assertThat(restarted.get(AquariumWorld.class).fish()).extracting(FishEntity::fishType)
-                .containsExactly(FishType.CLOWN, FishType.PINK, FishType.YELLOW);
+                .containsExactly(1, 7, 3);
     }
 
     @Test
-    void fishFromASaveWithoutTypesOrWithAnUnknownTypeAreClownFish() {
+    void fishFromAVersionOneSaveAreTypeOne() {
         start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).saveNow();
-        JsonArray saved = game.store.lastSaved().sections().get("aquarium").data()
-                .getAsJsonObject().getAsJsonArray("fish");
-        saved.get(0).getAsJsonObject().remove("fishType");                 // a save from before D-093
-        saved.get(1).getAsJsonObject().addProperty("fishType", "DRAGON");  // a type of a newer version
+        SaveData saved = game.store.lastSaved();
+        JsonObject section = saved.sections().get("aquarium").data().getAsJsonObject();
+        JsonArray fish = section.getAsJsonArray("fish");
+        fish.get(0).getAsJsonObject().remove("fishType");                 // a save from before D-093
+        fish.get(1).getAsJsonObject().addProperty("fishType", "BLUE");    // a test build wrote names
+        Map<String, SaveSection> sections = new LinkedHashMap<>(saved.sections());
+        sections.put("aquarium", new SaveSection(1, section));
+        game.store.save(SaveData.of(saved.time(), sections));
 
         GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
 
         assertThat(restarted.get(AquariumWorld.class).fish()).extracting(FishEntity::fishType)
-                .containsExactly(FishType.CLOWN, FishType.CLOWN, FishType.YELLOW);
+                .containsExactly(1, 1, 1);
+    }
+
+    @Test
+    void aMissingOrTooSmallTypeIsTypeOne() {
+        assertThat(new FishData("f", null, 0, 0).fishType()).isEqualTo(FishData.FIRST_FISH_TYPE);
+        assertThat(new FishData("f", null, 0, 0, 0).fishType()).isEqualTo(1);
+        assertThat(new FishData("f", null, 0, 0, -4).fishType()).isEqualTo(1);
     }
 
     @Test
     void changingTheTypeOfAnUnknownFishOrToTheSameTypeChangesNothing() {
         AquariumWorld world = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
 
-        assertThat(world.changeFishType("nobody", FishType.PINK)).isFalse();
-        assertThat(world.changeFishType("id-1", FishType.CLOWN)).isFalse();
-        assertThat(world.fish()).extracting(FishEntity::fishType)
-                .containsExactly(FishType.CLOWN, FishType.BLUE, FishType.YELLOW);
+        assertThat(world.changeFishType("nobody", 5)).isFalse();
+        assertThat(world.changeFishType("id-1", 1)).isFalse();
+        assertThat(world.fish()).extracting(FishEntity::fishType).containsExactly(1, 2, 3);
+        assertThatThrownBy(() -> world.changeFishType("id-1", 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aFishKeepsItsTypeInTheSaveAndCanGetAnotherOne() {
+        FishEntity fish = new FishEntity(new FishData("f", "Nemo", 3, 10, 4), Vec2.ZERO);
+        assertThat(fish.fishType()).isEqualTo(4);
+
+        fish.setFishType(9);
+
+        assertThat(fish.toData()).isEqualTo(new FishData("f", "Nemo", 3, 10, 9));
+        assertThatThrownBy(() -> fish.setFishType(0)).isInstanceOf(IllegalArgumentException.class);
     }
 }

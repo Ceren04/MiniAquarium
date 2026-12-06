@@ -12,38 +12,32 @@ class FishInfoMathTest {
     private static final float TOLERANCE = 1e-4f;
 
     @Test
-    void aTapOnTheBodyHeadOrTailHitsTheFish() {
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 500, 300)).isTrue();   // body center
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 569, 300)).isTrue();   // head
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 415, 300)).isTrue();   // tail end
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 572, 300)).isFalse();  // just past the head
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 500, 341)).isFalse();  // above the fins
-    }
-
-    @Test
-    void aFishFacingLeftHasItsHeadOnTheLeft() {
-        assertThat(FishInfoMath.hits(500, 300, -1, 1.0, 431, 300)).isTrue();  // head
-        assertThat(FishInfoMath.hits(500, 300, -1, 1.0, 585, 300)).isTrue();  // tail end
-        assertThat(FishInfoMath.hits(500, 300, -1, 1.0, 428, 300)).isFalse();
+    void aTapOnTheFishPictureHitsTheFish() {
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 500, 300)).isTrue();   // center
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 575, 300)).isTrue();   // right edge of the box
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 425, 300)).isTrue();   // left edge
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 577, 300)).isFalse();  // just outside
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 500, 348)).isTrue();   // top edge
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 500, 350)).isFalse();  // above the picture
     }
 
     @Test
     void aBiggerFishIsEasierToHit() {
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.0, 500, 350)).isFalse();
-        assertThat(FishInfoMath.hits(500, 300, 1, 1.4, 500, 350)).isTrue();   // 40 x 1.4 = 56
+        assertThat(FishInfoMath.hits(500, 300, 1.0, 500, 360)).isFalse();
+        assertThat(FishInfoMath.hits(500, 300, 1.4, 500, 360)).isTrue();   // 48 x 1.4 = 67
     }
 
     @Test
     void theCardGoesAboveTheFishCentered() {
         FishInfoMath.Spot spot = FishInfoMath.place(640, 300, 1.0, 300, 150, 1280, 628, 12);
         assertThat(spot.x()).isCloseTo(490f, within(TOLERANCE));
-        assertThat(spot.y()).isCloseTo(352f, within(TOLERANCE));               // 300 + 40 + 12
+        assertThat(spot.y()).isCloseTo(360f, within(TOLERANCE));               // 300 + 48 + 12
     }
 
     @Test
     void nearTheTopTheCardGoesBelowTheFish() {
         FishInfoMath.Spot spot = FishInfoMath.place(640, 500, 1.0, 300, 150, 1280, 628, 12);
-        assertThat(spot.y()).isCloseTo(298f, within(TOLERANCE));               // 500 - 40 - 12 - 150
+        assertThat(spot.y()).isCloseTo(290f, within(TOLERANCE));               // 500 - 48 - 12 - 150
     }
 
     @Test
