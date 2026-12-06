@@ -1,51 +1,55 @@
 package com.miniakvaryum.domain.feature.aquarium.api.fish;
 
-import static org.assertj.core.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Disabled;
+import com.miniakvaryum.domain.feature.aquarium.FishConfig;
 import org.junit.jupiter.api.Test;
 
 /**
- * Required tests for fish levels (specification section 7.7).
- *
- * <p>How to work here: remove the {@code @Disabled} line of the class, then replace each
- * {@code fail(...)} with a real test. Use {@code FishConfig.defaults()}.
+ * Required tests for fish levels (specification section 7.7), with {@code FishConfig.defaults()}:
+ * level 2 needs 20 feeds and 48 h, level 3 needs 100 feeds and 300 h.
  */
-@Disabled("TODO: enable when LevelRules is implemented")
 class LevelRulesTest {
+
+    private static final FishConfig CONFIG = FishConfig.defaults();
+    private static final long HOUR = 3_600_000L;
+
+    private static int level(int feeds, long millis) {
+        return LevelRules.levelOf(feeds, millis, CONFIG);
+    }
 
     @Test
     void newFishIsLevelOne() {
-        fail("TODO: write this test");
+        assertThat(level(0, 0)).isEqualTo(1);
     }
 
     @Test
     void levelTwoNeedsTwentyFeeds() {
-        // 19 feeds with 48 h is level 1; 20 feeds with 48 h is level 2.
-        fail("TODO: write this test");
+        assertThat(level(19, 48 * HOUR)).isEqualTo(1);
+        assertThat(level(20, 48 * HOUR)).isEqualTo(2);
     }
 
     @Test
     void levelTwoNeedsFortyEightHours() {
-        // 20 feeds with 47 h is level 1; 20 feeds with 48 h is level 2.
-        fail("TODO: write this test");
+        assertThat(level(20, 47 * HOUR)).isEqualTo(1);
+        assertThat(level(20, 48 * HOUR)).isEqualTo(2);
     }
 
     @Test
     void levelThreeNeedsHundredFeeds() {
-        // 99 feeds with 300 h is level 2; 100 feeds with 300 h is level 3.
-        fail("TODO: write this test");
+        assertThat(level(99, 300 * HOUR)).isEqualTo(2);
+        assertThat(level(100, 300 * HOUR)).isEqualTo(3);
     }
 
     @Test
     void levelThreeNeedsThreeHundredHours() {
-        // 100 feeds with 299 h is level 2; 100 feeds with 300 h is level 3.
-        fail("TODO: write this test");
+        assertThat(level(100, 299 * HOUR)).isEqualTo(2);
+        assertThat(level(100, 300 * HOUR)).isEqualTo(3);
     }
 
     @Test
     void partOfAnHourDoesNotCount() {
-        // 47 h 59 min 59 s is still 47 hours.
-        fail("TODO: write this test");
+        long almost48 = 48 * HOUR - 1_000;   // 47 h 59 min 59 s
+        assertThat(level(20, almost48)).isEqualTo(1);
     }
 }

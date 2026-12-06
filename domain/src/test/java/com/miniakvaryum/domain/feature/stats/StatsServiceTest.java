@@ -3,6 +3,8 @@ package com.miniakvaryum.domain.feature.stats;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.miniakvaryum.domain.core.session.GameSession;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.dirt.api.AquariumCleaned;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
@@ -66,6 +68,17 @@ class StatsServiceTest {
         Stats after = game.startFullGame().get(StatsService.class).snapshot();
         assertThat(after.cleanings()).isEqualTo(2);
         assertThat(after.daysPlayed()).isEqualTo(2);
+    }
+
+    @Test
+    void bestLevelIsTheHighestFishLevel() {
+        GameSession session = game.startFullGame();
+        FishEntity fish = session.get(AquariumWorld.class).fish().get(0);
+        for (int i = 0; i < 20; i++) {
+            fish.recordFeeding();
+        }
+        fish.addAquariumMillis(48 * 3_600_000L);    // 20 feeds and 48 h: level 2
+        assertThat(session.get(StatsService.class).snapshot().bestLevel()).isEqualTo(2);
     }
 
     @Test

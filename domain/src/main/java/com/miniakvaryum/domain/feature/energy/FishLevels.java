@@ -5,9 +5,8 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 /**
  * Where the energy feature gets the level of a fish from.
  *
- * <p>Fish levels ({@code LevelRules.levelOf}) are not written yet (package V10, see D-030), so
- * the game uses {@link #ALL_LEVEL_ONE}. When levels exist, only the line in
- * {@code DomainFeatures} that creates the energy feature changes.
+ * <p>The game passes the real levels ({@code LevelRules.levelOf}, see {@code DomainFeatures} and
+ * D-086); {@link #ALL_LEVEL_ONE} is left for tests that want a fixed rate.
  */
 @FunctionalInterface
 public interface FishLevels {
