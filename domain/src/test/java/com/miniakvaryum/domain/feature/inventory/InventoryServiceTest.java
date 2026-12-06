@@ -18,6 +18,8 @@ import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
 import com.miniakvaryum.domain.feature.inventory.api.InventoryState;
 import com.miniakvaryum.domain.feature.inventory.api.ItemBought;
 import com.miniakvaryum.domain.feature.inventory.api.ItemCategory;
+import com.miniakvaryum.domain.feature.inventory.api.MoveResult;
+import com.miniakvaryum.domain.feature.inventory.api.SetFish;
 import com.miniakvaryum.domain.feature.inventory.api.PlacedDecoration;
 import com.miniakvaryum.domain.feature.inventory.api.PurchaseResult;
 import com.miniakvaryum.domain.feature.inventory.api.PurchaseStatus;
@@ -59,7 +61,7 @@ class InventoryServiceTest {
     /** Starts (or restarts) the game; the aquarium draws two random numbers per saved fish. */
     private GameSession start() {
         int fish = session == null ? AquariumConfig.defaults().fish().initialFishCount()
-                : session.get(AquariumWorld.class).fish().size();
+                : session.get(AquariumWorld.class).allFish().size();
         for (int i = 0; i < fish * 2; i++) {
             game.random.doubles(0.5);
         }
@@ -361,6 +363,148 @@ class InventoryServiceTest {
         assertThat(laterWallet.balance(Currency.COIN)).isEqualTo(500 - 100 - 80 - 60 - 35 - 35 - 40);
     }
 
+    // ------------------------------------------------------------ resting fish (D-090)
+
+    @Test
+    void aFishCanRestInTheBagAndComeBack() {
+        AquariumWorld world = session.get(AquariumWorld.class);
+        String fish = inventory.fishIds().get(1);
+
+        assertThat(inventory.putInBag(fish)).isEqualTo(MoveResult.MOVED);
+
+        assertThat(inventory.fishIds()).hasSize(2).doesNotContain(fish);
+        assertThat(inventory.restingFishIds()).containsExactly(fish);
+        assertThat(inventory.allFishIds()).hasSize(3);
+        assertThat(world.fish()).hasSize(2);
+        assertThat(world.isResting(fish)).isTrue();
+        assertThat(inventory.aquariumFull()).isFalse();
+
+        assertThat(inventory.putInAquarium(fish)).isEqualTo(MoveResult.MOVED);
+        assertThat(inventory.restingFishIds()).isEmpty();
+        // Back in its old place in the fixed order.
+        assertThat(inventory.fishIds()).isEqualTo(inventory.allFishIds());
+    }
+
+    @Test
+    void theLastFishStaysInTheWater() {
+        List<String> fish = inventory.fishIds();
+        inventory.putInBag(fish.get(0));
+        inventory.putInBag(fish.get(1));
+
+        assertThat(inventory.putInBag(fish.get(2))).isEqualTo(MoveResult.LAST_FISH);
+
+        assertThat(inventory.fishIds()).containsExactly(fish.get(2));
+    }
+
+    @Test
+    void aRestingFishNeedsAFreePlaceToComeBack() {
+        giveCoins(500);
+        String resting = inventory.fishIds().get(0);
+        inventory.putInBag(resting);
+        // Its place is free now, so a new fish can be bought into it.
+        assertThat(inventory.buy(InventoryConfig.BASIC_FISH).bought()).isTrue();
+
+        assertThat(inventory.putInAquarium(resting)).isEqualTo(MoveResult.AQUARIUM_FULL);
+        assertThat(inventory.restingFishIds()).containsExactly(resting);
+
+        inventory.buyCapacity();
+        assertThat(inventory.putInAquarium(resting)).isEqualTo(MoveResult.MOVED);
+        assertThat(inventory.fishIds()).hasSize(4);
+    }
+
+    @Test
+    void movingNeedsAFishInTheRightPlace() {
+        String swimming = inventory.fishIds().get(0);
+
+        assertThatThrownBy(() -> inventory.putInAquarium(swimming)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> inventory.putInBag("no-such-fish")).isInstanceOf(IllegalArgumentException.class);
+        inventory.putInBag(swimming);
+        assertThatThrownBy(() -> inventory.putInBag(swimming)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aRestingFishKeepsItsAccessoryAndEverythingSurvivesARestart() {
+        giveCoins(100);
+        inventory.buy("acc.bow");
+        String fish = inventory.fishIds().get(2);
+        inventory.putInBag(fish);
+        inventory.wear("acc.bow", fish);              // a resting fish can be dressed too
+        List<String> order = inventory.allFishIds();
+        session.saveNow();
+
+        session = start();
+        InventoryService later = session.get(InventoryService.class);
+
+        assertThat(later.restingFishIds()).containsExactly(fish);
+        assertThat(later.allFishIds()).isEqualTo(order);
+        assertThat(later.fishIds()).hasSize(2);
+        assertThat(later.accessoryOf(fish)).hasValue("acc.bow");
+        assertThat(session.get(AquariumWorld.class).fish()).hasSize(2);
+    }
+
+    // ------------------------------------------------------------ part sets (D-091)
+
+    private void receiveSet(String set, int parts) {
+        String[] names = {"head", "body", "fin", "tail"};
+        for (int i = 0; i < parts; i++) {
+            inventory.receive("part." + set + "." + names[i]);
+        }
+    }
+
+    @Test
+    void theThreePartSetsHaveFourPartsEach() {
+        assertThat(inventory.partSets()).containsExactly("rainbow", "gold", "crystal");
+        assertThat(inventory.partsInSet("gold")).isEqualTo(4);
+    }
+
+    @Test
+    void aSetCanOnlyBePutTogetherWhenComplete() {
+        receiveSet("rainbow", 3);
+
+        assertThat(inventory.ownedParts("rainbow")).isEqualTo(3);
+        assertThat(inventory.canCombine("rainbow")).isFalse();
+        assertThat(inventory.setsReadyToCombine()).isEmpty();
+        assertThatThrownBy(() -> inventory.combine("rainbow")).isInstanceOf(IllegalArgumentException.class);
+
+        receiveSet("rainbow", 4);
+        assertThat(inventory.setsReadyToCombine()).containsExactly("rainbow");
+    }
+
+    @Test
+    void aCompleteSetBecomesAFishOnce() {
+        giveCoins(200);
+        inventory.buyCapacity();                     // a free place
+        receiveSet("gold", 4);
+
+        SetFish made = inventory.combine("gold");
+
+        assertThat(made.inBag()).isFalse();
+        assertThat(inventory.fishIds()).contains(made.fishId());
+        assertThat(inventory.lookOf(made.fishId())).hasValue("gold");
+        assertThat(inventory.isCombined("gold")).isTrue();
+        assertThat(inventory.ownedParts("gold")).isEqualTo(4);   // the parts stay in the collection
+        assertThat(inventory.canCombine("gold")).isFalse();
+        assertThatThrownBy(() -> inventory.combine("gold")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aSetFishWaitsInTheBagWhenTheAquariumIsFullAndEverythingSurvivesARestart() {
+        receiveSet("crystal", 4);
+
+        SetFish made = inventory.combine("crystal");
+
+        assertThat(made.inBag()).isTrue();
+        assertThat(inventory.restingFishIds()).containsExactly(made.fishId());
+        assertThat(inventory.lookOf(inventory.fishIds().get(0))).isEmpty();
+        session.saveNow();
+
+        session = start();
+        InventoryService later = session.get(InventoryService.class);
+        assertThat(later.isCombined("crystal")).isTrue();
+        assertThat(later.lookOf(made.fishId())).hasValue("crystal");
+        assertThat(later.restingFishIds()).containsExactly(made.fishId());
+    }
+
     /** A fish tank for tests of the service alone. */
     private static final class ListTank implements FishTank {
         private final List<String> fish = new ArrayList<>(List.of("a", "b", "c"));
@@ -371,8 +515,30 @@ class InventoryServiceTest {
         }
 
         @Override
-        public void addFish() {
-            fish.add("f" + fish.size());
+        public List<String> allFishIds() {
+            return fish;
+        }
+
+        @Override
+        public List<String> restingFishIds() {
+            return List.of();
+        }
+
+        @Override
+        public String addFish() {
+            String id = "f" + fish.size();
+            fish.add(id);
+            return id;
+        }
+
+        @Override
+        public void rest(String fishId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void wake(String fishId) {
+            throw new UnsupportedOperationException();
         }
     }
 }

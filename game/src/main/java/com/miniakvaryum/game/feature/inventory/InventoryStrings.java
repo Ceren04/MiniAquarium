@@ -41,6 +41,26 @@ final class InventoryStrings {
     static final String ALREADY_OWNED = "You already have it";
     static final String NOT_FOR_SALE = "This is not for sale";
 
+    static final String SWIMMING = "Swimming";
+    static final String RESTING = "Resting in the bag";
+    static final String INTO_BAG = "Into the bag";
+    static final String INTO_AQUARIUM = "Into the aquarium";
+    /** Use with String.format: number of resting fish. */
+    static final String IN_BAG = "In the bag: %d";
+    static final String LAST_FISH = "One fish must stay in the aquarium!";
+    static final String FULL_FOR_RESTING = "The aquarium is full. Put another fish in the bag or buy a new place!";
+
+    // Parça setleri (D-091)
+    static final String COMBINE = "Complete!";
+    static final String COMBINED = "Fish made!";
+    /** Use with String.format: set name ("Rainbow"). */
+    static final String UNLOCKED = "%s fish unlocked!";
+    static final String NOW_SWIMMING = "It is swimming in your aquarium now.";
+    static final String NOW_IN_BAG = "The aquarium is full, so it waits in your bag.";
+    static final String GREAT = "Great!";
+    /** Use with String.format: set name ("Rainbow"). */
+    static final String SET_FISH = "%s fish";
+
     static final String NOTHING_YET = "Nothing here yet. Have a look in the shop!";
     static final String NO_ACCESSORY = "No accessory";
     /** Use with String.format: fish name. */
