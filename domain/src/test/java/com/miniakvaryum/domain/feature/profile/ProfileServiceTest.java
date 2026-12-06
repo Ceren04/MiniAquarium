@@ -79,8 +79,9 @@ class ProfileServiceTest {
         TestGame game = new TestGame();
         GameSession session = game.startFullGame();
         ProfileService profile = session.get(ProfileService.class);
+        // A new account has one fish (D-110).
         String last = session.get(com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld.class).fish()
-                .get(2).id();
+                .get(0).id();
         profile.choose(last);
         session.saveNow();
         assertThat(game.startFullGame().get(ProfileService.class).favorite()).map(FishData::id).contains(last);

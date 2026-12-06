@@ -1,9 +1,12 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishContext;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class AquariumConfigTest {
@@ -51,10 +54,22 @@ class AquariumConfigTest {
     }
 
     @Test
+    void aNewGameNeedsAtLeastOneFish() {
+        FishConfig defaults = FishConfig.defaults();
+
+        assertThatThrownBy(() -> new FishConfig(List.of(), defaults.detectRange(), defaults.eatRange(),
+                defaults.slowSpeed(), defaults.dashSpeed(), defaults.slowDurationS(), defaults.dashDurationS(),
+                defaults.idleMinS(), defaults.idleMaxS(), defaults.eatDurationS(), defaults.level2Feeds(),
+                defaults.level2Hours(), defaults.level3Feeds(), defaults.level3Hours(), defaults.weights()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void defaultsHoldTheSpecificationValues() {
         AquariumConfig config = AquariumConfig.defaults();
 
-        assertThat(config.fish().initialFishCount()).isEqualTo(3);
+        assertThat(config.fish().initialFishCount()).isEqualTo(1);
+        assertThat(config.fish().initialFishTypes()).containsExactly(FishType.SALMON);
         assertThat(config.fish().detectRange()).isEqualTo(300);
         assertThat(config.fish().eatRange()).isEqualTo(70);
         assertThat(config.fish().level2Feeds()).isEqualTo(20);

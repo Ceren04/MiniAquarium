@@ -126,8 +126,8 @@ public final class AquariumFeature implements DomainFeature {
 
     private List<FishData> newGameFish(FeatureContext ctx) {
         List<FishData> fish = new ArrayList<>();
-        for (int i = 0; i < config.fish().initialFishCount(); i++) {
-            fish.add(new FishData(ctx.ids().next(), null, 0, 0, FishType.CLOWN));
+        for (FishType type : config.fish().initialFishTypes()) {
+            fish.add(new FishData(ctx.ids().next(), null, 0, 0, type));
         }
         return fish;
     }

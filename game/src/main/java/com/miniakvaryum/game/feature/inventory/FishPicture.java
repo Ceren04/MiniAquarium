@@ -5,11 +5,15 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.game.core.ui.FishArt;
+import com.miniakvaryum.game.core.ui.FishArt.Part;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
+import java.util.function.Supplier;
 
 /**
  * A whole fish (tail, body, pectoral fin, head) standing still in a box, for the fish cards of
- * the inventory. It looks like the fish in the aquarium.
+ * the inventory. It looks like the fish in the aquarium: the pictures of its type ({@link FishArt}).
  *
  * <p>The parts, sizes, offsets and drawing order are the same as in the aquarium's {@code FishActor}
  * and {@code AquariumTextures} and in the profile's {@code FishPortrait}. UI features may not import
@@ -45,23 +49,24 @@ final class FishPicture extends Group {
     private static final float FULL_WIDTH = BACK_EXTENT + FRONT_EXTENT;
 
     /**
+     * @param type   the kind of fish to draw
      * @param width  box width; the fish is made as big as fits, never bigger than in the aquarium
      * @param height box height
      */
-    FishPicture(ShapeTextures shapes, float width, float height) {
+    FishPicture(ShapeTextures shapes, FishType type, float width, float height) {
         setSize(width, height);
         setTouchable(Touchable.disabled);
         Group fish = new Group();
         // Arkadan öne: gövde kuyruğun eklemini, kafa yüzgecin eklemini örter.
-        add(fish, shapes.smoothFileOr("fish/tail.png",
+        add(fish, part(shapes, type, Part.TAIL,
                 () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, ShapeTextures.Tip.RIGHT)),
                 TAIL_OFFSET_X, 0f, TAIL_WIDTH, TAIL_HEIGHT);
-        add(fish, shapes.smoothFileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY)),
+        add(fish, part(shapes, type, Part.BODY, () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY)),
                 0f, 0f, BODY_WIDTH, BODY_HEIGHT);
-        add(fish, shapes.smoothFileOr("fish/pectoral_fin.png",
+        add(fish, part(shapes, type, Part.PECTORAL_FIN,
                 () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, ShapeTextures.Tip.LEFT)),
                 PECTORAL_FIN_OFFSET_X, PECTORAL_FIN_OFFSET_Y, PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT);
-        add(fish, shapes.smoothFileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
+        add(fish, part(shapes, type, Part.HEAD, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
                 HEAD_OFFSET_X, 0f, HEAD_WIDTH, HEAD_HEIGHT);
         // Kutuya sığacak kadar küçült; akvaryumdakinden büyük olmasın.
         float scale = Math.min(1f, Math.min(width / FULL_WIDTH, height / BODY_HEIGHT));
@@ -69,6 +74,11 @@ final class FishPicture extends Group {
         // Kuyruk burundan uzun, bu yüzden gövde merkezi kutu merkezinin biraz sağında durur.
         fish.setPosition(width / 2f + (BACK_EXTENT - FRONT_EXTENT) * scale / 2f, height / 2f);
         addActor(fish);
+    }
+
+    /** One part of the type, the default type's where it has none, the placeholder without any file. */
+    private static Texture part(ShapeTextures shapes, FishType type, Part part, Supplier<Texture> placeholder) {
+        return FishArt.loadSmooth(shapes, type.name(), FishType.DEFAULT.name(), part, placeholder);
     }
 
     /** Adds a part so that its center sits at the given offset from the body center. */
