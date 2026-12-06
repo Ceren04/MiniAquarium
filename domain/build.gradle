@@ -34,6 +34,7 @@ def coverageGatedPackages = [
         'com/miniakvaryum/domain/feature/trophies/**',
         'com/miniakvaryum/domain/feature/games/**',
         'com/miniakvaryum/domain/feature/bedtime/**',
+        'com/miniakvaryum/domain/feature/mood/**',
 ]
 
 tasks.named('test') {

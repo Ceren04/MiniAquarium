@@ -6,6 +6,7 @@ import com.miniakvaryum.domain.feature.aquarium.ActionWeights;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.aquarium.FishConfig;
 import com.miniakvaryum.domain.feature.aquarium.WorldConfig;
+import com.miniakvaryum.domain.feature.aquarium.api.bubble.BubbleField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.Pellet;
 import java.util.Objects;
@@ -50,12 +51,25 @@ public final class FishBrain {
      * @return {@link FishEvent#FINISHED_EATING} in the frame in which an EAT action ends
      */
     public FishEvent update(FishEntity fish, FoodField food, double dtSeconds) {
+        return update(fish, food, null, dtSeconds);
+    }
+
+    /**
+     * Like {@link #update(FishEntity, FoodField, double)}, with bubbles in the water: when a fish
+     * chooses a new action, has no pellet within detection range, but a bubble is within
+     * {@code attractRange}, it behaves as if food were detected and swims toward the nearest bubble
+     * (D-089). Food always wins over bubbles. Without bubbles nothing changes, also not the
+     * random draws.
+     *
+     * @param bubbles bubbles in the water, or null
+     */
+    public FishEvent update(FishEntity fish, FoodField food, BubbleField bubbles, double dtSeconds) {
         FishState state = fish.state();
         FishEvent event = FishEvent.NONE;
         if (state.remainingS() > 0) {
             event = advanceRunningAction(state, dtSeconds);
         } else {
-            startNewAction(fish, food);
+            startNewAction(fish, food, bubbles);
         }
         updateAttention(fish, food);
         return event;
@@ -109,17 +123,24 @@ public final class FishBrain {
 
     // ---------------------------------------------------------------- choosing an action
 
-    private void startNewAction(FishEntity fish, FoodField food) {
+    private void startNewAction(FishEntity fish, FoodField food, BubbleField bubbles) {
         FishState state = fish.state();
         Optional<Pellet> target = food.nearestFree(state.position());
         FishContext context = contextOf(state.position(), target);
+        Optional<Vec2> aim = context == FishContext.NORMAL ? Optional.empty() : target.map(Pellet::position);
+        if (context == FishContext.NORMAL && bubbles != null) {
+            Optional<Vec2> bubble = bubbles.nearest(state.position(), config.bubbles().attractRange());
+            if (bubble.isPresent()) {
+                // A bubble attracts like detected food (no EAT in that column).
+                context = FishContext.FOOD_DETECTED;
+                aim = bubble;
+            }
+        }
         ActionType action = drawAction(context);
 
         switch (action) {
-            case SLOW_MOVE -> startMove(state, action, fishConfig.slowSpeed(), fishConfig.slowDurationS(),
-                    context, target);
-            case DASH -> startMove(state, action, fishConfig.dashSpeed(), fishConfig.dashDurationS(),
-                    context, target);
+            case SLOW_MOVE -> startMove(state, action, fishConfig.slowSpeed(), fishConfig.slowDurationS(), aim);
+            case DASH -> startMove(state, action, fishConfig.dashSpeed(), fishConfig.dashDurationS(), aim);
             case IDLE -> startIdle(state);
             case EAT -> startEat(fish, food, target);
         }
@@ -155,11 +176,11 @@ public final class FishBrain {
 
     // ---------------------------------------------------------------- starting an action
 
-    private void startMove(FishState state, ActionType action, double speed, double durationS,
-                           FishContext context, Optional<Pellet> target) {
-        Vec2 direction = (context == FishContext.NORMAL || target.isEmpty())
+    /** @param aim where to swim (a detected pellet or a bubble), or empty for a random direction */
+    private void startMove(FishState state, ActionType action, double speed, double durationS, Optional<Vec2> aim) {
+        Vec2 direction = aim.isEmpty()
                 ? randomDirection()
-                : directionToward(state.position(), target.get());
+                : directionToward(state.position(), aim.get());
         direction = mirrorIfLeavingArea(state.position(), direction, speed * durationS);
 
         state.setAction(action);
@@ -174,8 +195,8 @@ public final class FishBrain {
         return new Vec2(Math.cos(angle), Math.sin(angle));
     }
 
-    private static Vec2 directionToward(Vec2 from, Pellet pellet) {
-        return pellet.position().minus(from).normalized();
+    private static Vec2 directionToward(Vec2 from, Vec2 to) {
+        return to.minus(from).normalized();
     }
 
     /** If the end point would be outside the swim area, mirror the offending component. */

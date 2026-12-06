@@ -7,14 +7,21 @@ import java.util.Objects;
  *
  * @param world size of the aquarium
  * @param fish  fish behavior and growth
- * @param food  pellet behavior
+ * @param food    pellet behavior
+ * @param bubbles bubbles from a tap into the water
  */
-public record AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food) {
+public record AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food, BubbleConfig bubbles) {
 
     public AquariumConfig {
         Objects.requireNonNull(world, "world");
         Objects.requireNonNull(fish, "fish");
         Objects.requireNonNull(food, "food");
+        Objects.requireNonNull(bubbles, "bubbles");
+    }
+
+    /** World, fish and food as given, bubbles with their default numbers. */
+    public AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food) {
+        this(world, fish, food, BubbleConfig.defaults());
     }
 
     /** The values from the specification. */

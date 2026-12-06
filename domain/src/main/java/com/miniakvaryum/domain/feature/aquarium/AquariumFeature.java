@@ -1,6 +1,7 @@
 package com.miniakvaryum.domain.feature.aquarium;
 
 import com.google.gson.Gson;
+import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.module.DomainFeature;
 import com.miniakvaryum.domain.core.module.FeatureContext;
 import com.miniakvaryum.domain.core.save.SaveMigrator;
@@ -10,13 +11,17 @@ import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -24,7 +29,7 @@ import java.util.Optional;
  * Aquarium feature: the fish, the pellets and the simulation that moves them.
  *
  * <p>Provides: {@link AquariumWorld}, {@link FoodService}. Requires: {@link Wallet} (economy).
- * Publishes: {@link FishFed}.
+ * Publishes: {@link FishFed}, {@link FishLeveledUp}.
  *
  * <p>The wiring in this class is complete: it creates or loads the fish, credits offline time
  * to their age and saves them. The rules live in the classes under {@code api}, which are
@@ -39,7 +44,10 @@ public final class AquariumFeature implements DomainFeature {
 
     private final AquariumConfig config;
     private final Gson gson = new Gson();
+    /** Last level seen per fish id; runtime only, levels are never saved. */
+    private final Map<String, Integer> knownLevels = new HashMap<>();
     private AquariumWorld world;
+    private EventBus events;
 
     public AquariumFeature(AquariumConfig config) {
         this.config = Objects.requireNonNull(config, "config");
@@ -57,6 +65,9 @@ public final class AquariumFeature implements DomainFeature {
         // Positions are never saved: every fish gets a fresh random position at start-up.
         List<FishEntity> fish = new ArrayList<>();
         for (FishData one : data) {
+            // The level before the offline time: a level reached while the app was closed is
+            // announced after the first frame, when the UI listens.
+            knownLevels.put(one.id(), LevelRules.levelOf(one.feedCount(), one.aquariumMillis(), config.fish()));
             FishEntity entity = new FishEntity(one, randomPosition(ctx.random()));
             // Time that passed while the app was closed counts as time in the aquarium.
             entity.addAquariumMillis(ctx.creditedGap().millis());
@@ -67,6 +78,7 @@ public final class AquariumFeature implements DomainFeature {
         FoodService foodService = new FoodService(field, ctx.require(Wallet.class), ctx.time(), ctx.ids(),
                 config, ctx.events());
         world = new AquariumWorld(config, fish, field, foodService, new FishBrain(config, ctx.random()));
+        events = ctx.events();
 
         ctx.provide(AquariumWorld.class, world);
         ctx.provide(FoodService.class, foodService);
@@ -75,6 +87,18 @@ public final class AquariumFeature implements DomainFeature {
     @Override
     public void tick(double dtSeconds) {
         world.update(dtSeconds);
+        announceLevelUps();
+    }
+
+    /** Publishes {@link FishLeveledUp} for every fish whose level went up since the last frame. */
+    private void announceLevelUps() {
+        for (FishEntity one : world.fish()) {
+            int level = world.levelOf(one);
+            Integer known = knownLevels.put(one.id(), level);
+            if (known != null && level > known) {
+                events.publish(new FishLeveledUp(one.id(), level));
+            }
+        }
     }
 
     @Override

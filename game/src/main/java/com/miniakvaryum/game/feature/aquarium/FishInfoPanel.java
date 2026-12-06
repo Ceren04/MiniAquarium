@@ -1,0 +1,230 @@
+package com.miniakvaryum.game.feature.aquarium;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.Widget;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.miniakvaryum.domain.core.util.Vec2;
+import com.miniakvaryum.domain.feature.aquarium.WorldConfig;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.mood.api.MoodService;
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
+
+/**
+ * The info card of one fish (D-090, D-091): shown only after a tap on that fish, it floats next to it
+ * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
+ * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
+ * aquarium), the hunger of this fish, and how clean the water is. Each bar is green, yellow or red,
+ * and its percentage stands next to it.
+ *
+ * <p>It is a world layer in front of the dirt and is not touchable: a tap on it falls through to the
+ * aquarium, which closes it.
+ */
+final class FishInfoPanel extends Table {
+
+    private static final float BAR_WIDTH = 104f;
+    private static final float BAR_HEIGHT = 12f;
+    private static final float TEXT_SCALE = 0.68f;
+    private static final float ROW_GAP = 5f;
+    /** Space under the top bar, which floats over the water. */
+    private static final float TOP_BAR_SPACE = 92f;
+
+    private static final Color GOOD = UiTheme.SUCCESS;
+    private static final Color OK = UiTheme.REWARD;
+    private static final Color BAD = Color.valueOf("F07C6C");
+
+    private final MoodService moods;
+    private final WorldConfig world;
+    private final ToIntFunction<FishEntity> levels;
+    private final Function<FishEntity, String> names;
+
+    private final Label title;
+    private final Label moodNumber;
+    private final Label hungerNumber;
+    private final Label waterNumber;
+
+    private FishEntity fish;
+
+    /**
+     * @param levels level of a fish
+     * @param names  the name shown for a fish ("Fish 1" without a name)
+     */
+    FishInfoPanel(Skin skin, MoodService moods, WorldConfig world, ToIntFunction<FishEntity> levels,
+            Function<FishEntity, String> names) {
+        this.moods = moods;
+        this.world = world;
+        this.levels = levels;
+        this.names = names;
+
+        setBackground(UiSkin.rounded(skin, UiTheme.GLASS, UiTheme.RADIUS));
+        pad(8f, 12f, 10f, 12f);
+        setTouchable(Touchable.disabled);
+        setVisible(false);
+
+        title = label(skin, "", "default");
+        moodNumber = label(skin, "", UiSkin.SOFT);
+        hungerNumber = label(skin, "", UiSkin.SOFT);
+        waterNumber = label(skin, "", UiSkin.SOFT);
+
+        defaults().left();
+        add(title).colspan(3).padBottom(2).row();
+        addRow(skin, AquariumStrings.MOOD, this::moodRatio, this::moodColor, moodNumber);
+        addRow(skin, AquariumStrings.HUNGER, this::hungerRatio, this::hungerColor, hungerNumber);
+        addRow(skin, AquariumStrings.WATER, this::waterRatio, this::waterColor, waterNumber);
+    }
+
+    private void addRow(Skin skin, String name, DoubleSupplier ratio, Supplier<Color> color, Label number) {
+        add(label(skin, name, UiSkin.SOFT)).padTop(ROW_GAP).padRight(8);
+        add(new Bar(skin, ratio, color)).size(BAR_WIDTH, BAR_HEIGHT).padTop(ROW_GAP).padRight(6);
+        add(number).right().minWidth(40).padTop(ROW_GAP).row();
+    }
+
+    /** Shows the card for this fish. */
+    void show(FishEntity fish) {
+        this.fish = fish;
+        refresh();
+        setVisible(true);
+        follow();
+    }
+
+    void hide() {
+        fish = null;
+        setVisible(false);
+    }
+
+    /** The fish whose card is open, or null. */
+    FishEntity shownFish() {
+        return fish;
+    }
+
+    @Override
+    public void act(float delta) {
+        super.act(delta);
+        if (fish != null) {
+            refresh();
+            follow();
+        }
+    }
+
+    private void refresh() {
+        title.setText(String.format(AquariumStrings.CARD_TITLE, names.apply(fish), levels.applyAsInt(fish)));
+        moodNumber.setText(FishInfoMath.percent(moodRatio()) + "%");
+        hungerNumber.setText(FishInfoMath.percent(hungerRatio()) + "%");
+        waterNumber.setText(FishInfoMath.percent(waterRatio()) + "%");
+        pack();
+    }
+
+    private void follow() {
+        Vec2 at = fish.state().position();
+        float size = FishAnimationMath.levelScale(levels.applyAsInt(fish));
+        FishInfoMath.Spot spot = FishInfoMath.place(at.x(), at.y(), size, getWidth(), getHeight(),
+                world.worldWidth(), world.worldHeight() - TOP_BAR_SPACE, FishInfoMath.GAP);
+        setPosition(spot.x(), spot.y());
+    }
+
+    private double moodRatio() {
+        return fish == null ? 0 : moods.moodScore(fish.id()) / 100.0;
+    }
+
+    private double hungerRatio() {
+        return fish == null ? 0 : moods.hunger(fish.id());
+    }
+
+    /** How clean the water is: full when clean, empty when completely dirty. */
+    private double waterRatio() {
+        return 1 - moods.dirtPercent() / 100.0;
+    }
+
+    private Color moodColor() {
+        return fish == null ? OK : colorOf(FishInfoMath.moodTone(moods.moodOf(fish.id())));
+    }
+
+    private Color hungerColor() {
+        return colorOf(FishInfoMath.causeTone(hungerRatio()));
+    }
+
+    private Color waterColor() {
+        return colorOf(FishInfoMath.causeTone(moods.dirtShare()));
+    }
+
+    private static Color colorOf(FishInfoMath.Tone tone) {
+        return switch (tone) {
+            case GOOD -> GOOD;
+            case OK -> OK;
+            case BAD -> BAD;
+        };
+    }
+
+    private static Label label(Skin skin, String text, String style) {
+        Label label = new Label(text, skin, skin.has(style, Label.LabelStyle.class) ? style : "default");
+        // setFontScale is absolute, and the skin's fonts already carry the scale of their size
+        // (body 24, heading 30), so the card's smaller text scales from that.
+        label.setFontScale(label.getStyle().font.getScaleX() * TEXT_SCALE);
+        return label;
+    }
+
+    /** A rounded bar filled from the left; ratio and color are read every frame. */
+    private static final class Bar extends Widget {
+        private static final Color TRACK = UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.18f);
+        private static final int INSET = 2;
+
+        private final Drawable track;
+        private final Drawable fill;
+        private final DoubleSupplier ratio;
+        private final Supplier<Color> color;
+
+        Bar(Skin skin, DoubleSupplier ratio, Supplier<Color> color) {
+            int radius = (int) (BAR_HEIGHT / 2);
+            this.track = UiSkin.rounded(skin, Color.WHITE, radius);
+            this.fill = UiSkin.rounded(skin, Color.WHITE, radius - INSET);
+            this.ratio = ratio;
+            this.color = color;
+        }
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            Color old = batch.getColor().cpy();
+            float x = getX();
+            float y = getY();
+            float w = getWidth();
+            float h = getHeight();
+            batch.setColor(TRACK.r, TRACK.g, TRACK.b, TRACK.a * parentAlpha);
+            track.draw(batch, x, y, w, h);
+
+            float innerW = w - INSET * 2;
+            float innerH = h - INSET * 2;
+            float shown = innerW * MathUtils.clamp((float) ratio.getAsDouble(), 0f, 1f);
+            if (shown > 0f) {
+                Color c = color.get();
+                batch.setColor(c.r, c.g, c.b, parentAlpha);
+                batch.flush();
+                if (clipBegin(x + INSET, y + INSET, shown, innerH)) {
+                    fill.draw(batch, x + INSET, y + INSET, Math.max(shown, innerH), innerH);
+                    batch.flush();
+                    clipEnd();
+                }
+            }
+            batch.setColor(old);
+        }
+
+        @Override
+        public float getPrefWidth() {
+            return BAR_WIDTH;
+        }
+
+        @Override
+        public float getPrefHeight() {
+            return BAR_HEIGHT;
+        }
+    }
+}

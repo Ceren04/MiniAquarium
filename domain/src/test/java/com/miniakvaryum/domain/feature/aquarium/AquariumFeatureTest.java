@@ -8,11 +8,13 @@ import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
 import com.miniakvaryum.domain.testsupport.TestGame;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -91,6 +93,54 @@ class AquariumFeatureTest {
         List<FishEntity> reloaded = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class).fish();
 
         assertThat(reloaded).extracting(FishEntity::aquariumMillis).containsExactly(2 * HOUR, 2 * HOUR, 2 * HOUR);
+    }
+
+    /** Enough random values for the fish to pick their next actions in a few frames. */
+    private void scriptFishChoices() {
+        for (int i = 0; i < 60; i++) {
+            game.random.doubles(0.5).ints(0);
+        }
+    }
+
+    private static void makeLevelTwo(FishEntity fish, long extraMillis) {
+        for (int i = 0; i < 20; i++) {
+            fish.recordFeeding();
+        }
+        fish.addAquariumMillis(extraMillis);
+    }
+
+    @Test
+    void reachingANewLevelIsAnnouncedOnce() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        scriptFishChoices();
+        List<FishLeveledUp> events = new ArrayList<>();
+        session.events().subscribe(FishLeveledUp.class, events::add);
+
+        session.tick(0.1);
+        assertThat(events).isEmpty();
+
+        makeLevelTwo(session.get(AquariumWorld.class).fish().get(0), 48 * HOUR);
+        session.tick(0.1);
+        session.tick(0.1);
+
+        assertThat(events).containsExactly(new FishLeveledUp("id-1", 2));
+    }
+
+    @Test
+    void aLevelReachedWhileTheAppWasClosedIsAnnouncedAfterTheFirstFrame() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        makeLevelTwo(session.get(AquariumWorld.class).fish().get(0), 40 * HOUR);   // 40 h: still level 1
+        session.saveNow();
+
+        game.clock.advanceMillis(10 * HOUR);                                   // 50 h after the restart
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        scriptFishChoices();
+        List<FishLeveledUp> events = new ArrayList<>();
+        restarted.events().subscribe(FishLeveledUp.class, events::add);
+        assertThat(events).isEmpty();
+
+        restarted.tick(0.1);
+        assertThat(events).containsExactly(new FishLeveledUp("id-1", 2));
     }
 
     @Test

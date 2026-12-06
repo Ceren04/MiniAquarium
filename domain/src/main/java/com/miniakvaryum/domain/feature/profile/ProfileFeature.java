@@ -38,7 +38,7 @@ public final class ProfileFeature implements DomainFeature {
                 .orElse("");
         AquariumWorld world = ctx.require(AquariumWorld.class);
         service = new ProfileService(favorite, () -> world.fish().stream().map(FishEntity::toData).toList(),
-                ctx::requestSave);
+                world::levelOf, ctx::requestSave);
         ctx.provide(ProfileService.class, service);
     }
 

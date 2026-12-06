@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
+import com.miniakvaryum.domain.feature.mood.api.Mood;
 import org.junit.jupiter.api.Test;
 
 /** Tests for the animation math (specification section 10.4). They need no window. */
@@ -163,5 +164,37 @@ class FishAnimationMathTest {
         assertThat(FishAnimationMath.headTurnToward(1, 15f, 0, 0, 100, up)).isCloseTo(5f, within(0.01f));
         // body tilted exactly toward the target -> head straight
         assertThat(FishAnimationMath.headTurnToward(1, 20f, 0, 0, 100, up)).isCloseTo(0f, within(0.01f));
+    }
+
+    // ---- level size and mood colors ----
+
+    @Test
+    void higherLevelsAreBiggerAndLevelsOutsideOneToThreeAreClamped() {
+        assertThat(FishAnimationMath.levelScale(1)).isEqualTo(1.0f);
+        assertThat(FishAnimationMath.levelScale(2)).isEqualTo(1.2f);
+        assertThat(FishAnimationMath.levelScale(3)).isEqualTo(1.4f);
+        assertThat(FishAnimationMath.levelScale(0)).isEqualTo(1.0f);
+        assertThat(FishAnimationMath.levelScale(9)).isEqualTo(1.4f);
+    }
+
+    @Test
+    void aFishGrowsSmoothlyAndStopsExactlyAtItsNewSize() {
+        // 0.25 per second: after 0.4 s a fish growing from 1.0 to 1.2 is at 1.1.
+        assertThat(FishAnimationMath.growToward(1.0f, 1.2f, 0.4f)).isCloseTo(1.1f, within(TOLERANCE));
+        // A long frame does not overshoot.
+        assertThat(FishAnimationMath.growToward(1.15f, 1.2f, 1f)).isEqualTo(1.2f);
+        assertThat(FishAnimationMath.growToward(1.2f, 1.2f, 0.1f)).isEqualTo(1.2f);
+        // It also shrinks back toward a smaller size (not used by levels, but never jumps).
+        assertThat(FishAnimationMath.growToward(1.4f, 1.0f, 0.4f)).isCloseTo(1.3f, within(TOLERANCE));
+    }
+
+    @Test
+    void anUnhappyFishIsPaleAndColorsChangeSlowly() {
+        assertThat(FishAnimationMath.moodAlpha(Mood.HAPPY)).isEqualTo(1.0f);
+        assertThat(FishAnimationMath.moodAlpha(Mood.NORMAL)).isEqualTo(0.85f);
+        assertThat(FishAnimationMath.moodAlpha(Mood.UNHAPPY)).isEqualTo(0.55f);
+        // 0.5 per second: after 0.4 s a fish fading from 1.0 toward 0.55 is at 0.8.
+        assertThat(FishAnimationMath.fadeToward(1.0f, 0.55f, 0.4f)).isCloseTo(0.8f, within(TOLERANCE));
+        assertThat(FishAnimationMath.fadeToward(0.6f, 0.55f, 1f)).isEqualTo(0.55f);
     }
 }
