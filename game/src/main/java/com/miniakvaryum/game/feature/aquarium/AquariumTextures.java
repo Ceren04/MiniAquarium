@@ -3,11 +3,13 @@ package com.miniakvaryum.game.feature.aquarium;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.game.core.ui.FishArt;
+import com.miniakvaryum.game.core.ui.FishArt.Part;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.ShapeTextures.Tip;
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * The images of the aquarium. Each one is a placeholder drawn in code, unless a file with the
@@ -19,21 +21,21 @@ import java.util.Map;
  *
  * <pre>
  *   part          size       placeholder             file
- *   body          120 x 80   orange ellipse          assets/fish/body.png
- *   head           54 x 56   darker orange ellipse   assets/fish/head.png
- *   tail           48 x 56   triangle, tip right     assets/fish/tail.png
- *   pectoral fin   38 x 24   triangle, tip left      assets/fish/pectoral_fin.png
+ *   body          120 x 80   orange ellipse          assets/fish/<type>/body.png
+ *   head           54 x 56   darker orange ellipse   assets/fish/<type>/head.png
+ *   tail           48 x 56   triangle, tip right     assets/fish/<type>/tail.png
+ *   pectoral fin   38 x 24   triangle, tip left      assets/fish/<type>/pectoral_fin.png
  *   pellet         ~16-27     colored circle          assets/pellets/pellet_<color>_<shape>.png (12 files)
  *   bubble         ~15-50     light blue circle       assets/bubbles/bubble_0..8.png (0 = biggest)
  *   background     1280 x 720 (drawn stretched)  none (water + sand rectangles)  assets/background.png
  * </pre>
  * All fish images are drawn for a fish that faces RIGHT; facing left is done by mirroring.
  *
- * <p><b>Fish types (D-102).</b> The four part files above are the clown fish ({@code CLOWN}). Every
- * other {@link FishType} takes its parts from its own folder, named after the type in lower case,
- * for example {@code assets/fish/puffer/body.png}, with the same file names, sizes and joints. A
- * part that is missing there is taken from the clown fish, so a new type works before its art is
- * done. Adding a type: one value in {@code FishType} and one folder of pictures; no code here.
+ * <p><b>Fish types (D-102).</b> Every {@link FishType}, the clown fish included, takes its parts
+ * from its own folder, named after the type in lower case ({@link FishArt}), for example
+ * {@code assets/fish/puffer/body.png}, with the same file names, sizes and joints. A part that is
+ * missing there is taken from the default type (the clown fish), so a new type works before its
+ * art is done. Adding a type: one value in {@code FishType} and one folder of pictures; no code here.
  *
  * <p>Art notes: the tail joins the body at the middle of its RIGHT edge; the pectoral fin joins
  * the body at the middle of its RIGHT edge and points back (left). The head is the front of the
@@ -90,24 +92,24 @@ final class AquariumTextures {
     final Texture[] pellets;
 
     AquariumTextures(ShapeTextures shapes) {
-        Texture body = shapes.fileOr("fish/body.png", () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY));
-        Texture head = shapes.fileOr("fish/head.png", () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD));
-        Texture tail = shapes.fileOr("fish/tail.png",
-                () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, Tip.RIGHT));
-        Texture pectoralFin = shapes.fileOr("fish/pectoral_fin.png",
-                () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, Tip.LEFT));
-        FishParts clown = new FishParts(body, head, tail, pectoralFin);
+        // The default type first: its pictures stand in for the parts other types have no file for.
+        FishParts fallback = new FishParts(
+                defaultPart(shapes, Part.BODY, () -> shapes.ellipse(BODY_WIDTH, BODY_HEIGHT, BODY)),
+                defaultPart(shapes, Part.HEAD, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
+                defaultPart(shapes, Part.TAIL, () -> shapes.triangle(TAIL_WIDTH, TAIL_HEIGHT, TAIL, Tip.RIGHT)),
+                defaultPart(shapes, Part.PECTORAL_FIN,
+                        () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, Tip.LEFT)));
         for (FishType type : FishType.values()) {
-            if (type == FishType.CLOWN) {
-                fishParts.put(type, clown);
+            if (type == FishType.DEFAULT) {
+                fishParts.put(type, fallback);
                 continue;
             }
-            String folder = "fish/" + type.name().toLowerCase(Locale.ROOT) + "/";
+            String name = type.name();
             fishParts.put(type, new FishParts(
-                    shapes.fileOr(folder + "body.png", clown::body),
-                    shapes.fileOr(folder + "head.png", clown::head),
-                    shapes.fileOr(folder + "tail.png", clown::tail),
-                    shapes.fileOr(folder + "pectoral_fin.png", clown::pectoralFin)));
+                    shapes.fileOr(FishArt.path(name, Part.BODY), fallback::body),
+                    shapes.fileOr(FishArt.path(name, Part.HEAD), fallback::head),
+                    shapes.fileOr(FishArt.path(name, Part.TAIL), fallback::tail),
+                    shapes.fileOr(FishArt.path(name, Part.PECTORAL_FIN), fallback::pectoralFin)));
         }
         background = shapes.fileOr("background.png", () -> null);
         bubbles = new Texture[BUBBLE_COUNT];
@@ -121,6 +123,11 @@ final class AquariumTextures {
             pellets[i] = shapes.fileOr("pellets/pellet_" + PELLET_FILES[i] + ".png",
                     () -> shapes.circle(12, placeholderColor));
         }
+    }
+
+    /** One part of the default type: its file, or the placeholder while there is none. */
+    private static Texture defaultPart(ShapeTextures shapes, Part part, Supplier<Texture> placeholder) {
+        return shapes.fileOr(FishArt.path(FishType.DEFAULT.name(), part), placeholder);
     }
 
     /** The pictures of a fish of this type (the clown fish's parts where the type has none). */
