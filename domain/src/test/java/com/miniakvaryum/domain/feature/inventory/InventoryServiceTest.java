@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.miniakvaryum.domain.core.session.GameSession;
-import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.aquarium.AquariumFeature;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
@@ -35,6 +35,9 @@ import com.miniakvaryum.domain.testsupport.TestGame;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +63,7 @@ class InventoryServiceTest {
 
     /** Starts (or restarts) the game; the aquarium draws two random numbers per saved fish. */
     private GameSession start() {
-        int fish = session == null ? AquariumConfig.defaults().fish().initialFishCount()
+        int fish = session == null ? TestGame.threeFish().fish().initialFishCount()
                 : session.get(AquariumWorld.class).allFish().size();
         for (int i = 0; i < fish * 2; i++) {
             game.random.doubles(0.5);
@@ -68,7 +71,7 @@ class InventoryServiceTest {
         return game.start(new EconomyFeature(EconomyConfig.defaults()),
                 new SecurityFeature(SecurityConfig.defaults()),
                 new TasksFeature(TasksConfig.defaults()),
-                new AquariumFeature(AquariumConfig.defaults()),
+                new AquariumFeature(TestGame.threeFish()),
                 new TrophiesFeature(TrophyConfig.defaults()),
                 new InventoryFeature(InventoryConfig.defaults()));
     }
@@ -87,6 +90,15 @@ class InventoryServiceTest {
         assertThat(inventory.owned(ItemCategory.DECORATION)).isEmpty();
         assertThat(inventory.nextCapacityPrice()).hasValue(100);
         assertThat(inventory.maxCapacity()).isEqualTo(8);
+    }
+
+    @Test
+    void theInventoryKnowsTheKindOfEveryFish() {
+        List<String> fish = inventory.allFishIds();
+
+        assertThat(fish).extracting(inventory::fishTypeOf)
+                .containsExactly(FishType.BLUE, FishType.SALMON, FishType.KOI);
+        assertThatThrownBy(() -> inventory.fishTypeOf("nobody")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -161,7 +173,9 @@ class InventoryServiceTest {
         }
         assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000);
         assertThat(inventory.forSale(ItemCategory.ACCESSORY)).extracting(CatalogItem::id)
-                .containsExactly("acc.hat", "acc.bow", "acc.glasses", "acc.scarf");
+                .containsExactly("acc.hat", "acc.bow", "acc.glasses", "acc.scarf", "acc.beret", "acc.party",
+                        "acc.straw", "acc.detective", "acc.captain", "acc.santa", "acc.pirate", "acc.musketeer",
+                        "acc.wizard");
     }
 
     @Test
@@ -169,15 +183,16 @@ class InventoryServiceTest {
         giveCoins(1000);
         AquariumWorld world = session.get(AquariumWorld.class);
 
-        assertThat(inventory.buy(InventoryConfig.BASIC_FISH).status()).isEqualTo(PurchaseStatus.AQUARIUM_FULL);
+        assertThat(inventory.buy("fish.anchovy").status()).isEqualTo(PurchaseStatus.AQUARIUM_FULL);
         assertThat(world.fish()).hasSize(3);
         assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000);
 
         assertThat(inventory.buyCapacity().bought()).isTrue();
         assertThat(inventory.capacity()).isEqualTo(4);
-        assertThat(inventory.buy(InventoryConfig.BASIC_FISH).bought()).isTrue();
+        assertThat(inventory.buy("fish.anchovy").bought()).isTrue();
 
         assertThat(world.fish()).hasSize(4);
+        assertThat(inventory.fishTypeOf(inventory.allFishIds().get(3))).isEqualTo(FishType.ANCHOVY);
         assertThat(inventory.aquariumFull()).isTrue();
         assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000 - 100 - 80);
     }
@@ -337,7 +352,7 @@ class InventoryServiceTest {
     void everythingSurvivesARestart() {
         giveCoins(500);
         inventory.buyCapacity();
-        inventory.buy(InventoryConfig.BASIC_FISH);
+        inventory.buy("fish.anchovy");
         inventory.buy("acc.scarf");
         inventory.buy("deco.shell");
         String fish = inventory.fishIds().get(3);
@@ -402,7 +417,7 @@ class InventoryServiceTest {
         String resting = inventory.fishIds().get(0);
         inventory.putInBag(resting);
         // Its place is free now, so a new fish can be bought into it.
-        assertThat(inventory.buy(InventoryConfig.BASIC_FISH).bought()).isTrue();
+        assertThat(inventory.buy("fish.anchovy").bought()).isTrue();
 
         assertThat(inventory.putInAquarium(resting)).isEqualTo(MoveResult.AQUARIUM_FULL);
         assertThat(inventory.restingFishIds()).containsExactly(resting);
@@ -440,6 +455,61 @@ class InventoryServiceTest {
         assertThat(later.fishIds()).hasSize(2);
         assertThat(later.accessoryOf(fish)).hasValue("acc.bow");
         assertThat(session.get(AquariumWorld.class).fish()).hasSize(2);
+    }
+
+    @Test
+    void aTrophyFishBecomesAFishOfItsKindOnce() {
+        // The aquarium of a new game is full, so the new fish waits in the bag.
+        assertThat(inventory.receive("fish.puffer")).isTrue();
+
+        assertThat(inventory.owns("fish.puffer")).isTrue();
+        assertThat(inventory.allFishIds()).hasSize(4);
+        String puffer = inventory.allFishIds().get(3);
+        assertThat(inventory.fishTypeOf(puffer)).isEqualTo(FishType.PUFFER);
+        assertThat(inventory.restingFishIds()).containsExactly(puffer);
+
+        assertThat(inventory.receive("fish.puffer")).isFalse();
+        assertThat(inventory.allFishIds()).hasSize(4);
+    }
+
+    @Test
+    void everyKindOfFishCanBeGotFromTheShopTheTrophyRoadOrASet() {
+        Set<FishType> gettable = inventory.catalog().stream().map(CatalogItem::fishType)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+
+        assertThat(gettable).containsExactlyInAnyOrder(FishType.values());
+    }
+
+    @Test
+    void aBoughtFishIsOfItsKind() {
+        giveCoins(500);
+        inventory.buyCapacity();
+
+        assertThat(inventory.buy("fish.koi").bought()).isTrue();
+
+        assertThat(inventory.fishTypeOf(inventory.allFishIds().get(3))).isEqualTo(FishType.KOI);
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(500 - 100 - 120);
+    }
+
+    @Test
+    void onlyFishAndFishPartsSayWhichFishTheyGive() {
+        assertThatThrownBy(() -> new CatalogItem("fish.nothing", ItemCategory.FISH, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CatalogItem("acc.fishy", ItemCategory.ACCESSORY, 10, FishType.KOI))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(inventory.item("part.crystal.fin")).map(CatalogItem::fishType).hasValue(FishType.CRYSTAL);
+    }
+
+    @Test
+    void aTrophyFishSwimsWhenAPlaceIsFree() {
+        giveCoins(100);
+        inventory.buyCapacity();
+
+        inventory.receive("fish.legend");
+
+        String legend = inventory.allFishIds().get(3);
+        assertThat(inventory.fishIds()).contains(legend);
+        assertThat(inventory.fishTypeOf(legend)).isEqualTo(FishType.LEGENDARY);
     }
 
     // ------------------------------------------------------------ part sets (D-091)
@@ -481,6 +551,7 @@ class InventoryServiceTest {
         assertThat(made.inBag()).isFalse();
         assertThat(inventory.fishIds()).contains(made.fishId());
         assertThat(inventory.lookOf(made.fishId())).hasValue("gold");
+        assertThat(inventory.fishTypeOf(made.fishId())).isEqualTo(FishType.GOLD);
         assertThat(inventory.isCombined("gold")).isTrue();
         assertThat(inventory.ownedParts("gold")).isEqualTo(4);   // the parts stay in the collection
         assertThat(inventory.canCombine("gold")).isFalse();
@@ -525,7 +596,12 @@ class InventoryServiceTest {
         }
 
         @Override
-        public String addFish() {
+        public FishType typeOf(String fishId) {
+            return FishType.DEFAULT;
+        }
+
+        @Override
+        public String addFish(FishType type) {
             String id = "f" + fish.size();
             fish.add(id);
             return id;

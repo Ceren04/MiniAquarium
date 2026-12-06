@@ -19,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.inventory.api.CatalogItem;
@@ -294,7 +295,8 @@ final class InventoryScreen extends BaseScreen {
     private void fillShop() {
         if (tab == ItemCategory.FISH) {
             OptionalLong next = inventory.nextCapacityPrice();
-            Table card = fishCard(InventoryStrings.NEW_PLACE,
+            // A new place is not a fish of its own; the default fish stands for it.
+            Table card = fishCard(FishType.DEFAULT, InventoryStrings.NEW_PLACE,
                     next.isPresent() ? String.format(InventoryStrings.PLACES, inventory.fishIds().size(), inventory.capacity())
                             : InventoryStrings.MAX_PLACES);
             if (next.isPresent()) {
@@ -317,7 +319,7 @@ final class InventoryScreen extends BaseScreen {
             }
             // Dükkândaki balığın tek bir eşya resmi yok; kartında bütün balık görünür.
             Table card = item.category() == ItemCategory.FISH
-                    ? fishCard(InventoryStrings.name(item.id()), info)
+                    ? fishCard(item.fishType(), InventoryStrings.name(item.id()), info)
                     : card(pictures.item(item.id()), InventoryStrings.name(item.id()), info, false);
             if (!owned) {
                 addCardButton(card, InventoryStrings.BUY, UiSkin.REWARD, () -> ask(item.id()));
@@ -369,7 +371,8 @@ final class InventoryScreen extends BaseScreen {
             String info = (look == null ? "" : setFishName(look) + " - ")
                     + (inBag ? InventoryStrings.RESTING : InventoryStrings.SWIMMING) + " - "
                     + (accessory == null ? InventoryStrings.NO_ACCESSORY : InventoryStrings.name(accessory));
-            Table card = look == null ? fishCard(fishName(i), info) : setFishCard(look, fishName(i), info);
+            // A set fish (D-091) is a fish of its set's kind (D-104), so every card draws the fish's own kind.
+            Table card = fishCard(inventory.fishTypeOf(fishId), fishName(i), info);
             if (fishId.equals(highlightFish)) {
                 highlightFish = null;
                 showNewFish(card);
@@ -481,14 +484,9 @@ final class InventoryScreen extends BaseScreen {
         return card(image, PICTURE_SIZE, name, info);
     }
 
-    /** A card with a whole fish (tail, body, fin, head) instead of a single picture. */
-    private Table fishCard(String name, String info) {
-        return card(new FishPicture(ui.shapes(), FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info);
-    }
-
-    /** A card with the fish of a part set (D-091). */
-    private Table setFishCard(String set, String name, String info) {
-        return card(new SetFishPicture(ui.shapes(), skin, set, FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info);
+    /** A card with a whole fish of this kind (tail, body, fin, head) instead of a single picture. */
+    private Table fishCard(FishType type, String name, String info) {
+        return card(new FishPicture(ui.shapes(), type, FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info);
     }
 
     private Table card(Actor picture, float pictureWidth, String name, String info) {
@@ -518,7 +516,8 @@ final class InventoryScreen extends BaseScreen {
         SetFish made = inventory.combine(set);
         sounds.play("ui/win");
         String name = InventoryStrings.capital(set);
-        stage.addActor(new SetFishReveal(skin, ui.shapes(), ui.decorationRandom(), pictures, set,
+        stage.addActor(new SetFishReveal(skin, ui.shapes(), ui.decorationRandom(), pictures,
+                inventory.fishTypeOf(made.fishId()),
                 String.format(InventoryStrings.UNLOCKED, name),
                 made.inBag() ? InventoryStrings.NOW_IN_BAG : InventoryStrings.NOW_SWIMMING,
                 () -> {

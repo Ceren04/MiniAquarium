@@ -1,5 +1,6 @@
 package com.miniakvaryum.domain.feature.inventory.api;
 
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import java.util.List;
 
 /**
@@ -18,8 +19,15 @@ public interface FishTank {
     /** Ids of the resting fish, in the fixed order. */
     List<String> restingFishIds();
 
-    /** Puts one new fish into the aquarium and gives its id. */
-    String addFish();
+    /**
+     * The kind of a fish, swimming or resting (D-100), so the inventory can draw it.
+     *
+     * @throws IllegalArgumentException if there is no fish with this id
+     */
+    FishType typeOf(String fishId);
+
+    /** Puts one new fish of this kind into the aquarium and gives its id. */
+    String addFish(FishType type);
 
     /** Takes a swimming fish out of the water to rest. */
     void rest(String fishId);
