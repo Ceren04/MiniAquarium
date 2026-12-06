@@ -58,7 +58,7 @@ public final class AquariumGameFeature implements GameFeature {
                 .<Function<String, Mood>>map(service -> service::moodOf)
                 .orElse(id -> Mood.HAPPY);
         // FishGroup follows the swimming fish: bought, resting and woken fish come and go (D-090).
-        ui.main().addWorldLayer(10, new FishGroup(world, moods, textures));
+        ui.main().addWorldLayer(10, new FishGroup(world, moods, textures, ui.main().fishHeads()));
         // The info card of one fish, only when the mood feature is there (D-097).
         Optional<MoodService> moodService = ui.session().find(MoodService.class);
         Optional<FishInfoPanel> card = moodService.map(service -> new FishInfoPanel(ui.skin(), service, size,
