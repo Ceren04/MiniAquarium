@@ -28,7 +28,7 @@ public final class ShapeTextures implements Disposable {
      * Loads {@code assets/<path>} if that file exists, otherwise uses the placeholder.
      * A missing file is never an error.
      *
-     * @param path        path below the assets folder, for example {@code "fish/body.png"}
+     * @param path        path below the assets folder, for example {@code "fish/clown/body.png"}
      * @param placeholder creates the stand-in image, normally one of the shape methods below
      */
     public Texture fileOr(String path, Supplier<Texture> placeholder) {
