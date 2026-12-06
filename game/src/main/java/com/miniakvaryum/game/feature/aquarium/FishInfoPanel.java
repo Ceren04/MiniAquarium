@@ -24,7 +24,8 @@ import java.util.function.ToIntFunction;
  * The info card of one fish (D-090, D-091): shown only after a tap on that fish, it floats next to it
  * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
  * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
- * aquarium), the hunger of this fish, and how good the water is. Each bar is green, yellow or red,
+ * aquarium), how full this fish is (D-094: full when just fed, empty after 24 h without food), and how good
+ * the water is. Each bar is green, yellow or red,
  * and its percentage stands next to it.
  *
  * <p>It is a world layer in front of the dirt and is not touchable: a tap on it falls through to the
@@ -50,7 +51,7 @@ final class FishInfoPanel extends Table {
 
     private final Label title;
     private final Label moodNumber;
-    private final Label hungerNumber;
+    private final Label fullnessNumber;
     private final Label waterNumber;
 
     private FishEntity fish;
@@ -59,7 +60,7 @@ final class FishInfoPanel extends Table {
     // (-1: nothing shown yet).
     private int shownLevel = -1;
     private int shownMood = -1;
-    private int shownHunger = -1;
+    private int shownFullness = -1;
     private int shownWater = -1;
 
     /**
@@ -80,13 +81,13 @@ final class FishInfoPanel extends Table {
 
         title = label(skin, "", "default");
         moodNumber = label(skin, "", UiSkin.SOFT);
-        hungerNumber = label(skin, "", UiSkin.SOFT);
+        fullnessNumber = label(skin, "", UiSkin.SOFT);
         waterNumber = label(skin, "", UiSkin.SOFT);
 
         defaults().left();
         add(title).colspan(3).padBottom(2).row();
         addRow(skin, AquariumStrings.MOOD, this::moodRatio, this::moodColor, moodNumber);
-        addRow(skin, AquariumStrings.HUNGER, this::hungerRatio, this::hungerColor, hungerNumber);
+        addRow(skin, AquariumStrings.FULLNESS, this::fullnessRatio, this::fullnessColor, fullnessNumber);
         addRow(skin, AquariumStrings.WATER, this::waterRatio, this::waterColor, waterNumber);
     }
 
@@ -101,7 +102,7 @@ final class FishInfoPanel extends Table {
         this.fish = fish;
         shownLevel = -1;
         shownMood = -1;
-        shownHunger = -1;
+        shownFullness = -1;
         shownWater = -1;
         refresh();
         setVisible(true);
@@ -142,10 +143,10 @@ final class FishInfoPanel extends Table {
             moodNumber.setText(mood + "%");
             changed = true;
         }
-        int hunger = FishInfoMath.percent(hungerRatio());
-        if (hunger != shownHunger) {
-            shownHunger = hunger;
-            hungerNumber.setText(hunger + "%");
+        int fullness = FishInfoMath.percent(fullnessRatio());
+        if (fullness != shownFullness) {
+            shownFullness = fullness;
+            fullnessNumber.setText(fullness + "%");
             changed = true;
         }
         int water = FishInfoMath.percent(waterRatio());
@@ -171,8 +172,9 @@ final class FishInfoPanel extends Table {
         return fish == null ? 0 : moods.moodScore(fish.id()) / 100.0;
     }
 
-    private double hungerRatio() {
-        return fish == null ? 0 : moods.hunger(fish.id());
+    /** How full the fish is: 1 just fed, 0 after a full day without food (1 minus the hunger). */
+    private double fullnessRatio() {
+        return fish == null ? 0 : 1 - moods.hunger(fish.id());
     }
 
     /**
@@ -188,8 +190,9 @@ final class FishInfoPanel extends Table {
         return fish == null ? OK : colorOf(FishInfoMath.moodTone(moods.moodOf(fish.id())));
     }
 
-    private Color hungerColor() {
-        return causeColor(hungerRatio());
+    /** Colored by the hunger behind it: green while the hunger alone still leaves the fish happy. */
+    private Color fullnessColor() {
+        return fish == null ? OK : causeColor(moods.hunger(fish.id()));
     }
 
     private Color waterColor() {
