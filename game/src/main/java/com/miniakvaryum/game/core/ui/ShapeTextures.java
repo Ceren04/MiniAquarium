@@ -8,7 +8,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -41,34 +40,6 @@ public final class ShapeTextures implements Disposable {
             return own(texture);
         }
         return placeholder.get();
-    }
-
-    /**
-     * Loads {@code assets/<path>} and changes the color of every pixel, for example to make a blue
-     * fish out of the orange fish pictures. Without the file the placeholder is used.
-     *
-     * @param recolor gets and returns a pixel as RGBA8888 (red in the highest byte, alpha in the lowest)
-     */
-    public Texture recoloredFileOr(String path, IntUnaryOperator recolor, Supplier<Texture> placeholder) {
-        FileHandle file = Gdx.files.internal(path);
-        if (!file.exists()) {
-            return placeholder.get();
-        }
-        Pixmap pixmap = new Pixmap(file);
-        Pixmap rgba = pixmap;
-        if (pixmap.getFormat() != Pixmap.Format.RGBA8888) {
-            rgba = new Pixmap(pixmap.getWidth(), pixmap.getHeight(), Pixmap.Format.RGBA8888);
-            rgba.setBlending(Pixmap.Blending.None);
-            rgba.drawPixmap(pixmap, 0, 0);
-            pixmap.dispose();
-        }
-        rgba.setBlending(Pixmap.Blending.None);
-        for (int y = 0; y < rgba.getHeight(); y++) {
-            for (int x = 0; x < rgba.getWidth(); x++) {
-                rgba.drawPixel(x, y, recolor.applyAsInt(rgba.getPixel(x, y)));
-            }
-        }
-        return toTexture(rgba);
     }
 
     /**

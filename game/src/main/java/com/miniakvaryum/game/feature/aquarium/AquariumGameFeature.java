@@ -63,7 +63,7 @@ public final class AquariumGameFeature implements GameFeature {
         // The info card of one fish, only when the mood feature is there (D-090).
         Optional<MoodService> moodService = ui.session().find(MoodService.class);
         Optional<FishInfoPanel> card = moodService.map(service -> new FishInfoPanel(ui.skin(), service, size,
-                world::levelOf, fish -> nameOf(world, fish.id())));
+                world::levelOf, fish -> nameOf(world, fish.id()), textures));
         card.ifPresent(panel -> ui.main().addWorldLayer(INFO_CARD_Z, panel));
         Optional<DirtService> dirt = ui.session().find(DirtService.class);
         ui.session().events().subscribe(FishLeveledUp.class, e -> ui.main().showMessage(
@@ -75,6 +75,9 @@ public final class AquariumGameFeature implements GameFeature {
         });
         ui.main().addWorldTapHandler((x, y) -> {
             if (!feedMode) {
+                if (card.isPresent() && tapOnCard(card.get(), world, ui, x, y)) {
+                    return true;
+                }
                 boolean onDirt = dirt.isPresent() && dirt.get().hasSpotAt(x, y);
                 if (card.isPresent() && tapOnFishCard(card.get(), world, onDirt, x, y)) {
                     return true; // a tap on a fish opens (or closes) its card, without bubbles
@@ -95,6 +98,25 @@ public final class AquariumGameFeature implements GameFeature {
         });
 
         ui.main().addDebugLine(() -> "Fish: " + world.fish().size() + ", pellets: " + world.food().pellets().size());
+    }
+
+    /**
+     * A tap on the open card: a skin arrow gives the fish the previous or next model and saves at once
+     * (D-093); a tap anywhere else on the card is used up, so the card stays open.
+     *
+     * @return true if the tap was on the card
+     */
+    private static boolean tapOnCard(FishInfoPanel card, AquariumWorld world, UiContext ui, float x, float y) {
+        int arrow = card.arrowAt(x, y);
+        if (arrow != 0) {
+            FishEntity fish = card.shownFish();
+            int type = arrow < 0 ? FishModels.previous(fish.fishType()) : FishModels.next(fish.fishType());
+            if (world.changeFishType(fish.id(), type)) {
+                ui.session().requestSave();
+            }
+            return true;
+        }
+        return card.covers(x, y);
     }
 
     /**
@@ -125,7 +147,7 @@ public final class AquariumGameFeature implements GameFeature {
             FishEntity fish = world.fish().get(i);
             Vec2 at = fish.state().position();
             float size = FishAnimationMath.levelScale(world.levelOf(fish));
-            if (FishInfoMath.hits(at.x(), at.y(), fish.state().facing(), size, x, y)) {
+            if (FishInfoMath.hits(at.x(), at.y(), size, x, y)) {
                 return fish;
             }
         }
