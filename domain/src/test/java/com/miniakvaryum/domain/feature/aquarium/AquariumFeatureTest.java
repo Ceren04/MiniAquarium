@@ -2,6 +2,7 @@ package com.miniakvaryum.domain.feature.aquarium;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.util.Vec2;
@@ -9,6 +10,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
@@ -39,9 +41,9 @@ class AquariumFeatureTest {
         List<FishEntity> fish = session.get(AquariumWorld.class).fish();
 
         assertThat(fish).extracting(FishEntity::toData).containsExactly(
-                new FishData("id-1", null, 0, 0),
-                new FishData("id-2", null, 0, 0),
-                new FishData("id-3", null, 0, 0));
+                new FishData("id-1", null, 0, 0, FishType.CLOWN),
+                new FishData("id-2", null, 0, 0, FishType.BLUE),
+                new FishData("id-3", null, 0, 0, FishType.YELLOW));
         // Random 0 / 0.5 / 1 map to the lower-left corner, the middle and the upper-right corner.
         assertThat(fish.get(0).state().position()).isEqualTo(new Vec2(70, 115));
         assertThat(fish.get(1).state().position()).isEqualTo(new Vec2(640, 360));
@@ -151,7 +153,8 @@ class AquariumFeatureTest {
         JsonObject first = game.store.lastSaved().sections().get("aquarium").data()
                 .getAsJsonObject().getAsJsonArray("fish").get(0).getAsJsonObject();
 
-        assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis");
+        assertThat(first.keySet()).containsExactlyInAnyOrder("id", "feedCount", "aquariumMillis", "fishType");
+        assertThat(first.get("fishType").getAsString()).isEqualTo("CLOWN");
         assertThat(first.get("id").getAsString()).isEqualTo("id-1");
     }
 
@@ -169,5 +172,42 @@ class AquariumFeatureTest {
         assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
         assertThat(fish.state().remainingS()).isGreaterThan(0);
         });
+    }
+
+    @Test
+    void aChangedFishTypeIsSavedAndLoadedAgain() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        AquariumWorld world = session.get(AquariumWorld.class);
+        assertThat(world.changeFishType("id-2", FishType.PINK)).isTrue();
+        session.saveNow();
+
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+
+        assertThat(restarted.get(AquariumWorld.class).fish()).extracting(FishEntity::fishType)
+                .containsExactly(FishType.CLOWN, FishType.PINK, FishType.YELLOW);
+    }
+
+    @Test
+    void fishFromASaveWithoutTypesOrWithAnUnknownTypeAreClownFish() {
+        start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).saveNow();
+        JsonArray saved = game.store.lastSaved().sections().get("aquarium").data()
+                .getAsJsonObject().getAsJsonArray("fish");
+        saved.get(0).getAsJsonObject().remove("fishType");                 // a save from before D-093
+        saved.get(1).getAsJsonObject().addProperty("fishType", "DRAGON");  // a type of a newer version
+
+        GameSession restarted = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+
+        assertThat(restarted.get(AquariumWorld.class).fish()).extracting(FishEntity::fishType)
+                .containsExactly(FishType.CLOWN, FishType.CLOWN, FishType.YELLOW);
+    }
+
+    @Test
+    void changingTheTypeOfAnUnknownFishOrToTheSameTypeChangesNothing() {
+        AquariumWorld world = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
+
+        assertThat(world.changeFishType("nobody", FishType.PINK)).isFalse();
+        assertThat(world.changeFishType("id-1", FishType.CLOWN)).isFalse();
+        assertThat(world.fish()).extracting(FishEntity::fishType)
+                .containsExactly(FishType.CLOWN, FishType.BLUE, FishType.YELLOW);
     }
 }

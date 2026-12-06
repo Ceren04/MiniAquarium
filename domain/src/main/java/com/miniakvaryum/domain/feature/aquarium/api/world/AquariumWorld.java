@@ -6,6 +6,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishBrain;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEvent;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.LevelRules;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
@@ -109,6 +110,26 @@ public final class AquariumWorld {
      */
     public Optional<String> dropPellet(double x) {
         return foodService.drop(x);
+    }
+
+    /**
+     * Gives one fish another type (look), for example from the shop or the profile later (D-093).
+     * The change is saved with the next save; call {@code requestSave} for an immediate one.
+     *
+     * @return true if the fish exists and its type changed
+     */
+    public boolean changeFishType(String fishId, FishType type) {
+        Objects.requireNonNull(type, "type");
+        for (FishEntity one : fish) {
+            if (one.id().equals(fishId)) {
+                if (one.fishType() == type) {
+                    return false;
+                }
+                one.setFishType(type);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Returns the bubbles in the water (the renderer reads them every frame). */

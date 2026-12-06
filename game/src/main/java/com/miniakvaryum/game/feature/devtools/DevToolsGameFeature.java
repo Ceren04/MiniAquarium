@@ -3,6 +3,7 @@ package com.miniakvaryum.game.feature.devtools;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.miniakvaryum.domain.core.time.AdjustableLocalClock;
 import com.miniakvaryum.domain.core.time.LocalClock;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
@@ -31,6 +32,7 @@ import java.util.logging.Logger;
  *   <li><b>Undo</b>: back to the moment before the first jump.</li>
  *   <li><b>E: 0 / E: 100</b>: sets the energy, to try the energy bar and the minigame
  *       limit (for example "E: 0", then "+1 h": the bar shows 10).</li>
+ *   <li><b>Fish</b>: every fish gets the next fish type (D-093), to try the fish pictures.</li>
  *   <li><b>+5 tasks</b>: five more approved tasks for the trophy road (no PIN, no real tasks).</li>
  *   <li><b>Date</b>: opens the {@link DatePicker} to pretend another date, for example the
  *       child's birthday. The button then shows the pretend date.</li>
@@ -88,6 +90,8 @@ public final class DevToolsGameFeature implements GameFeature {
         TextButton date = bar.addButton(DevToolsStrings.DATE, DATE_BUTTON, picker::toggle);
         picker.setOnChange(() -> date.setText(picker.buttonText()));
         bar.addToPanel(picker);
+        AquariumWorld world = ui.session().get(AquariumWorld.class);
+        bar.addButton(DevToolsStrings.FISH_TYPES, NARROW_BUTTON, () -> nextFishTypes(ui, world));
         TrophyService trophies = ui.session().get(TrophyService.class);
         bar.addButton(DevToolsStrings.APPROVE_TASKS, TASKS_BUTTON, () -> addTrophySteps(trophies));
         if (ui.session().get(LocalClock.class) instanceof AdjustableLocalClock clock) {
@@ -99,6 +103,14 @@ public final class DevToolsGameFeature implements GameFeature {
         ui.main().addWorldLayer(BAR_LAYER_Z, bar);
         ui.main().addWorldTapHandler((x, y) -> bar.isShown() && picker.handleTap((float) x, (float) y)
                 || bar.handleTap((float) x, (float) y));
+    }
+
+    /** Gives every fish the next type, to see all the fish pictures (D-093); saved at once. */
+    private static void nextFishTypes(UiContext ui, AquariumWorld world) {
+        for (FishEntity fish : world.fish()) {
+            world.changeFishType(fish.id(), fish.fishType().next());
+        }
+        ui.session().requestSave();
     }
 
     /**

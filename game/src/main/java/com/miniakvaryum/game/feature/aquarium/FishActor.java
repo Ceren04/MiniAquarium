@@ -10,10 +10,12 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.ActionType;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishState;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
 import java.util.Optional;
@@ -98,8 +100,12 @@ final class FishActor extends Group {
     private final AquariumWorld world;
     private final Function<String, Mood> moods;
     private final Image tail;
+    private final Image body;
     private final Image pectoralFin;
     private final Image head;
+    private final AquariumTextures textures;
+    /** The type whose pictures are shown now; another type swaps them (D-093). */
+    private FishType shownType;
 
     /** Position in the swim cycle in radians, between 0 and 2 PI. */
     private float swimPhase;
@@ -131,10 +137,13 @@ final class FishActor extends Group {
         this.size = FishAnimationMath.levelScale(world.levelOf(fish));
         this.colorAlpha = FishAnimationMath.moodAlpha(moods.apply(fish.id()));
 
-        tail = new Image(textures.tail);
-        Image body = new Image(textures.body);
-        pectoralFin = new Image(textures.pectoralFin);
-        head = new Image(textures.head);
+        this.textures = textures;
+        this.shownType = fish.fishType();
+        FishLook look = textures.lookOf(shownType);
+        tail = new Image(look.tail());
+        body = new Image(look.body());
+        pectoralFin = new Image(look.pectoralFin());
+        head = new Image(look.head());
         lookPhase = FishAnimationMath.phaseFromId(fish.id());
 
         // The size is fixed in world units, whatever the pixel size of the image file is.
@@ -166,11 +175,25 @@ final class FishActor extends Group {
     @Override
     public void act(float delta) {
         super.act(delta);
+        showTypeOfFish();
         size = FishAnimationMath.growToward(size, FishAnimationMath.levelScale(world.levelOf(fish)), delta);
         colorAlpha = FishAnimationMath.fadeToward(colorAlpha,
                 FishAnimationMath.moodAlpha(moods.apply(fish.id())), delta);
         syncWithDomain();
         animate(delta);
+    }
+
+    /** Swaps the pictures when the fish got another type; the sizes and pivots stay. */
+    private void showTypeOfFish() {
+        if (fish.fishType() == shownType) {
+            return;
+        }
+        shownType = fish.fishType();
+        FishLook look = textures.lookOf(shownType);
+        tail.setDrawable(new TextureRegionDrawable(look.tail()));
+        body.setDrawable(new TextureRegionDrawable(look.body()));
+        pectoralFin.setDrawable(new TextureRegionDrawable(look.pectoralFin()));
+        head.setDrawable(new TextureRegionDrawable(look.head()));
     }
 
     private void syncWithDomain() {

@@ -15,6 +15,7 @@ public final class FishEntity {
     private final String name;
     private int feedCount;
     private long aquariumMillis;
+    private FishType fishType;
     private final FishState state;
 
     /**
@@ -27,6 +28,7 @@ public final class FishEntity {
         this.name = data.name();
         this.feedCount = data.feedCount();
         this.aquariumMillis = data.aquariumMillis();
+        this.fishType = data.fishType();
         this.state = new FishState(startPosition);
     }
 
@@ -49,6 +51,16 @@ public final class FishEntity {
         return aquariumMillis;
     }
 
+    /** How the fish looks. */
+    public FishType fishType() {
+        return fishType;
+    }
+
+    /** Gives the fish another look; nothing else about it changes. */
+    public void setFishType(FishType fishType) {
+        this.fishType = Objects.requireNonNull(fishType, "fishType");
+    }
+
     /** Runtime state: position, action, facing. */
     public FishState state() {
         return state;
@@ -56,7 +68,7 @@ public final class FishEntity {
 
     /** Returns the facts to save. */
     public FishData toData() {
-        return new FishData(id, name, feedCount, aquariumMillis);
+        return new FishData(id, name, feedCount, aquariumMillis, fishType);
     }
 
     /** The fish finished eating a pellet: count it and let go of the claim. */
