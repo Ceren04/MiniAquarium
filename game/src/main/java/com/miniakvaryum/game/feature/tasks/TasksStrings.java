@@ -7,7 +7,6 @@ final class TasksStrings {
     static final String CHILD_TITLE = "Tasks";
     static final String PARENT_TITLE = "Parent area";
     static final String DONE = "Done";
-    static final String WAITING_FOR_PARENTS = "Waiting for parents";
     /** Use with String.format: number of approved tasks. */
     static final String APPROVED_COUNT = "Completed: %d";
     static final String CREATE_TASK = "Create task";
@@ -25,14 +24,11 @@ final class TasksStrings {
     static final String EDIT_TASK = "Edit task";
     static final String ALL_TASKS = "All tasks";
     static final String NO_TASKS = "No tasks yet";
-    /** Use with String.format: coins, food. */
-    static final String REWARD = "%d coins, %d food";
     static final String STATUS_ACTIVE = "Open";
     static final String STATUS_PENDING = "Done? Check it";
     static final String STATUS_APPROVED = "Approved";
     static final String TASK_CREATED = "Task created";
     static final String TASK_SAVED = "Task saved";
-    /** Use with String.format: coins, food. */
     static final String APPROVED_MESSAGE = "Approved: +%d coins, +%d food";
     static final String ALREADY_APPROVED = "This task was already approved";
     /** Use with String.format: longest title, highest reward. */

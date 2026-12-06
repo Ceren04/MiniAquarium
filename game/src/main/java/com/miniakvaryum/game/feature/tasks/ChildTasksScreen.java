@@ -9,7 +9,9 @@ import com.miniakvaryum.domain.feature.tasks.api.TaskService;
 import com.miniakvaryum.domain.feature.tasks.api.TaskStatus;
 import com.miniakvaryum.game.core.CoreStrings;
 import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.Spinner;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
@@ -21,7 +23,7 @@ import java.util.List;
  * <ul>
  *   <li>ACTIVE tasks: title, rewards and a button {@link TasksStrings#DONE} that calls
  *       {@code reportDone}.</li>
- *   <li>PENDING tasks: title and {@link TasksStrings#WAITING_FOR_PARENTS}.</li>
+ *   <li>PENDING tasks: title and a turning wait sign ({@link com.miniakvaryum.game.core.ui.Spinner}).</li>
  *   <li>The number of APPROVED tasks, and a back button.</li>
  * </ul>
  * The list is rebuilt in {@link #onShow()} and after every action.
@@ -33,6 +35,9 @@ final class ChildTasksScreen extends BaseScreen {
     private static final float LIST_HEIGHT = 440f;
     private static final float ROW_WIDTH = LIST_WIDTH - UiConfig.GAP * 2;
     private static final float ACTION_WIDTH = 190f;
+    private static final float CHIP_WIDTH = 200f;
+    private static final float ICON = 28f;
+    private static final float SPINNER = 44f;
 
     private final UiContext ui;
     private final TaskService tasks;
@@ -80,9 +85,8 @@ final class ChildTasksScreen extends BaseScreen {
         }
         for (Task task : waiting) {
             Table row = taskRow(task);
-            Label waits = new Label(TasksStrings.WAITING_FOR_PARENTS, skin, UiSkin.SOFT);
-            waits.setAlignment(Align.center);
-            row.add(waits).width(ACTION_WIDTH);
+            // A turning "wait" sign instead of the words, until the parents approve (D-111).
+            row.add(new Spinner(skin, SPINNER, UiTheme.PRIMARY_DARK)).width(ACTION_WIDTH).height(UiConfig.MIN_TOUCH_SIZE);
             list.add(row).width(ROW_WIDTH).pad(UiConfig.GAP / 2).row();
         }
         approvedCount.setText(String.format(TasksStrings.APPROVED_COUNT, tasks.list(TaskStatus.APPROVED).size()));
@@ -97,7 +101,9 @@ final class ChildTasksScreen extends BaseScreen {
         title.setEllipsis(true);
         title.setAlignment(Align.left);
         row.add(title).width(TITLE_WIDTH).left();
-        row.add(rewardChip(task)).expandX().left().padRight(UiConfig.GAP);
+        // Fixed columns, so the chip and the action never move or run over each other (D-111).
+        row.add(rewardChip(task)).width(CHIP_WIDTH).left().padRight(UiConfig.GAP);
+        row.add().expandX();
         return row;
     }
 
@@ -105,7 +111,7 @@ final class ChildTasksScreen extends BaseScreen {
         Table chip = new Table();
         chip.setBackground(UiSkin.rounded(skin, UiTheme.REWARD));
         chip.pad(UiConfig.GAP / 2f, UiConfig.GAP, UiConfig.GAP / 2f, UiConfig.GAP);
-        chip.add(new Label(String.format(TasksStrings.REWARD, task.coinReward(), task.foodReward()), skin));
+        chip.add(Amount.coinsAndFood(skin, ui.shapes(), task.coinReward(), task.foodReward(), ICON));
         return chip;
     }
 

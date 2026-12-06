@@ -1,7 +1,9 @@
 package com.miniakvaryum.game.feature.trophies;
 
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyUnlocked;
 import com.miniakvaryum.game.core.GameFeature;
@@ -22,6 +24,9 @@ public final class TrophiesGameFeature implements GameFeature {
         return "trophies";
     }
 
+    private static final float TROPHY_ICON = 38f;
+    private static final float TROPHY_GAP = 6f;
+
     @Override
     public void install(UiContext ui) {
         TrophyService trophies = ui.session().get(TrophyService.class);
@@ -30,6 +35,12 @@ public final class TrophiesGameFeature implements GameFeature {
         ui.nav().register(TrophyRoadScreen.ID, () -> new TrophyRoadScreen(ui, icons, reveal));
 
         TextButton button = ui.main().addButton(TrophyStrings.TROPHIES, () -> ui.nav().show(TrophyRoadScreen.ID));
+        // A trophy picture before the word (D-111).
+        Image cup = new Image(icons.trophy());
+        cup.setScaling(Scaling.fit);
+        button.clearChildren();
+        button.add(cup).size(TROPHY_ICON).padRight(TROPHY_GAP);
+        button.add(button.getLabel());
         TextButton.TextButtonStyle normal = button.getStyle();
         TextButton.TextButtonStyle waiting = ui.skin().get(UiSkin.REWARD, TextButton.TextButtonStyle.class);
         button.addAction(Actions.forever(Actions.run(() -> {

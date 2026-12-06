@@ -1,21 +1,18 @@
 package com.miniakvaryum.game.feature.inventory;
 
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.InputListener;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.miniakvaryum.domain.feature.inventory.api.SetFish;
-import com.miniakvaryum.game.core.ui.UiMotion;
-import com.miniakvaryum.game.core.ui.Sounds;
-import com.badlogic.gdx.scenes.scene2d.ui.Stack;
-import com.badlogic.gdx.scenes.scene2d.actions.Actions;
-import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.Group;
-import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
@@ -27,9 +24,13 @@ import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
 import com.miniakvaryum.domain.feature.inventory.api.ItemCategory;
 import com.miniakvaryum.domain.feature.inventory.api.MoveResult;
 import com.miniakvaryum.domain.feature.inventory.api.PurchaseResult;
+import com.miniakvaryum.domain.feature.inventory.api.SetFish;
 import com.miniakvaryum.game.core.UiContext;
+import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiMotion;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import java.util.List;
 import java.util.OptionalLong;
@@ -59,6 +60,10 @@ final class InventoryScreen extends BaseScreen {
     private static final int COLUMNS = 4;
     private static final float CARD_WIDTH = 250f;
     private static final float PICTURE_SIZE = 96f;
+    private static final float HEADER_ICON = 40f;
+    private static final float PRICE_ICON = 26f;
+    /** No price line on a card. */
+    private static final long NO_PRICE = -1;
     // Bütün balık (kuyruk + gövde + kafa) yatay olarak uzun, bu yüzden kutusu daha geniş.
     private static final float FISH_PICTURE_WIDTH = 170f;
     private static final float LIST_WIDTH = 1100f;
@@ -79,7 +84,7 @@ final class InventoryScreen extends BaseScreen {
     private final InventoryService inventory;
     private final Wallet wallet;
 
-    private final Label coins;
+    private final Amount coins;
     private final Table modeRow = new Table();
     private final Table tabRow = new Table();
     private final Table questionBar = new Table();
@@ -108,7 +113,10 @@ final class InventoryScreen extends BaseScreen {
         header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
         header.add(new Label(InventoryStrings.TITLE, skin, UiSkin.TITLE)).expandX();
-        coins = new Label("", skin, UiSkin.HEADING);
+        // The balance as the coin picture and a number (D-111).
+        coins = new Amount(skin, ui.shapes(), Amount.Kind.COIN, () -> String.valueOf(wallet.balance(Currency.COIN)),
+                HEADER_ICON);
+        coins.number().setStyle(skin.get(UiSkin.HEADING, Label.LabelStyle.class));
         header.add(coins).right();
         root.add(header).growX().padBottom(UiConfig.GAP).row();
 
@@ -141,7 +149,6 @@ final class InventoryScreen extends BaseScreen {
 
     @Override
     protected void update(float delta) {
-        coins.setText(String.format(InventoryStrings.COINS, wallet.balance(Currency.COIN)));
     }
 
     // ------------------------------------------------------------ layout
@@ -298,10 +305,9 @@ final class InventoryScreen extends BaseScreen {
             // A new place is not a fish of its own; the default fish stands for it.
             Table card = fishCard(FishType.DEFAULT, InventoryStrings.NEW_PLACE,
                     next.isPresent() ? String.format(InventoryStrings.PLACES, inventory.fishIds().size(), inventory.capacity())
-                            : InventoryStrings.MAX_PLACES);
+                            : InventoryStrings.MAX_PLACES, next.isPresent() ? next.getAsLong() : NO_PRICE);
             if (next.isPresent()) {
-                addCardButton(card, InventoryStrings.BUY + " (" + String.format(InventoryStrings.PRICE, next.getAsLong()) + ")",
-                        UiSkin.REWARD, () -> ask(CAPACITY));
+                addCardButton(card, InventoryStrings.BUY, UiSkin.REWARD, () -> ask(CAPACITY));
             }
             addCard(card);
         }
@@ -313,14 +319,16 @@ final class InventoryScreen extends BaseScreen {
             if (owned) {
                 info = InventoryStrings.OWNED;
             } else if (item.category() == ItemCategory.DECORATION) {
-                info = String.format(InventoryStrings.PRICE_AND_COUNT, item.price(), inventory.decorationCount(item.id()));
+                info = String.format(InventoryStrings.YOU_HAVE, inventory.decorationCount(item.id()));
             } else {
-                info = String.format(InventoryStrings.PRICE, item.price());
+                info = "";
             }
+            // The price is the coin picture and a number (D-111).
+            long price = owned ? NO_PRICE : item.price();
             // Dükkândaki balığın tek bir eşya resmi yok; kartında bütün balık görünür.
             Table card = item.category() == ItemCategory.FISH
-                    ? fishCard(item.fishType(), InventoryStrings.name(item.id()), info)
-                    : card(pictures.item(item.id()), InventoryStrings.name(item.id()), info, false);
+                    ? fishCard(item.fishType(), InventoryStrings.name(item.id()), info, price)
+                    : card(pictures.item(item.id()), InventoryStrings.name(item.id()), info, false, price);
             if (!owned) {
                 addCardButton(card, InventoryStrings.BUY, UiSkin.REWARD, () -> ask(item.id()));
             }
@@ -476,20 +484,30 @@ final class InventoryScreen extends BaseScreen {
     // ------------------------------------------------------------ cards
 
     private Table card(Texture picture, String name, String info, boolean dimmed) {
+        return card(picture, name, info, dimmed, NO_PRICE);
+    }
+
+    private Table card(Texture picture, String name, String info, boolean dimmed, long price) {
         Image image = new Image(picture);
         image.setScaling(Scaling.fit);
         if (dimmed) {
             image.setColor(1f, 1f, 1f, DIMMED);
         }
-        return card(image, PICTURE_SIZE, name, info);
+        return card(image, PICTURE_SIZE, name, info, price);
     }
 
     /** A card with a whole fish of this kind (tail, body, fin, head) instead of a single picture. */
     private Table fishCard(FishType type, String name, String info) {
-        return card(new FishPicture(ui.shapes(), type, FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info);
+        return fishCard(type, name, info, NO_PRICE);
     }
 
-    private Table card(Actor picture, float pictureWidth, String name, String info) {
+    private Table fishCard(FishType type, String name, String info, long price) {
+        return card(new FishPicture(ui.shapes(), type, FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info,
+                price);
+    }
+
+    /** @param price shown as the coin picture and a number, or {@link #NO_PRICE} */
+    private Table card(Actor picture, float pictureWidth, String name, String info, long price) {
         Table card = new Table();
         card.setBackground(UiSkin.card(skin));
         card.top().pad(UiConfig.GAP);
@@ -497,6 +515,12 @@ final class InventoryScreen extends BaseScreen {
         Label title = new Label(name, skin, UiSkin.HEADING);
         title.setAlignment(Align.center);
         card.add(title).width(CARD_WIDTH - UiConfig.GAP * 2).row();
+        if (price != NO_PRICE) {
+            card.add(Amount.of(skin, ui.shapes(), Amount.Kind.COIN, price, PRICE_ICON)).padTop(UiConfig.GAP / 4).row();
+        }
+        if (info.isEmpty()) {
+            return card;
+        }
         Label line = new Label(info, skin, UiSkin.SOFT);
         line.setAlignment(Align.center);
         line.setWrap(true);

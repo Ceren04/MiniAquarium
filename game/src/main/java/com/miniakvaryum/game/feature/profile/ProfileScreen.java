@@ -4,22 +4,26 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.AccountService;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishData;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
+import com.miniakvaryum.domain.feature.games.api.GamesService;
+import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
 import com.miniakvaryum.domain.feature.profile.api.ProfileService;
 import com.miniakvaryum.domain.feature.stats.api.Stats;
 import com.miniakvaryum.domain.feature.stats.api.StatsService;
-import com.miniakvaryum.domain.feature.games.api.GamesService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.account.AccountScreens;
@@ -47,9 +51,15 @@ final class ProfileScreen extends BaseScreen {
     /** Screen id of the games (feature "games"); screens are opened by id. */
     private static final String GAMES = "games";
     private static final float PICTURE = 150f;
-    private static final float FISH_BOX_WIDTH = 420f;
+    private static final float FISH_BOX_WIDTH = 600f;
     private static final float FISH_BOX_HEIGHT = 150f;
-    private static final float SMALL_FISH = 70f;
+    /** The choice strip: at most 10 fish in a row, two rows shown, the rest scrolls (D-111). */
+    private static final int FISH_PER_ROW = 10;
+    private static final int ROWS_SHOWN = 2;
+    private static final float SMALL_FISH = 54f;
+    private static final float SMALL_FISH_HEIGHT = 40f;
+    private static final float SMALL_GAP = 6f;
+    private static final float SCROLL_BAR = 10f;
     private static final float TILE_WIDTH = 140f;
     private static final float TILE_HEIGHT = 104f;
     private static final float BUTTON_WIDTH = 220f;
@@ -147,8 +157,8 @@ final class ProfileScreen extends BaseScreen {
         aquarium.add(new Image(UiSkin.rounded(skin, WATER)));
         Optional<FishData> favorite = profile.favorite();
         if (favorite.isPresent()) {
-            aquarium.add(new FishPortrait(ui.shapes(), favorite.get().fishType(), FISH_BOX_WIDTH, FISH_BOX_HEIGHT,
-                    0.8f, true));
+            aquarium.add(new FishPortrait(ui.shapes(), favorite.get().fishType(), accessoryOf(favorite.get()),
+                    FISH_BOX_WIDTH, FISH_BOX_HEIGHT, 0.8f, true));
         }
         box.add(aquarium).size(FISH_BOX_WIDTH, FISH_BOX_HEIGHT).row();
         List<FishData> all = world.allFish().stream().map(FishEntity::toData).toList();
@@ -159,11 +169,14 @@ final class ProfileScreen extends BaseScreen {
 
         if (all.size() > 1) {
             Table strip = new Table();
+            strip.top().left();
+            int n = 0;
             for (FishData fish : all) {
                 boolean chosen = favorite.isPresent() && favorite.get().id().equals(fish.id());
                 Stack cell = new Stack();
                 cell.add(new Image(UiSkin.rounded(skin, chosen ? UiTheme.REWARD : UiTheme.SURFACE)));
-                cell.add(new FishPortrait(ui.shapes(), fish.fishType(), SMALL_FISH, SMALL_FISH * 0.7f, 0.35f, false));
+                cell.add(new FishPortrait(ui.shapes(), fish.fishType(), accessoryOf(fish), SMALL_FISH,
+                        SMALL_FISH_HEIGHT, 0.32f, false));
                 cell.setTouchable(Touchable.enabled);
                 cell.addListener(new ClickListener() {
                     @Override
@@ -172,14 +185,59 @@ final class ProfileScreen extends BaseScreen {
                         rebuild();
                     }
                 });
-                strip.add(cell).size(SMALL_FISH, SMALL_FISH * 0.7f).padRight(6);
+                strip.add(cell).size(SMALL_FISH, SMALL_FISH_HEIGHT).padRight(SMALL_GAP).padBottom(SMALL_GAP);
+                if (++n % FISH_PER_ROW == 0) {
+                    strip.row();
+                }
             }
             Label hint = new Label(ProfileStrings.TAP_TO_CHOOSE, skin, UiSkin.SOFT);
             hint.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
             box.add(hint).left().padTop(6).row();
-            box.add(strip).left();
+            int rows = (all.size() + FISH_PER_ROW - 1) / FISH_PER_ROW;
+            if (rows <= ROWS_SHOWN) {
+                box.add(strip).left();
+            } else {
+                // More than two rows: they scroll up and down, with the finger, the mouse wheel or
+                // the bar on the right.
+                ScrollPane scroll = new ScrollPane(strip, scrollStyle());
+                scroll.setScrollingDisabled(true, false);
+                scroll.setFadeScrollBars(false);
+                scroll.setScrollbarsOnTop(false);
+                scroll.setOverscroll(false, false);
+                box.add(scroll).left().width(FISH_PER_ROW * (SMALL_FISH + SMALL_GAP) + SCROLL_BAR + SMALL_GAP)
+                        .height(ROWS_SHOWN * (SMALL_FISH_HEIGHT + SMALL_GAP));
+                scrollOnHover(scroll);
+            }
         }
         return box;
+    }
+
+    /** The accessory a fish wears, or null (also when the inventory feature is not installed). */
+    private String accessoryOf(FishData fish) {
+        return ui.session().find(InventoryService.class).flatMap(inv -> inv.accessoryOf(fish.id())).orElse(null);
+    }
+
+    /** A thin rounded bar on the right of the fish strip. */
+    private ScrollPane.ScrollPaneStyle scrollStyle() {
+        ScrollPane.ScrollPaneStyle style = new ScrollPane.ScrollPaneStyle();
+        NinePatchDrawable track = (NinePatchDrawable) UiSkin.rounded(skin, UiTheme.SURFACE, 4);
+        track.setMinWidth(SCROLL_BAR);
+        NinePatchDrawable knob = (NinePatchDrawable) UiSkin.rounded(skin, UiTheme.PRIMARY, 4);
+        knob.setMinWidth(SCROLL_BAR);
+        knob.setMinHeight(SMALL_FISH_HEIGHT);
+        style.vScroll = track;
+        style.vScrollKnob = knob;
+        return style;
+    }
+
+    /** The mouse wheel scrolls the strip when the pointer is over it. */
+    private void scrollOnHover(ScrollPane scroll) {
+        scroll.addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                stage.setScrollFocus(scroll);
+            }
+        });
     }
 
     /** The fish's name, or "Fish 1", "Fish 2" ... until fish can be named (V10). */

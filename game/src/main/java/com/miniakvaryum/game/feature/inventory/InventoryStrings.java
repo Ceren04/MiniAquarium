@@ -16,7 +16,6 @@ final class InventoryStrings {
     static final String TAB_COLLECTION = "Collection";
 
     /** Use with String.format: coins. */
-    static final String COINS = "Coins: %d";
     /** Use with String.format: fish, places. */
     static final String PLACES = "Fish: %d / %d places";
     /** Use with String.format: number of the fish (1, 2, ...). */
@@ -25,7 +24,6 @@ final class InventoryStrings {
     static final String MAX_PLACES = "The aquarium is as big as it gets";
 
     /** Use with String.format: coins. */
-    static final String PRICE = "%d coins";
     static final String BUY = "Buy";
     static final String OWNED = "You have it";
     static final String TROPHY_ONLY = "Trophy road";
@@ -85,7 +83,7 @@ final class InventoryStrings {
     /** Use with String.format: most decorations on the sand. */
     static final String SAND_FULL = "The sand is full (%d). Drag one back into the bag first.";
     /** Use with String.format: price, how many owned. */
-    static final String PRICE_AND_COUNT = "%d coins, you have %d";
+    static final String YOU_HAVE = "You have %d";
 
     /** Use with String.format: set name, parts owned. */
     static final String SET_PROGRESS = "%s set: %d / 4";

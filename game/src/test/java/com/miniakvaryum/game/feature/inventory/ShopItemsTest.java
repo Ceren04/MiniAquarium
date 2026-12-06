@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.miniakvaryum.domain.feature.inventory.InventoryConfig;
 import com.miniakvaryum.domain.feature.inventory.api.CatalogItem;
 import com.miniakvaryum.domain.feature.inventory.api.ItemCategory;
+import com.miniakvaryum.game.core.ui.AccessorySpots;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
@@ -28,8 +29,8 @@ class ShopItemsTest {
     void everyAccessoryHasItsOwnPlaceOnTheHead() {
         for (CatalogItem item : InventoryConfig.defaults().catalog()) {
             if (item.category() == ItemCategory.ACCESSORY) {
-                assertThat(AccessoryLayer.spotOf(item.id())).as(item.id())
-                        .isNotSameAs(AccessoryLayer.spotOf("acc.no-such-thing"));
+                assertThat(AccessorySpots.spotOf(item.id())).as(item.id())
+                        .isNotSameAs(AccessorySpots.spotOf("acc.no-such-thing"));
             }
         }
     }

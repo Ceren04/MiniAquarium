@@ -34,7 +34,7 @@ public final class BedtimeGameFeature implements GameFeature {
         WorldConfig size = ui.session().get(AquariumWorld.class).config().world();
 
         ui.main().addWorldLayer(OVERLAY_Z,
-                new NightOverlay(ui.skin(), bedtime, (float) size.worldWidth(), (float) size.waterTop()));
+                new NightOverlay(ui.skin(), bedtime, (float) size.worldWidth(), (float) size.worldHeight()));
         BedtimeBanner banner = new BedtimeBanner(ui.skin(), ui.shapes(), (float) size.worldWidth());
         ui.main().addWorldLayer(BANNER_Z, banner);
         ui.main().addWorldTapHandler((x, y) -> banner.handleTap((float) x, (float) y));

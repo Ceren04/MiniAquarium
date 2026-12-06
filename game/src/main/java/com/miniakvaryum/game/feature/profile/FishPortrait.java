@@ -7,8 +7,9 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
-import com.miniakvaryum.game.core.ui.FishArt;
+import com.miniakvaryum.game.core.ui.AccessorySpots;
 import com.miniakvaryum.game.core.ui.FishArt.Part;
+import com.miniakvaryum.game.core.ui.FishArt;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import java.util.function.Supplier;
 
@@ -21,6 +22,9 @@ import java.util.function.Supplier;
  * {@code FishActor} and {@code AquariumTextures} (tail, body, pectoral fin, head; sizes in world
  * units, offsets from the body center, fish facing right). UI features may not import each other,
  * so the numbers are repeated here: <b>when the fish's anatomy changes there, change it here too.</b>
+ *
+ * <p>A worn accessory is drawn on the head at the same spot as in the aquarium ({@link AccessorySpots},
+ * D-111); the scarf between the body and the head, everything else over the head.
  */
 final class FishPortrait extends Group {
 
@@ -51,6 +55,7 @@ final class FishPortrait extends Group {
     private static final float SPEED = 40f;
     private static final float BOB = 6f;
     private static final float EDGE = 10f;
+    private static final int ACCESSORY_PLACEHOLDER = 32;
 
     /** The fish; its own (0, 0) is the body center, so mirroring it never moves it. */
     private final Group fish = new Group();
@@ -67,6 +72,14 @@ final class FishPortrait extends Group {
      * @param swim   true: moves; false: stands in the middle
      */
     FishPortrait(ShapeTextures shapes, FishType type, float width, float height, float scale, boolean swim) {
+        this(shapes, type, null, width, height, scale, swim);
+    }
+
+    /**
+     * @param accessory the accessory the fish wears (an item id such as {@code "acc.hat"}), or null
+     */
+    FishPortrait(ShapeTextures shapes, FishType type, String accessory, float width, float height, float scale,
+            boolean swim) {
         this.swim = swim;
         this.scale = scale;
         setSize(width, height);
@@ -79,8 +92,14 @@ final class FishPortrait extends Group {
         add(part(shapes, type, Part.PECTORAL_FIN,
                 () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, ShapeTextures.Tip.LEFT)),
                 PECTORAL_FIN_OFFSET_X, PECTORAL_FIN_OFFSET_Y, PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT);
+        if (accessory != null && AccessorySpots.underHead(accessory)) {
+            addAccessory(shapes, accessory);
+        }
         add(part(shapes, type, Part.HEAD, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
                 HEAD_OFFSET_X, 0f, HEAD_WIDTH, HEAD_HEIGHT);
+        if (accessory != null && !AccessorySpots.underHead(accessory)) {
+            addAccessory(shapes, accessory);
+        }
         fish.setScale(scale);
         // The tail is longer than the snout, so the body center sits a little right of the box center.
         fish.setPosition(width / 2f + (BACK_EXTENT - FRONT_EXTENT) * scale / 2f, height / 2f);
@@ -90,6 +109,21 @@ final class FishPortrait extends Group {
     /** One part of the type, the default type's where it has none, the placeholder without any file. */
     private static Texture part(ShapeTextures shapes, FishType type, Part part, Supplier<Texture> placeholder) {
         return FishArt.load(shapes, type.name(), FishType.DEFAULT.name(), part, placeholder);
+    }
+
+    /**
+     * The accessory's square with its bottom middle at its spot in head coordinates; the head's
+     * lower-left corner is at (HEAD_OFFSET_X - HEAD_WIDTH / 2, -HEAD_HEIGHT / 2) from the body center.
+     */
+    private void addAccessory(ShapeTextures shapes, String accessory) {
+        AccessorySpots.Spot spot = AccessorySpots.spotOf(accessory);
+        Texture picture = shapes.smoothFileOr(AccessorySpots.picturePath(accessory),
+                () -> shapes.circle(ACCESSORY_PLACEHOLDER, Color.LIGHT_GRAY));
+        Image image = new Image(picture);
+        float headLeft = HEAD_OFFSET_X - HEAD_WIDTH / 2f;
+        float headBottom = -HEAD_HEIGHT / 2f;
+        image.setBounds(headLeft + spot.x() - spot.width() / 2f, headBottom + spot.bottom(), spot.width(), spot.width());
+        fish.addActor(image);
     }
 
     /** Adds a part so that its center sits at the given offset from the body center. */

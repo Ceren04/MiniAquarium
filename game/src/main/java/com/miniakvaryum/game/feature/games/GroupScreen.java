@@ -35,8 +35,7 @@ final class GroupScreen extends BaseScreen {
         this.flow = flow;
         this.pictures = pictures;
         this.energy = flow.ui().session().get(EnergyService.class);
-        energyBar = new EnergyBar(skin, flow.ui().shapes(), energy::energy, energy::exactValue, energy.max(),
-                GamesStrings.ENERGY_TEXT);
+        energyBar = new EnergyBar(skin, flow.ui().shapes(), energy::energy, energy::exactValue, energy.max());
         Table root = newRootTable();
         root.add(content).grow();
     }

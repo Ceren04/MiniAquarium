@@ -45,6 +45,9 @@ final class InventoryPictures {
 
     /** Picture of the button in the top bar: the treasure chest. */
     Texture button() {
-        return item("deco.chest");
+        // The chest cut to its own size (the item picture has empty space above it), so it fills
+        // the button and sits in its middle (D-111).
+        return items.computeIfAbsent("chest-button", key -> shapes.smoothFileOr("trophies/chest-button.png",
+                () -> item("deco.chest")));
     }
 }
