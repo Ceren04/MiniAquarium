@@ -71,11 +71,14 @@ class FishInfoMathTest {
     }
 
     @Test
-    void aCauseIsGreenWhileItAloneStillLeavesTheFishHappyAndRedWhenItAloneMakesItUnhappy() {
-        assertThat(FishInfoMath.causeTone(0.0)).isEqualTo(FishInfoMath.Tone.GOOD);
-        assertThat(FishInfoMath.causeTone(0.5)).isEqualTo(FishInfoMath.Tone.GOOD);   // 12 h hungry: score 50
-        assertThat(FishInfoMath.causeTone(0.51)).isEqualTo(FishInfoMath.Tone.OK);
-        assertThat(FishInfoMath.causeTone(0.849)).isEqualTo(FishInfoMath.Tone.OK);
-        assertThat(FishInfoMath.causeTone(0.85)).isEqualTo(FishInfoMath.Tone.BAD);   // score below 15
+    void theAloneScoreIsTheMoodScoreOfOneCauseRoundedDown() {
+        assertThat(FishInfoMath.aloneScore(0.0)).isEqualTo(100);
+        assertThat(FishInfoMath.aloneScore(0.5)).isEqualTo(50);    // 12 h hungry: still happy
+        assertThat(FishInfoMath.aloneScore(0.51)).isEqualTo(49);
+        assertThat(FishInfoMath.aloneScore(0.85)).isEqualTo(15);   // exactly 15 is not below 15: Okay
+        assertThat(FishInfoMath.aloneScore(0.851)).isEqualTo(14);  // unhappy
+        assertThat(FishInfoMath.aloneScore(1.0)).isZero();
+        assertThat(FishInfoMath.aloneScore(1.4)).isZero();
+        assertThat(FishInfoMath.aloneScore(-0.3)).isEqualTo(100);
     }
 }

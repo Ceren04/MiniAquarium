@@ -51,7 +51,14 @@ public final class MoodService {
 
     /** Returns the mood of a fish. A fish this service does not know counts as just fed. */
     public Mood moodOf(String fishId) {
-        int score = moodScore(fishId);
+        return moodForScore(moodScore(fishId));
+    }
+
+    /**
+     * The mood word of a score, by the thresholds of {@link com.miniakvaryum.domain.feature.mood.MoodConfig}.
+     * The UI uses it to color a single cause the same way the mood would be with that cause alone.
+     */
+    public Mood moodForScore(int score) {
         if (score >= config.happyMinScore()) {
             return Mood.HAPPY;
         }

@@ -101,4 +101,25 @@ class MoodServiceTest {
         assertThatThrownBy(() -> new MoodConfig(24, 75, 101, 15)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new MoodConfig(24, 75, 50, 0)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void theMoodOfAScoreFollowsTheThresholds() {
+        MoodService mood = service(Map.of());
+        assertThat(mood.moodForScore(100)).isEqualTo(Mood.HAPPY);
+        assertThat(mood.moodForScore(50)).isEqualTo(Mood.HAPPY);
+        assertThat(mood.moodForScore(49)).isEqualTo(Mood.NORMAL);
+        assertThat(mood.moodForScore(15)).isEqualTo(Mood.NORMAL);
+        assertThat(mood.moodForScore(14)).isEqualTo(Mood.UNHAPPY);
+        assertThat(mood.moodForScore(0)).isEqualTo(Mood.UNHAPPY);
+    }
+
+    @Test
+    void theMoodOfAScoreUsesTheConfiguredThresholds() {
+        MoodService mood = new MoodService(Map.of(), List.of("f1"), () -> now, () -> dirt,
+                new MoodConfig(24, 75, 70, 30), () -> saves++);
+        assertThat(mood.moodForScore(70)).isEqualTo(Mood.HAPPY);
+        assertThat(mood.moodForScore(69)).isEqualTo(Mood.NORMAL);
+        assertThat(mood.moodForScore(30)).isEqualTo(Mood.NORMAL);
+        assertThat(mood.moodForScore(29)).isEqualTo(Mood.UNHAPPY);
+    }
 }

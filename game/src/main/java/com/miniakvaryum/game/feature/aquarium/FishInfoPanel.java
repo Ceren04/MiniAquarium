@@ -24,7 +24,7 @@ import java.util.function.ToIntFunction;
  * The info card of one fish (D-090, D-091): shown only after a tap on that fish, it floats next to it
  * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
  * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
- * aquarium), the hunger of this fish, and how clean the water is. Each bar is green, yellow or red,
+ * aquarium), the hunger of this fish, and how good the water is. Each bar is green, yellow or red,
  * and its percentage stands next to it.
  *
  * <p>It is a world layer in front of the dirt and is not touchable: a tap on it falls through to the
@@ -54,6 +54,13 @@ final class FishInfoPanel extends Table {
     private final Label waterNumber;
 
     private FishEntity fish;
+
+    // What the card shows now, so that it only changes text and size when a value changed
+    // (-1: nothing shown yet).
+    private int shownLevel = -1;
+    private int shownMood = -1;
+    private int shownHunger = -1;
+    private int shownWater = -1;
 
     /**
      * @param levels level of a fish
@@ -92,6 +99,10 @@ final class FishInfoPanel extends Table {
     /** Shows the card for this fish. */
     void show(FishEntity fish) {
         this.fish = fish;
+        shownLevel = -1;
+        shownMood = -1;
+        shownHunger = -1;
+        shownWater = -1;
         refresh();
         setVisible(true);
         follow();
@@ -116,12 +127,36 @@ final class FishInfoPanel extends Table {
         }
     }
 
+    /** Updates the texts that changed; the bars read their values themselves when drawn. */
     private void refresh() {
-        title.setText(String.format(AquariumStrings.CARD_TITLE, names.apply(fish), levels.applyAsInt(fish)));
-        moodNumber.setText(FishInfoMath.percent(moodRatio()) + "%");
-        hungerNumber.setText(FishInfoMath.percent(hungerRatio()) + "%");
-        waterNumber.setText(FishInfoMath.percent(waterRatio()) + "%");
-        pack();
+        boolean changed = false;
+        int level = levels.applyAsInt(fish);
+        if (level != shownLevel) {
+            shownLevel = level;
+            title.setText(String.format(AquariumStrings.CARD_TITLE, names.apply(fish), level));
+            changed = true;
+        }
+        int mood = FishInfoMath.percent(moodRatio());
+        if (mood != shownMood) {
+            shownMood = mood;
+            moodNumber.setText(mood + "%");
+            changed = true;
+        }
+        int hunger = FishInfoMath.percent(hungerRatio());
+        if (hunger != shownHunger) {
+            shownHunger = hunger;
+            hungerNumber.setText(hunger + "%");
+            changed = true;
+        }
+        int water = FishInfoMath.percent(waterRatio());
+        if (water != shownWater) {
+            shownWater = water;
+            waterNumber.setText(water + "%");
+            changed = true;
+        }
+        if (changed) {
+            pack();
+        }
     }
 
     private void follow() {
@@ -140,9 +175,13 @@ final class FishInfoPanel extends Table {
         return fish == null ? 0 : moods.hunger(fish.id());
     }
 
-    /** How clean the water is: full when clean, empty when completely dirty. */
+    /**
+     * How good the water is for the fish: full when clean, empty from the dirt level at which the dirt
+     * alone makes the mood worst (75 % by default). It is the same scale the mood uses, so the mood bar
+     * is the water bar times the not-hungry part (D-092).
+     */
     private double waterRatio() {
-        return 1 - moods.dirtPercent() / 100.0;
+        return 1 - moods.dirtShare();
     }
 
     private Color moodColor() {
@@ -150,11 +189,16 @@ final class FishInfoPanel extends Table {
     }
 
     private Color hungerColor() {
-        return colorOf(FishInfoMath.causeTone(hungerRatio()));
+        return causeColor(hungerRatio());
     }
 
     private Color waterColor() {
-        return colorOf(FishInfoMath.causeTone(moods.dirtShare()));
+        return causeColor(moods.dirtShare());
+    }
+
+    /** A cause is colored like the mood a fish would have with only this cause (D-092). */
+    private Color causeColor(double part) {
+        return colorOf(FishInfoMath.moodTone(moods.moodForScore(FishInfoMath.aloneScore(part))));
     }
 
     private static Color colorOf(FishInfoMath.Tone tone) {
