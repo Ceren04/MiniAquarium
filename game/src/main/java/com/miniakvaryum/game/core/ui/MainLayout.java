@@ -82,6 +82,9 @@ public interface MainLayout {
      */
     void addWorldDragHandler(WorldDragHandler handler);
 
+    /** Where the head of every swimming fish is this frame, to attach things to it (D-108). */
+    FishHeads fishHeads();
+
     /** Adds a line to the F3 debug overlay. */
     void addDebugLine(Supplier<String> line);
 
