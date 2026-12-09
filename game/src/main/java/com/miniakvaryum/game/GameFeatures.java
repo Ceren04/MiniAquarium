@@ -10,6 +10,7 @@ import com.miniakvaryum.game.feature.energy.EnergyGameFeature;
 import com.miniakvaryum.game.feature.games.GamesGameFeature;
 import com.miniakvaryum.game.feature.inventory.InventoryGameFeature;
 import com.miniakvaryum.game.feature.profile.ProfileGameFeature;
+import com.miniakvaryum.game.feature.settings.SettingsGameFeature;
 import com.miniakvaryum.game.feature.security.SecurityGameFeature;
 import com.miniakvaryum.game.feature.tasks.TasksGameFeature;
 import com.miniakvaryum.game.feature.trophies.TrophiesGameFeature;
@@ -32,6 +33,7 @@ public final class GameFeatures {
     public static List<GameFeature> all() {
         return List.of(
                 new ProfileGameFeature(),       // first: the picture is the leftmost item of the top bar
+                new SettingsGameFeature(),
                 new EconomyGameFeature(),
                 new EnergyGameFeature(),        // energy bar next to coins and food
                 new DevToolsGameFeature(),
