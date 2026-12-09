@@ -5,11 +5,23 @@ plugins {
     id 'application'
 }
 
+sourceSets {
+    main {
+        // libGDX reads internal assets as classpath resources in packaged distributions.
+        resources.srcDir(rootProject.file('assets'))
+    }
+}
+
 dependencies {
     implementation project(':game')
     implementation libs.gdx.lwjgl3
     // Native libraries for Windows, Linux and macOS, needed only when the game runs.
     runtimeOnly(variantOf(libs.gdx.platform) { classifier('natives-desktop') })
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.assertj
+    testRuntimeOnly libs.junit.launcher
 }
 
 application {

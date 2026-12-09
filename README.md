@@ -25,6 +25,10 @@ the window. Press **F3** in the game for the debug overlay and **F9** for the de
 "+5 food", time jumps ("+1 h", "+6 h", "+24 h": the game restarts as if it had been closed that
 long) and "Undo time" (back to the moment before the first jump).
 
+The **Settings** button opens background-music and reduced-motion switches. Both preferences
+are kept by the desktop application outside the aquarium save. The desktop distribution includes
+the assets folder in the application resources.
+
 ### If it does not start
 
 | Message | Cause | Fix |
