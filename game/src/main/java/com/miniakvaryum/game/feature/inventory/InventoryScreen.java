@@ -105,6 +105,7 @@ final class InventoryScreen extends BaseScreen {
         this.pictures = pictures;
         this.inventory = ui.session().get(InventoryService.class);
         this.wallet = ui.session().get(Wallet.class);
+        sounds.preload("ui/win");
 
         Table root = newRootTable();
         root.top().pad(UiConfig.GAP * 2);

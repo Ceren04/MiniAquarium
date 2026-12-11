@@ -23,6 +23,12 @@ public final class GamesGameFeature implements GameFeature {
         GamesFlow flow = new GamesFlow(ui);
         GamesPictures pictures = new GamesPictures(ui.shapes(), ui.skin());
         Sounds sounds = new Sounds();
+        sounds.preload(
+                "ui/correct", "ui/wrong", "ui/pop", "ui/star", "ui/win",
+                "animals/cat", "animals/cow", "animals/dog", "animals/goat",
+                "animals/bird", "animals/sheep", "animals/horse", "animals/bee",
+                "animals/rooster", "animals/duck", "animals/lion", "animals/snake",
+                "animals/wolf");
         ui.nav().register(GamesFlow.GROUP, () -> new GroupScreen(flow, pictures));
         ui.nav().register(GamesFlow.OTHER, () -> new OtherGamesScreen(flow, pictures));
         ui.nav().register(GamesFlow.LEVELS, () -> new LevelScreen(flow, pictures));
