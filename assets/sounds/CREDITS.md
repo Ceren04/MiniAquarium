@@ -33,3 +33,9 @@ From the Kenney "Interface Sounds" pack (CC0), https://kenney.nl
 | pop.ogg | drop_002 |
 | star.ogg | glass_002 |
 | win.ogg | maximize_006 |
+
+## music/
+
+| File | Source | Original |
+|---|---|---|
+| background.wav | Generated for Mini-Aquarium by Copilot in 2026 | A 12-second synthesized looping tone |

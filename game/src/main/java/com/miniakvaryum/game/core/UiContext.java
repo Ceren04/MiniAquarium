@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.game.core.ui.MainLayout;
 import com.miniakvaryum.game.core.ui.Navigator;
+import com.miniakvaryum.game.core.ui.SettingsManager;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -28,6 +29,7 @@ public final class UiContext {
     private final String accountId;
     private final AccountPictures pictures;
     private final Runnable signOut;
+    private final SettingsManager settings;
 
     /**
      * @param decorationRandom random numbers for purely visual effects (bubbles, sparkles); it is separate from the
@@ -52,6 +54,7 @@ public final class UiContext {
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.pictures = Objects.requireNonNull(pictures, "pictures");
         this.signOut = Objects.requireNonNull(signOut, "signOut");
+        this.settings = new SettingsManager();
     }
 
     /** The signed-in account as it is now (names, birthday, picture); read again after edits. */
@@ -80,6 +83,16 @@ public final class UiContext {
      */
     public void signOut() {
         signOut.run();
+    }
+
+    /** Persistent UI and accessibility preferences (music and reduced motion). */
+    public SettingsManager settings() {
+        return settings;
+    }
+
+    /** Releases resources owned by UI services. */
+    public void dispose() {
+        settings.dispose();
     }
 
     /** The running game. Get domain services with {@code session().get(TaskService.class)}. */
