@@ -5,37 +5,41 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
-import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.SettingsManager;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
-import com.badlogic.gdx.utils.Align;
 
-/** Tablet-friendly settings with two large switches. */
+/** Tablet-friendly settings with two large switches, aligned like the Tasks screen. */
 final class SettingsScreen extends BaseScreen {
 
-    private final UiContext ui;
+    private static final float CONTENT_WIDTH = 1000f;
+    private static final float CONTENT_HEIGHT = 496f;
+    private static final float TOGGLE_WIDTH = 520f;
+    private static final float TOGGLE_HEIGHT = UiConfig.MIN_TOUCH_SIZE * 1.25f;
 
     SettingsScreen(UiContext ui) {
         super(ui.skin());
-        this.ui = ui;
 
         Table root = newRootTable();
-        root.top();
-        root.add(new Label(SettingsStrings.TITLE, skin, UiSkin.TITLE)).left().padBottom(UiConfig.GAP * 3).row();
+        Label title = new Label(SettingsStrings.TITLE, skin, UiSkin.TITLE);
+        title.setAlignment(Align.center);
+        root.add(title).padBottom(UiConfig.GAP * 2).row();
 
+        Table content = new Table();
         SettingsManager settings = ui.settings();
-        root.add(toggle(SettingsStrings.MUSIC, settings.musicEnabled(),
-                settings::setMusicEnabled)).size(520f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
-                .left().padBottom(UiConfig.GAP * 2).row();
-        root.add(toggle(SettingsStrings.REDUCED_MOTION, settings.reducedMotion(),
-                settings::setReducedMotion)).size(520f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
-                .left().expandY().top().row();
+        content.add(toggle(SettingsStrings.MUSIC, settings.musicEnabled(),
+                settings::setMusicEnabled)).size(TOGGLE_WIDTH, TOGGLE_HEIGHT)
+                .padBottom(UiConfig.GAP * 2).row();
+        content.add(toggle(SettingsStrings.REDUCED_MOTION, settings.reducedMotion(),
+                settings::setReducedMotion)).size(TOGGLE_WIDTH, TOGGLE_HEIGHT);
+        root.add(content).size(CONTENT_WIDTH, CONTENT_HEIGHT).padBottom(UiConfig.GAP * 2).row();
 
         root.add(button(SettingsStrings.BACK, UiSkin.SECONDARY, ui.nav()::back))
-                .size(300f, UiConfig.MIN_TOUCH_SIZE * 1.25f).left().bottom();
+                .minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
     }
 
     private TextButton toggle(String label, boolean enabled, java.util.function.Consumer<Boolean> onChange) {
