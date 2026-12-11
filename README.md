@@ -29,6 +29,20 @@ The **Settings** button opens background-music and reduced-motion switches. Both
 are kept by the desktop application outside the aquarium save. The desktop distribution includes
 the assets folder in the application resources.
 
+## Android tablet APK
+
+Install Android Studio or the Android SDK command-line tools. Set `ANDROID_HOME` or
+`ANDROID_SDK_ROOT` to the SDK folder and install Android 36 plus build-tools 36.
+
+| What | Windows (PowerShell) | macOS / Linux |
+|---|---|---|
+| Build the debug APK | `.\gradlew.bat :android:assembleDebug` | `./gradlew :android:assembleDebug` |
+| Build the release variant | `.\gradlew.bat :android:assembleRelease` | `./gradlew :android:assembleRelease` |
+
+The debug APK is written to `android/build/outputs/apk/debug/android-debug.apk`.
+The unsigned release APK is written to `android/build/outputs/apk/release/android-release-unsigned.apk`.
+The debug APK can be installed directly on a test tablet. A public release needs a signing key.
+
 ### If it does not start
 
 | Message | Cause | Fix |

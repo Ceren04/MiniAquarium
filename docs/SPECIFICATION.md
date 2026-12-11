@@ -54,7 +54,7 @@ The game starts, shows the aquarium with three fish that do not move yet, saves 
 
 ### 2.3 Out of scope (do not build)
 
-Android build, shop, rollback snapshots, energy, mood, sleep at 21:00, minigame, trophy road, profile, music or sound, bubbles on tap, fish names, recurring tasks, backend or any network code, real artwork, changing or recovering the PIN.
+Android build (D-113), shop, rollback snapshots, energy, mood, sleep at 21:00, minigame, trophy road, profile, music or sound, bubbles on tap, fish names, recurring tasks, backend or any network code, real artwork, changing or recovering the PIN.
 
 These are later features. The structure is prepared for them (section 14); do not add placeholders for them.
 
@@ -836,7 +836,7 @@ Done when: package 1, demo steps 2 and 4; package 2, demo steps 2 to 4; package 
 
 ## 17. Forbidden
 
-- No Android code, no network or backend code, no analytics, no extra dependencies.
+- No Android code outside the decision in D-113, no network or backend code, no analytics, no extra dependencies.
 - No features from the out-of-scope list in section 2.3, and no placeholders for them.
 - No reflection tricks, no global static state, no `System.exit`.
 - Do not store the PIN, log it, or print it.
