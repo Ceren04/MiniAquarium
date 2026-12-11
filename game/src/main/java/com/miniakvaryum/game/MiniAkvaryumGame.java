@@ -71,6 +71,7 @@ public final class MiniAkvaryumGame extends Game {
     /** Set by the account screens; the game for it is started between two frames. */
     private Account accountToStart;
     private boolean signOutRequested;
+    private UiContext uiContext;
 
     public MiniAkvaryumGame(Clock clock, BootIdProvider bootIdProvider) {
         this(clock, bootIdProvider, PhotoSource.NONE);
@@ -129,6 +130,8 @@ public final class MiniAkvaryumGame extends Game {
         setScreen(null);
         navigator.dispose();
         shapes.dispose();
+        uiContext.dispose();
+        uiContext = null;
         navigator = null;
         shapes = null;
         session = null;
@@ -168,6 +171,7 @@ public final class MiniAkvaryumGame extends Game {
         UiContext ui = new UiContext(session, skin, navigator, mainScreen, shapes,
                 new JavaRandomSource(clock.monotonicNanos()), () -> restartRequested = true,
                 accounts, account.id(), pictures, () -> signOutRequested = true);
+        uiContext = ui;
         // Account screens used from the profile: edit, picture, safety color, sign-out question.
         AccountScreens.register(ui, photoSource);
         for (GameFeature feature : GameFeatures.all()) {
@@ -182,6 +186,8 @@ public final class MiniAkvaryumGame extends Game {
         setScreen(null);
         navigator.dispose();
         shapes.dispose();
+        uiContext.dispose();
+        uiContext = null;
         buildGame();
     }
 
@@ -214,6 +220,10 @@ public final class MiniAkvaryumGame extends Game {
         super.dispose();
         if (navigator != null) {
             navigator.dispose();
+        }
+        if (uiContext != null) {
+            uiContext.dispose();
+            uiContext = null;
         }
         if (shapes != null) {
             shapes.dispose();
