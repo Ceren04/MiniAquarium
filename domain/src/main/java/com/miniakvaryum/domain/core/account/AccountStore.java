@@ -136,7 +136,7 @@ public final class AccountStore {
     }
 
     private Data read(Path path) throws IOException {
-        JsonObject root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+        JsonObject root = JsonParser.parseString(new String(Files.readAllBytes(path), StandardCharsets.UTF_8)).getAsJsonObject();
         int version = root.get("version").getAsInt();
         if (version != VERSION) {
             throw new IllegalArgumentException("Unknown accounts.json version " + version);

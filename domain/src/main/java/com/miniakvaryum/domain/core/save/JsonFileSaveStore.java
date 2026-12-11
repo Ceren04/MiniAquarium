@@ -121,7 +121,7 @@ public final class JsonFileSaveStore implements SaveStore {
         JsonObject root;
         int version;
         try {
-            String text = Files.readString(path, StandardCharsets.UTF_8);
+            String text = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
             root = JsonParser.parseString(text).getAsJsonObject();
             version = root.get("schemaVersion").getAsInt();
         } catch (IOException | RuntimeException e) {
