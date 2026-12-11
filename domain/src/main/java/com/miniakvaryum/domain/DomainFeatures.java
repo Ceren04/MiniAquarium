@@ -55,7 +55,7 @@ public final class DomainFeatures {
                 new SecurityFeature(SecurityConfig.defaults()),
                 new TasksFeature(TasksConfig.defaults()),       // needs economy, security
                 new BedtimeFeature(BedtimeConfig.defaults(), localClock),
-                new AquariumFeature(aquarium),                   // needs economy; later bedtime (V10)
+                new AquariumFeature(aquarium),                   // needs economy, bedtime (fish sleep, D-114)
                 new EnergyFeature(EnergyConfig.defaults(), levels), // needs the aquarium; real fish levels (D-093)
                 new DirtFeature(DirtConfig.defaults()),
                 new MoodFeature(MoodConfig.defaults()),          // needs aquarium, dirt

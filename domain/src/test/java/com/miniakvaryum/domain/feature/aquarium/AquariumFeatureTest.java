@@ -2,6 +2,7 @@ package com.miniakvaryum.domain.feature.aquarium;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -19,6 +20,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.EconomyConfig;
 import com.miniakvaryum.domain.feature.economy.EconomyFeature;
 import com.miniakvaryum.domain.testsupport.TestGame;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,7 +37,7 @@ class AquariumFeatureTest {
     /** Starts economy + aquarium. Scripts the random start positions: x then y for each fish. */
     private GameSession start(double... positionDraws) {
         game.random.doubles(positionDraws);
-        return game.start(new EconomyFeature(EconomyConfig.defaults()),
+        return game.start(new EconomyFeature(EconomyConfig.defaults()), game.bedtime(),
                 new AquariumFeature(TestGame.threeFish()));
     }
 
@@ -192,6 +194,23 @@ class AquariumFeatureTest {
         assertThat(session.get(AquariumWorld.class).fish()).allSatisfy(fish -> {
         assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
         assertThat(fish.state().remainingS()).isGreaterThan(0);
+        });
+    }
+
+    @Test
+    void theFishSleepOnceTheClockReachesBedtime() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);   // started at 15:00
+        game.localClock.set(LocalDateTime.of(2026, 11, 24, 22, 0));     // later it is night
+        game.random.ints(0, 0, 0);               // per fish: SLOW_MOVE in the ASLEEP column
+        game.random.doubles(0.25, 0.25, 0.25);   // per fish: drift angle, straight up
+
+        session.tick(0.016);
+
+        AquariumConfig config = TestGame.threeFish();
+        double sleepySpeed = config.fish().slowSpeed() * config.sleep().speedFactor();
+        assertThat(session.get(AquariumWorld.class).fish()).allSatisfy(fish -> {
+            assertThat(fish.state().action()).isEqualTo(ActionType.SLOW_MOVE);
+            assertThat(fish.state().velocity().length()).isCloseTo(sleepySpeed, within(1e-9));
         });
     }
 

@@ -9,14 +9,22 @@ import java.util.Objects;
  * @param fish  fish behavior and growth
  * @param food    pellet behavior
  * @param bubbles bubbles from a tap into the water
+ * @param sleep   how the fish behave at bedtime (D-114)
  */
-public record AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food, BubbleConfig bubbles) {
+public record AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food, BubbleConfig bubbles,
+        SleepConfig sleep) {
 
     public AquariumConfig {
         Objects.requireNonNull(world, "world");
         Objects.requireNonNull(fish, "fish");
         Objects.requireNonNull(food, "food");
         Objects.requireNonNull(bubbles, "bubbles");
+        Objects.requireNonNull(sleep, "sleep");
+    }
+
+    /** World, fish, food and bubbles as given, sleep with its default numbers. */
+    public AquariumConfig(WorldConfig world, FishConfig fish, FoodConfig food, BubbleConfig bubbles) {
+        this(world, fish, food, bubbles, SleepConfig.defaults());
     }
 
     /** World, fish and food as given, bubbles with their default numbers. */

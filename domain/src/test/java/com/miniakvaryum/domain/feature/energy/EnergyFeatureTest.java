@@ -25,7 +25,7 @@ class EnergyFeatureTest {
         for (int i = 0; i < fishCount * 2; i++) {
             game.random.doubles(0.5);
         }
-        return game.start(new EconomyFeature(EconomyConfig.defaults()), new AquariumFeature(TestGame.threeFish()),
+        return game.start(new EconomyFeature(EconomyConfig.defaults()), game.bedtime(), new AquariumFeature(TestGame.threeFish()),
                 new EnergyFeature(config, FishLevels.ALL_LEVEL_ONE));
     }
 
@@ -105,7 +105,7 @@ class EnergyFeatureTest {
             game.random.doubles(0.5);
         }
         EnergyFeature feature = new EnergyFeature(EnergyConfig.defaults(), FishLevels.ALL_LEVEL_ONE);
-        GameSession session = game.start(new EconomyFeature(EconomyConfig.defaults()),
+        GameSession session = game.start(new EconomyFeature(EconomyConfig.defaults()), game.bedtime(),
                 new AquariumFeature(TestGame.threeFish()), feature);
         energy(session).setForDevelopment(0);
         // 30 minutes of frames of 0.1 s (only the energy feature ticks; fish would need dice).

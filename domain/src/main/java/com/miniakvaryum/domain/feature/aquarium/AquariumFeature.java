@@ -20,6 +20,7 @@ import com.miniakvaryum.domain.feature.aquarium.api.food.FishFed;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodService;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
+import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,7 +32,8 @@ import java.util.Optional;
 /**
  * Aquarium feature: the fish, the pellets and the simulation that moves them.
  *
- * <p>Provides: {@link AquariumWorld}, {@link FoodService}. Requires: {@link Wallet} (economy).
+ * <p>Provides: {@link AquariumWorld}, {@link FoodService}. Requires: {@link Wallet} (economy),
+ * {@link BedtimeService} (bedtime: the fish sleep from 21:00 to 07:00, D-114).
  * Publishes: {@link FishFed}, {@link FishLeveledUp}.
  *
  * <p>This class creates or loads the fish, credits offline time to their age and saves them.
@@ -85,7 +87,9 @@ public final class AquariumFeature implements DomainFeature {
         FoodField field = new FoodField(config);
         FoodService foodService = new FoodService(field, ctx.require(Wallet.class), ctx.time(), ctx.ids(),
                 config, ctx.events());
-        world = new AquariumWorld(config, fish, field, foodService, new FishBrain(config, ctx.random()));
+        BedtimeService bedtime = ctx.require(BedtimeService.class);
+        world = new AquariumWorld(config, fish, field, foodService, new FishBrain(config, ctx.random()),
+                bedtime::isBedtime);
         events = ctx.events();
         // Fish resting in the inventory (D-090); a missing list (older saves) means none.
         if (saved.resting() != null) {

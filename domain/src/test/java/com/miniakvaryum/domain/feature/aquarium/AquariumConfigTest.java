@@ -26,6 +26,7 @@ class AquariumConfigTest {
         assertThat(column(weights, FishContext.NORMAL)).containsExactly(2, 1, 2, 0);
         assertThat(column(weights, FishContext.FOOD_DETECTED)).containsExactly(3, 2, 1, 0);
         assertThat(column(weights, FishContext.FOOD_IN_EATING_RANGE)).containsExactly(0, 0, 1, 4);
+        assertThat(column(weights, FishContext.ASLEEP)).containsExactly(1, 0, 4, 0);
     }
 
     @Test
@@ -35,6 +36,24 @@ class AquariumConfigTest {
         assertThat(weights.total(FishContext.NORMAL)).isEqualTo(5);
         assertThat(weights.total(FishContext.FOOD_DETECTED)).isEqualTo(6);
         assertThat(weights.total(FishContext.FOOD_IN_EATING_RANGE)).isEqualTo(5);
+        assertThat(weights.total(FishContext.ASLEEP)).isEqualTo(5);
+    }
+
+    @Test
+    void sleepDefaultsAreSlowerAndLongerThanAwake() {
+        AquariumConfig config = AquariumConfig.defaults();
+
+        assertThat(config.sleep()).isEqualTo(SleepConfig.defaults());
+        assertThat(config.sleep().speedFactor()).isEqualTo(0.3);
+        assertThat(config.sleep().idleMinS()).isGreaterThan(config.fish().idleMaxS());
+    }
+
+    @Test
+    void sleepConfigRejectsImpossibleNumbers() {
+        assertThatThrownBy(() -> new SleepConfig(0, 4, 5, 12)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SleepConfig(1.5, 4, 5, 12)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SleepConfig(0.3, 0, 5, 12)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SleepConfig(0.3, 4, 12, 5)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
