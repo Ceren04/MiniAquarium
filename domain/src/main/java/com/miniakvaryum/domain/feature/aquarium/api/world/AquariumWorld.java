@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * The simulated aquarium: all fish and all pellets, advanced together once per frame.
@@ -25,6 +26,9 @@ import java.util.Set;
  * <p>A fish can <b>rest</b> (D-090): it is taken out into the inventory, stops swimming, is not
  * drawn and uses no energy, but it still belongs to the child and is saved. {@link #fish()} are
  * the swimming fish; {@link #allFish()} also contains the resting ones, always in the same order.
+ *
+ * <p>At bedtime the fish sleep (D-114): every frame the world asks its bedtime source once and
+ * tells the {@link FishBrain}. The world does not read the clock itself.
  *
  * <p>Tests: {@code AquariumWorldTest}.
  */
@@ -44,12 +48,21 @@ public final class AquariumWorld {
     private final FishBrain brain;
     /** Bubbles from taps into the water; runtime only. */
     private final BubbleField bubbles;
+    /** Answers "is it bedtime now?"; asked once per frame (D-114). */
+    private final BooleanSupplier bedtime;
 
     /** Counts frames; only used to rotate which fish is visited first. */
     private long tickCounter;
 
+    /** A world whose fish never sleep (for tests that are not about bedtime). */
     public AquariumWorld(AquariumConfig config, List<FishEntity> fish, FoodField food,
             FoodService foodService, FishBrain brain) {
+        this(config, fish, food, foodService, brain, () -> false);
+    }
+
+    /** @param bedtime answers "is it bedtime now?", for example {@code BedtimeService::isBedtime} */
+    public AquariumWorld(AquariumConfig config, List<FishEntity> fish, FoodField food,
+            FoodService foodService, FishBrain brain, BooleanSupplier bedtime) {
         this.config = Objects.requireNonNull(config, "config");
         this.all = new ArrayList<>(List.copyOf(fish));
         this.fish = new ArrayList<>(this.all);
@@ -57,6 +70,7 @@ public final class AquariumWorld {
         this.foodService = Objects.requireNonNull(foodService, "foodService");
         this.brain = Objects.requireNonNull(brain, "brain");
         this.bubbles = new BubbleField(config.bubbles(), config.world());
+        this.bedtime = Objects.requireNonNull(bedtime, "bedtime");
     }
 
     /** Returns the configuration this world was built with (the renderer needs the world size). */
@@ -159,15 +173,16 @@ public final class AquariumWorld {
         if (count == 0) {
             return;
         }
+        boolean asleep = bedtime.getAsBoolean();   // once per frame: all fish agree
         int start = (int) (tickCounter % count);
         for (int i = 0; i < count; i++) {
-            advance(fish.get((start + i) % count), dt);
+            advance(fish.get((start + i) % count), asleep, dt);
         }
     }
 
-    private void advance(FishEntity one, double dt) {
+    private void advance(FishEntity one, boolean asleep, double dt) {
         String claimedPelletId = one.state().claimedPelletId();
-        FishEvent event = brain.update(one, food, bubbles, dt);
+        FishEvent event = brain.update(one, food, bubbles, asleep, dt);
         if (event == FishEvent.FINISHED_EATING) {
             foodService.completeEating(one, claimedPelletId);
         }

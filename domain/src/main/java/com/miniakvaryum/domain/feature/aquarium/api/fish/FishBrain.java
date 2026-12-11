@@ -5,6 +5,7 @@ import com.miniakvaryum.domain.core.util.Vec2;
 import com.miniakvaryum.domain.feature.aquarium.ActionWeights;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
 import com.miniakvaryum.domain.feature.aquarium.FishConfig;
+import com.miniakvaryum.domain.feature.aquarium.SleepConfig;
 import com.miniakvaryum.domain.feature.aquarium.WorldConfig;
 import com.miniakvaryum.domain.feature.aquarium.api.bubble.BubbleField;
 import com.miniakvaryum.domain.feature.aquarium.api.food.FoodField;
@@ -20,6 +21,9 @@ import java.util.Optional;
  *
  * <p>Random numbers are drawn in a fixed order (see the method comments), because tests script
  * them. Do not reorder the draws.
+ *
+ * <p>At bedtime the caller passes {@code asleep = true} (D-114). The brain does not know the time
+ * of day; the world asks the bedtime feature and hands the answer in every frame.
  */
 public final class FishBrain {
 
@@ -64,14 +68,30 @@ public final class FishBrain {
      * @param bubbles bubbles in the water, or null
      */
     public FishEvent update(FishEntity fish, FoodField food, BubbleField bubbles, double dtSeconds) {
+        return update(fish, food, bubbles, false, dtSeconds);
+    }
+
+    /**
+     * Like {@link #update(FishEntity, FoodField, BubbleField, double)}, and when {@code asleep} the
+     * fish sleeps (D-114): when it chooses a new action it ignores food and bubbles, chooses from the
+     * {@link FishContext#ASLEEP} column (mostly IDLE, never DASH or EAT), drifts slowly and rests
+     * long ({@link SleepConfig}), and it looks at nothing. An action that is still running when
+     * bedtime starts is finished normally, so a fish that is eating finishes its pellet.
+     *
+     * @param asleep true at bedtime
+     */
+    public FishEvent update(FishEntity fish, FoodField food, BubbleField bubbles, boolean asleep,
+            double dtSeconds) {
         FishState state = fish.state();
         FishEvent event = FishEvent.NONE;
         if (state.remainingS() > 0) {
             event = advanceRunningAction(state, dtSeconds);
+        } else if (asleep) {
+            startSleepingAction(state);
         } else {
             startNewAction(fish, food, bubbles);
         }
-        updateAttention(fish, food);
+        updateAttention(fish, food, asleep);
         return event;
     }
 
@@ -79,21 +99,24 @@ public final class FishBrain {
 
     /**
      * Decides what the fish is looking at. No random draw, so the scripted tests are not affected.
-     * While eating, it looks at the pellet it claimed; otherwise at the nearest free pellet within
-     * detection range; otherwise at nothing.
+     * While eating, it looks at the pellet it claimed; otherwise, when awake, at the nearest free
+     * pellet within detection range; otherwise at nothing.
      */
-    private void updateAttention(FishEntity fish, FoodField food) {
+    private void updateAttention(FishEntity fish, FoodField food, boolean asleep) {
         FishState state = fish.state();
-        state.setAttentionTarget(attentionTargetOf(state, food).orElse(null));
+        state.setAttentionTarget(attentionTargetOf(state, food, asleep).orElse(null));
     }
 
-    private Optional<Vec2> attentionTargetOf(FishState state, FoodField food) {
+    private Optional<Vec2> attentionTargetOf(FishState state, FoodField food, boolean asleep) {
         String claimedId = state.claimedPelletId();
         if (claimedId != null) {
             return food.pellets().stream()
                     .filter(pellet -> pellet.id().equals(claimedId))
                     .map(Pellet::position)
                     .findFirst();
+        }
+        if (asleep) {
+            return Optional.empty();
         }
         Vec2 from = state.position();
         return food.nearestFree(from)
@@ -143,6 +166,23 @@ public final class FishBrain {
             case DASH -> startMove(state, action, fishConfig.dashSpeed(), fishConfig.dashDurationS(), aim);
             case IDLE -> startIdle(state);
             case EAT -> startEat(fish, food, target);
+        }
+    }
+
+    /**
+     * Chooses the next action of a sleeping fish. Draws in this order: the action (nextInt), then
+     * the drift angle or the rest duration (nextDouble). No look-around draw: a sleeping fish does
+     * not turn around while it rests.
+     */
+    private void startSleepingAction(FishState state) {
+        SleepConfig sleep = config.sleep();
+        ActionType action = drawAction(FishContext.ASLEEP);
+        switch (action) {
+            case SLOW_MOVE -> startMove(state, action, fishConfig.slowSpeed() * sleep.speedFactor(),
+                    sleep.moveDurationS(), Optional.empty());
+            case IDLE -> startIdleFor(state, drawDuration(sleep.idleMinS(), sleep.idleMaxS()));
+            case DASH, EAT -> throw new IllegalStateException(
+                    action + " must have weight 0 in the ASLEEP column of ActionWeights");
         }
     }
 
@@ -210,14 +250,21 @@ public final class FishBrain {
 
     /** Two random draws, in this order: duration (nextDouble), then look-around chance (nextDouble). */
     private void startIdle(FishState state) {
-        double duration = fishConfig.idleMinS()
-                + random.nextDouble() * (fishConfig.idleMaxS() - fishConfig.idleMinS());
-        state.setAction(ActionType.IDLE);
-        state.setVelocity(Vec2.ZERO);
-        state.setRemainingS(duration);
+        startIdleFor(state, drawDuration(fishConfig.idleMinS(), fishConfig.idleMaxS()));
         if (random.nextDouble() < LOOK_AROUND_CHANCE) {
             state.setFacing(-state.facing());
         }
+    }
+
+    private static void startIdleFor(FishState state, double durationS) {
+        state.setAction(ActionType.IDLE);
+        state.setVelocity(Vec2.ZERO);
+        state.setRemainingS(durationS);
+    }
+
+    /** One random draw (nextDouble): a duration between min and max. */
+    private double drawDuration(double minS, double maxS) {
+        return minS + random.nextDouble() * (maxS - minS);
     }
 
     /** No random draw. If another fish was faster, the fish idles instead. */

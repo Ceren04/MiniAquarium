@@ -6,6 +6,8 @@ import com.miniakvaryum.domain.core.session.CoreConfig;
 import com.miniakvaryum.domain.core.session.GameSession;
 import com.miniakvaryum.domain.core.session.GameSessionFactory;
 import com.miniakvaryum.domain.feature.aquarium.AquariumConfig;
+import com.miniakvaryum.domain.feature.bedtime.BedtimeConfig;
+import com.miniakvaryum.domain.feature.bedtime.BedtimeFeature;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,7 +44,15 @@ public final class TestGame {
     public static AquariumConfig threeFish() {
         AquariumConfig real = AquariumConfig.defaults();
         return new AquariumConfig(real.world(), real.fish().withInitialFishTypes(
-                List.of(FishType.BLUE, FishType.SALMON, FishType.KOI)), real.food(), real.bubbles());
+                List.of(FishType.BLUE, FishType.SALMON, FishType.KOI)), real.food(), real.bubbles(), real.sleep());
+    }
+
+    /**
+     * The bedtime feature on this game's {@link #localClock} (15:00 unless a test sets it). The
+     * aquarium needs it (the fish sleep at bedtime, D-114), so install it before the aquarium.
+     */
+    public BedtimeFeature bedtime() {
+        return new BedtimeFeature(BedtimeConfig.defaults(), localClock);
     }
 
     /**

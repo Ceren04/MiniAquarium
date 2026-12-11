@@ -488,4 +488,107 @@ class FishBrainTest {
         assertThat(fish.state().velocity().x()).isCloseTo(toPellet.x() * speed, within(TOLERANCE));
         assertThat(fish.state().velocity().y()).isCloseTo(toPellet.y() * speed, within(TOLERANCE));
     }
+
+    // ---------------------------------------------------------------- sleeping (D-114)
+    //
+    // ASLEEP column (1/0/4/0): 0 SLOW_MOVE, 1-4 IDLE.
+
+    @Test
+    void aSleepingFishDriftsSlowlyInARandomDirection() {
+        game.random.ints(0);        // SLOW_MOVE in the ASLEEP column
+        game.random.doubles(0.25);  // random angle: straight up
+        FishEntity fish = fishAt(640, 300);
+
+        brain.update(fish, field, null, true, DT);
+
+        double sleepySpeed = config.fish().slowSpeed() * config.sleep().speedFactor();
+        assertThat(fish.state().action()).isEqualTo(ActionType.SLOW_MOVE);
+        assertThat(fish.state().velocity().x()).isCloseTo(0, within(TOLERANCE));
+        assertThat(fish.state().velocity().y()).isCloseTo(sleepySpeed, within(TOLERANCE));
+        assertThat(fish.state().remainingS()).isEqualTo(config.sleep().moveDurationS());
+    }
+
+    @Test
+    void aSleepingFishRestsLongAndDoesNotTurnAround() {
+        game.random.ints(1, 4);           // both IDLE in the ASLEEP column
+        game.random.doubles(0.0, 0.5);    // one duration per fish; no look-around draw is scripted
+        double min = config.sleep().idleMinS();
+        double max = config.sleep().idleMaxS();
+        FishEntity shortest = fishAt(640, 300);
+        FishEntity middle = fishAt(640, 300);
+
+        brain.update(shortest, field, null, true, DT);
+        brain.update(middle, field, null, true, DT);
+
+        assertThat(shortest.state().action()).isEqualTo(ActionType.IDLE);
+        assertThat(shortest.state().velocity()).isEqualTo(Vec2.ZERO);
+        assertThat(shortest.state().remainingS()).isEqualTo(min);
+        assertThat(middle.state().remainingS()).isEqualTo(min + 0.5 * (max - min));
+        assertThat(shortest.state().facing()).isEqualTo(1);
+        assertThat(min).isGreaterThan(config.fish().idleMaxS());   // longer than any awake rest
+    }
+
+    @Test
+    void aSleepingFishIgnoresFoodInEatingRangeAndLooksAtNothing() {
+        String pelletId = dropPellet();
+        game.random.ints(1);        // IDLE in the ASLEEP column (awake, 1 would be EAT)
+        game.random.doubles(0.0);   // rest duration
+        FishEntity fish = fishBelowPellet(30);
+
+        brain.update(fish, field, null, true, DT);
+
+        assertThat(fish.state().action()).isEqualTo(ActionType.IDLE);
+        assertThat(fish.state().claimedPelletId()).isNull();
+        assertThat(fish.state().attentionTarget()).isEmpty();
+        assertThat(field.pellets()).anySatisfy(pellet -> {
+            assertThat(pellet.id()).isEqualTo(pelletId);
+            assertThat(pellet.state()).isEqualTo(PelletState.FREE);
+        });
+    }
+
+    @Test
+    void aSleepingFishIgnoresBubbles() {
+        game.random.ints(0);        // SLOW_MOVE in the ASLEEP column
+        game.random.doubles(0.25);  // random angle: straight up, not toward the bubble
+        FishEntity fish = fishAt(300, 300);
+
+        brain.update(fish, field, bubblesAt(400, 300), true, DT);
+
+        assertThat(fish.state().velocity().x()).isCloseTo(0, within(TOLERANCE));
+        assertThat(fish.state().velocity().y()).isGreaterThan(0);
+    }
+
+    @Test
+    void aFishThatIsEatingWhenBedtimeStartsFinishesItsPellet() {
+        String pelletId = dropPellet();
+        game.random.ints(1);        // EAT in the FOOD_IN_EATING_RANGE column, while still awake
+        FishEntity fish = fishBelowPellet(30);
+        brain.update(fish, field, DT);
+        assertThat(fish.state().claimedPelletId()).isEqualTo(pelletId);
+
+        FishEvent last = FishEvent.NONE;
+        int frames = (int) Math.ceil(config.fish().eatDurationS() / DT) + 1;
+        for (int i = 0; i < frames && last != FishEvent.FINISHED_EATING; i++) {
+            last = brain.update(fish, field, null, true, DT);   // bedtime has started
+        }
+
+        assertThat(last).isEqualTo(FishEvent.FINISHED_EATING);
+    }
+
+    @Test
+    void weightsAreRespectedWhileAsleep() {
+        dropPellet();   // food in the water changes nothing for a sleeping fish
+        FishBrain seededBrain = new FishBrain(config, new JavaRandomSource(SEED));
+        Map<ActionType, Integer> counts = new EnumMap<>(ActionType.class);
+        for (int i = 0; i < DRAWS; i++) {
+            FishEntity fish = fishBelowPellet(30);
+            seededBrain.update(fish, field, null, true, DT);
+            counts.merge(fish.state().action(), 1, Integer::sum);
+        }
+
+        assertThat(counts.getOrDefault(ActionType.SLOW_MOVE, 0)).isCloseTo(DRAWS / 5, within(WEIGHT_TOLERANCE));
+        assertThat(counts.getOrDefault(ActionType.IDLE, 0)).isCloseTo(DRAWS * 4 / 5, within(WEIGHT_TOLERANCE));
+        assertThat(counts.getOrDefault(ActionType.DASH, 0)).isZero();
+        assertThat(counts.getOrDefault(ActionType.EAT, 0)).isZero();
+    }
 }

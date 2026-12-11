@@ -71,6 +71,7 @@ class InventoryServiceTest {
         return game.start(new EconomyFeature(EconomyConfig.defaults()),
                 new SecurityFeature(SecurityConfig.defaults()),
                 new TasksFeature(TasksConfig.defaults()),
+                game.bedtime(),
                 new AquariumFeature(TestGame.threeFish()),
                 new TrophiesFeature(TrophyConfig.defaults()),
                 new InventoryFeature(InventoryConfig.defaults()));

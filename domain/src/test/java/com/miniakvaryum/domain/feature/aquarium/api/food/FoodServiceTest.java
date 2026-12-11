@@ -36,7 +36,7 @@ class FoodServiceTest {
     @BeforeEach
     void startGame() {
         game.random.doubles(0.5, 0.5, 0.5, 0.5, 0.5, 0.5); // start positions of the three fish
-        session = game.start(new EconomyFeature(EconomyConfig.defaults()), new AquariumFeature(config));
+        session = game.start(new EconomyFeature(EconomyConfig.defaults()), game.bedtime(), new AquariumFeature(config));
         food = session.get(FoodService.class);
         world = session.get(AquariumWorld.class);
         wallet = session.get(Wallet.class);

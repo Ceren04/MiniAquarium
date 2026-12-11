@@ -10,5 +10,8 @@ public enum FishContext {
     FOOD_DETECTED,
 
     /** A free pellet is close enough to eat. */
-    FOOD_IN_EATING_RANGE
+    FOOD_IN_EATING_RANGE,
+
+    /** It is bedtime: the fish sleeps and ignores food and bubbles (D-114). */
+    ASLEEP
 }
