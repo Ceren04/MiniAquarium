@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
@@ -77,13 +78,16 @@ public final class JsonFileSaveStore implements SaveStore {
     /**
      * Returns the standard save directory: the value of the system property
      * {@value #HOME_PROPERTY} if set, otherwise {@code .mini-akvaryum} in the user's home folder.
+     *
+     * <p>Uses {@code Paths.get}, not {@code Path.of}: {@code Path.of} is Java 11 and missing on
+     * Android before API 33, where it crashed the app at start-up (HarmonyOS 4.2 tablet).
      */
     public static Path defaultDirectory() {
         String override = System.getProperty(HOME_PROPERTY);
         if (override != null && !override.isBlank()) {
-            return Path.of(override);
+            return Paths.get(override);
         }
-        return Path.of(System.getProperty("user.home"), ".mini-akvaryum");
+        return Paths.get(System.getProperty("user.home"), ".mini-akvaryum");
     }
 
     // ---------------------------------------------------------------- load
