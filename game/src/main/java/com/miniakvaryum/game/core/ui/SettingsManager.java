@@ -21,6 +21,7 @@ public final class SettingsManager implements Disposable {
 
     private final Preferences preferences;
     private Music music;
+    private boolean musicSuppressed;
 
     public SettingsManager() {
         preferences = Gdx.app == null ? null : Gdx.app.getPreferences(PREFERENCES);
@@ -44,6 +45,14 @@ public final class SettingsManager implements Disposable {
         applyMusic();
     }
 
+    public void setMusicSuppressed(boolean suppressed) {
+        if (this.musicSuppressed == suppressed) {
+            return;
+        }
+        this.musicSuppressed = suppressed;
+        applyMusic();
+    }
+
     public boolean reducedMotion() {
         return preferences != null && preferences.getBoolean(REDUCED_MOTION_KEY, UiMotion.reduced());
     }
@@ -60,7 +69,7 @@ public final class SettingsManager implements Disposable {
         if (Gdx.audio == null || Gdx.files == null) {
             return;
         }
-        if (!musicEnabled()) {
+        if (!musicEnabled() || musicSuppressed) {
             if (music != null && music.isPlaying()) {
                 music.pause();
             }

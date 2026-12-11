@@ -193,10 +193,16 @@ abstract class PlayScreen extends BaseScreen {
 
     @Override
     protected void onShow() {
+        flow.ui().settings().setMusicSuppressed(true);
         GameRun started = flow.run();
         if (started != null && !started.equals(run)) {
             begin(started);
         }
+    }
+
+    @Override
+    public void hide() {
+        flow.ui().settings().setMusicSuppressed(false);
     }
 
     @Override
