@@ -35,6 +35,9 @@ final class DevBar extends Group {
     private static final float BUTTON_HEIGHT = 64f;
     private static final float GAP = 12f;
     private static final Color STRIP_COLOR = new Color(0.55f, 0.10f, 0.10f, 0.65f);
+    private static final float SECRET_CORNER_SIZE = 140f;
+    private static final int SECRET_TAP_COUNT = 5;
+    private static final float SECRET_TAP_WINDOW_S = 2.5f;
 
     private record Button(Rectangle area, Runnable action) {
     }
@@ -45,13 +48,17 @@ final class DevBar extends Group {
     private final List<Button> buttons = new ArrayList<>();
     private final Label status;
     private final Supplier<String> statusText;
+    private final float worldWidth;
     private float nextButtonX = FIRST_BUTTON_X;
+    private int secretTaps;
+    private float secretTapTimer;
 
     /**
      * @param statusText text on the right end of the bar, refreshed every frame while visible
      */
     DevBar(Skin skin, float worldWidth, Supplier<String> statusText) {
         this.skin = skin;
+        this.worldWidth = worldWidth;
         this.statusText = statusText;
 
         Image strip = new Image(skin.newDrawable(UiSkin.WHITE, STRIP_COLOR));
@@ -103,6 +110,12 @@ final class DevBar extends Group {
     @Override
     public void act(float delta) {
         super.act(delta);
+        if (secretTapTimer > 0f) {
+            secretTapTimer -= delta;
+            if (secretTapTimer <= 0f) {
+                secretTaps = 0;
+            }
+        }
         if (Gdx.input.isKeyJustPressed(TOGGLE_KEY)) {
             panel.setVisible(!panel.isVisible());
         }
@@ -118,11 +131,32 @@ final class DevBar extends Group {
      */
     boolean handleTap(float x, float y) {
         if (!panel.isVisible()) {
+            if (x >= 0f && x <= SECRET_CORNER_SIZE && y >= 0f && y <= SECRET_CORNER_SIZE) {
+                secretTaps++;
+                secretTapTimer = SECRET_TAP_WINDOW_S;
+                if (secretTaps >= SECRET_TAP_COUNT) {
+                    secretTaps = 0;
+                    secretTapTimer = 0f;
+                    panel.setVisible(true);
+                    return true;
+                }
+            }
             return false;
         }
         for (Button button : buttons) {
             if (button.area().contains(x, y)) {
                 button.action().run();
+                return true;
+            }
+        }
+        if (x >= worldWidth - SECRET_CORNER_SIZE && x <= worldWidth
+                && y >= 0f && y <= SECRET_CORNER_SIZE) {
+            secretTaps++;
+            secretTapTimer = SECRET_TAP_WINDOW_S;
+            if (secretTaps >= SECRET_TAP_COUNT) {
+                secretTaps = 0;
+                secretTapTimer = 0f;
+                panel.setVisible(false);
                 return true;
             }
         }
