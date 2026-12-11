@@ -7,9 +7,11 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.SettingsManager;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.badlogic.gdx.utils.Align;
 
 /** Tablet-friendly settings with two large switches. */
 final class SettingsScreen extends BaseScreen {
@@ -26,20 +28,22 @@ final class SettingsScreen extends BaseScreen {
 
         SettingsManager settings = ui.settings();
         root.add(toggle(SettingsStrings.MUSIC, settings.musicEnabled(),
-                settings::setMusicEnabled)).size(440f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
+                settings::setMusicEnabled)).size(520f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
                 .left().padBottom(UiConfig.GAP * 2).row();
         root.add(toggle(SettingsStrings.REDUCED_MOTION, settings.reducedMotion(),
-                settings::setReducedMotion)).size(440f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
+                settings::setReducedMotion)).size(520f, UiConfig.MIN_TOUCH_SIZE * 1.25f)
                 .left().expandY().top().row();
 
         root.add(button(SettingsStrings.BACK, UiSkin.SECONDARY, ui.nav()::back))
-                .size(220f, UiConfig.MIN_TOUCH_SIZE).left().bottom();
+                .size(300f, UiConfig.MIN_TOUCH_SIZE * 1.25f).left().bottom();
     }
 
     private TextButton toggle(String label, boolean enabled, java.util.function.Consumer<Boolean> onChange) {
         TextButton toggle = new TextButton(value(label, enabled), skin, UiSkin.TOGGLE);
         toggle.setChecked(enabled);
-        toggle.getLabel().setFontScale(1.4f);
+        toggle.getLabel().setAlignment(Align.center);
+        toggle.getLabel().setFontScale(SharpFont.scaleFor(skin, 36f));
+        toggle.getLabel().setWrap(false);
         toggle.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {

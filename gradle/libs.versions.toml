@@ -11,6 +11,7 @@ assertj = "3.27.3"
 [libraries]
 gdx-core = { module = "com.badlogicgames.gdx:gdx", version.ref = "gdx" }
 gdx-lwjgl3 = { module = "com.badlogicgames.gdx:gdx-backend-lwjgl3", version.ref = "gdx" }
+gdx-android = { module = "com.badlogicgames.gdx:gdx-backend-android", version.ref = "gdx" }
 # Native (C/C++) part of libGDX. The desktop module adds the "natives-desktop" classifier to it.
 gdx-platform = { module = "com.badlogicgames.gdx:gdx-platform", version.ref = "gdx" }
 

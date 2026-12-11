@@ -41,6 +41,13 @@ public final class Sounds implements Disposable {
         return sound(name).isPresent();
     }
 
+    /** Loads named sounds before the first game action, avoiding a delay on the first play. */
+    public void preload(String... names) {
+        for (String name : names) {
+            sound(name);
+        }
+    }
+
     /**
      * Plays a sound once.
      *

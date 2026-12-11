@@ -5,6 +5,7 @@ build/
 # IDE files
 .idea/
 *.iml
+local.properties
 .vscode/*
 !.vscode/launch.json
 !.vscode/settings.json
