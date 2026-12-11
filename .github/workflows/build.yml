@@ -20,9 +20,11 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-36"
+          sdkmanager "build-tools;36.0.0"
 
       # A file added to git on Windows loses its "executable" flag.
       - name: Make the Gradle wrapper executable
