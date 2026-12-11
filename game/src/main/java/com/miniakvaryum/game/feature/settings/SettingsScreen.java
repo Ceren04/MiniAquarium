@@ -35,7 +35,7 @@ final class SettingsScreen extends BaseScreen {
                 .left().expandY().top().row();
 
         root.add(button(SettingsStrings.BACK, UiSkin.SECONDARY, ui.nav()::back))
-                .size(220f, UiConfig.MIN_TOUCH_SIZE).left().bottom();
+                .size(300f, UiConfig.MIN_TOUCH_SIZE * 1.25f).left().bottom();
     }
 
     private TextButton toggle(String label, boolean enabled, java.util.function.Consumer<Boolean> onChange) {
