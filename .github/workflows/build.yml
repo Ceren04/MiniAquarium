@@ -20,6 +20,13 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER=$(find "$ANDROID_SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools"
+          "$SDKMANAGER" --install "platforms;android-36"
+          "$SDKMANAGER" --install "build-tools;36.0.0"
 
       # A file added to git on Windows loses its "executable" flag.
       - name: Make the Gradle wrapper executable
@@ -27,7 +34,13 @@ jobs:
 
       # Compiles everything, runs all tests, the architecture checks and the coverage gate.
       - name: Build
-        run: ./gradlew build
+        run: ./gradlew build :android:assembleDebug
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mini-Aquarium-Android
+          path: android/build/outputs/apk/debug/*.apk
 
       - name: Upload test reports
         if: failure()

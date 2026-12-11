@@ -215,6 +215,18 @@ public final class MiniAkvaryumGame extends Game {
         super.render();
     }
 
+    /**
+     * Saves immediately when Android or desktop pauses the app. Android can stop the process
+     * after pause; waiting until dispose is not reliable for Remember me and account/game state.
+     */
+    @Override
+    public void pause() {
+        if (session != null) {
+            session.saveNow();
+        }
+        super.pause();
+    }
+
     @Override
     public void dispose() {
         super.dispose();
