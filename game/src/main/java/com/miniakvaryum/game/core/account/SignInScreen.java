@@ -1,7 +1,9 @@
 package com.miniakvaryum.game.core.account;
 
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -18,11 +20,14 @@ import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
  * Sign in: the accounts of this device as pictures (a tap fills in the username), username,
- * password, "Remember me", and "Forgot password?".
+ * password, "Remember me", and "Forgot password?". A right click or a long press on a picture
+ * offers to take that profile off this list (D-081, D-115).
  */
 final class SignInScreen extends FlowScreen {
 
     private static final float PICTURE = 84f;
+    /** How long a finger rests on a profile picture to open "Remove from list" on a tablet (D-115). */
+    static final float LONG_PRESS_SECONDS = 0.6f;
 
     private final Table accountRow = new Table();
     private final TextField username;
@@ -103,6 +108,18 @@ final class SignInScreen extends FlowScreen {
                     askRemoveFromList(account);
                 }
             });
+            // A tablet has no right click: a long press does the same (D-115). It cancels the touch,
+            // so lifting the finger does not also pick the profile behind the question.
+            ActorGestureListener longPress = new ActorGestureListener() {
+                @Override
+                public boolean longPress(Actor actor, float x, float y) {
+                    stage.cancelTouchFocus();
+                    askRemoveFromList(account);
+                    return true;
+                }
+            };
+            longPress.getGestureDetector().setLongPressSeconds(LONG_PRESS_SECONDS);
+            cell.addListener(longPress);
             cell.add(small(account.username(), HINT));
             accountRow.add(cell).padRight(UiConfig.GAP);
         }
