@@ -5,13 +5,11 @@ import java.util.Map;
 /** Every text of the shop and the inventory. In-game texts are English (D-057). */
 final class InventoryStrings {
 
-    static final String TITLE = "My aquarium";
+    /** Title of the screen with the two doors (D-119). */
+    static final String HUB_TITLE = "Shop and Inventory";
     static final String MY_THINGS = "Inventory";
     static final String SHOP = "Shop";
     static final String BACK = "Back";
-    // Giriş ekranının iki kapısı (D-116)
-    static final String SHOP_HINT = "Buy fish, hats and decorations";
-    static final String MY_THINGS_HINT = "Your fish, hats, decorations and collection";
 
     static final String TAB_FISH = "Fish";
     static final String TAB_ACCESSORIES = "Accessories";

@@ -43,6 +43,15 @@ final class InventoryPictures {
                 () -> shapes.circle(PLACEHOLDER, new Color(1f, 1f, 1f, 0.35f))));
     }
 
+    /**
+     * Backdrop of the two doors (D-119): the sea of the "Smart Fish" games, mirrored, a bit more
+     * turquoise and with its own plants and animals at the edges ({@code assets/inventory/hub-bg.jpg}).
+     */
+    Texture hubBackground() {
+        return items.computeIfAbsent("hub-bg", key -> shapes.smoothFileOr("inventory/hub-bg.jpg",
+                () -> shapes.rect(4, 4, new Color(0.45f, 0.78f, 0.92f, 1f))));
+    }
+
     /** The coins of the trophy road, on the shop door (D-116). */
     Texture coins() {
         return items.computeIfAbsent("coins", key -> shapes.smoothFileOr("trophies/coins.png",
