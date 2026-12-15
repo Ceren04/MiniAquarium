@@ -67,13 +67,14 @@ final class ProfileScreen extends BaseScreen {
     /** How much of its cell the bowl fills; the rest is room for the golden glow. */
     private static final float BOWL_SHARE = 0.86f;
     private static final float BOWL_FISH_SCALE = 0.23f;
-    private static final Color CHOSEN_GLOW = Color.valueOf("FFB300");
+    /** The glow picture's size as a share of the cell; its full-strength middle matches the bowl. */
+    private static final float GLOW_SIZE = 1.45f;
     private static final String FISH_BOWL = "profile/fish-bowl.png";
-    private static final String GLOW = "games/scenes/glow.png";
-    private static final String TITLE_PLANK = "profile/title-plank.png";
-    // Nine-patch edges of the plank picture (1200 x 197): the crabs stay, the board stretches.
-    private static final int PLANK_END = 210;
-    private static final float PLANK_HEIGHT = 54f;
+    private static final String GLOW = "profile/bowl-glow.png";
+    private static final String TITLE_LABEL = "profile/title-glass.png";
+    // Nine-patch edges of the label picture (1200 x 253): the shell and the starfish stay, the glass stretches.
+    private static final int LABEL_END = 210;
+    private static final float LABEL_HEIGHT = 58f;
     private static final float SMALL_GAP = 6f;
     private static final float SCROLL_BAR = 10f;
     private static final float TILE_WIDTH = 140f;
@@ -95,7 +96,7 @@ final class ProfileScreen extends BaseScreen {
     private final Texture statTile;
     private final Texture fishBowl;
     private final Texture glow;
-    private final Texture plank;
+    private final Texture label;
     /** Set when a fish was just picked, so the rebuilt tank shows its name once. */
     private boolean justPicked;
     private final AquariumWorld world;
@@ -118,7 +119,7 @@ final class ProfileScreen extends BaseScreen {
         this.statTile = ui.shapes().smoothFileOr(STAT_TILE, () -> null);
         this.fishBowl = ui.shapes().smoothFileOr(FISH_BOWL, () -> null);
         this.glow = ui.shapes().smoothFileOr(GLOW, () -> null);
-        this.plank = ui.shapes().smoothFileOr(TITLE_PLANK, () -> null);
+        this.label = ui.shapes().smoothFileOr(TITLE_LABEL, () -> null);
         // The calm sea of the account screens behind the profile (D-131); plain color if missing.
         Texture sea = ui.shapes().smoothFileOr(Backdrops.CALM_SEA, () -> null);
         if (sea != null) {
@@ -265,16 +266,9 @@ final class ProfileScreen extends BaseScreen {
         }
         if (chosen && glow != null) {
             // Two layers of the soft glow, so the gold shows on the light sea too.
-            // The glow is larger than the cell: only its soft rim shows around the bowl.
-            // Three layers, so the gold shows on the light sea too.
-            Stack light = new Stack();
-            for (int i = 0; i < 3; i++) {
-                Image layer = new Image(glow);
-                layer.setColor(CHOSEN_GLOW);
-                light.add(layer);
-            }
+            // A golden glow, strongest at the glass and fading away from it (D-134).
             Table halo = new Table();
-            halo.add(light).size(SMALL_FISH * 1.5f);
+            halo.add(new Image(glow)).size(SMALL_FISH * GLOW_SIZE);
             cell.add(halo);
         }
         Image glass = new Image(fishBowl);
@@ -287,7 +281,7 @@ final class ProfileScreen extends BaseScreen {
         float waterWidth = bowlSize * 0.66f;
         float waterHeight = bowlSize * 0.34f;
         FishPortrait swimmer = new FishPortrait(ui.shapes(), fish.fishType(), accessoryOf(fish), waterWidth,
-                waterHeight, BOWL_FISH_SCALE, true).gently(9f, 2f, 1f);
+                waterHeight, BOWL_FISH_SCALE, true).gently(9f, 2f, 1f).outOfStep(fish.id().hashCode());
         Table water = new Table();
         water.add(swimmer).size(waterWidth, waterHeight).padTop(bowlSize * 0.06f);
         cell.add(water);
@@ -331,20 +325,21 @@ final class ProfileScreen extends BaseScreen {
     }
 
     /**
-     * A heading on the wooden board held by two crabs (D-133), white letters; the plain heading
-     * without the picture.
+     * A heading on the glass label with a shell and a starfish (D-134), dark blue letters; the plain
+     * heading without the picture.
      */
     private Actor heading(String text) {
-        if (plank == null) {
+        if (label == null) {
             return new Label(text, skin, UiSkin.HEADING);
         }
-        NinePatch patch = new NinePatch(plank, PLANK_END, PLANK_END, 0, 0);
-        float scale = PLANK_HEIGHT / plank.getHeight();
+        NinePatch patch = new NinePatch(label, LABEL_END, LABEL_END, 0, 0);
+        float scale = LABEL_HEIGHT / label.getHeight();
         patch.scale(scale, scale);
         Table sign = new Table();
         sign.setBackground(new NinePatchDrawable(patch));
-        Label words = SharpFont.label(skin, text, UiTheme.TEXT_HEADING * 0.85f, Color.WHITE);
-        sign.add(words).padLeft(PLANK_END * scale * 0.85f).padRight(PLANK_END * scale * 0.85f).padBottom(3f);
+        Label words = SharpFont.label(skin, text, UiTheme.TEXT_HEADING * 0.85f, UiTheme.PRIMARY_DARK);
+        float side = LABEL_END * scale * 0.8f;
+        sign.add(words).padLeft(side).padRight(side).padBottom(2f);
         return sign;
     }
 

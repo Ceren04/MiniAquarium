@@ -114,6 +114,24 @@ final class FishPortrait extends Group {
         return this;
     }
 
+    /**
+     * Starts the fish somewhere else than in the middle, so fish next to each other do not swim
+     * in step (D-134): {@code seed} picks the place, the direction, the bobbing and a slightly
+     * different speed; the same seed always gives the same start.
+     */
+    FishPortrait outOfStep(int seed) {
+        int mixed = seed * 0x9E3779B9;
+        float share = ((mixed >>> 8) & 0xFF) / 255f;
+        float reach = Math.max(FRONT_EXTENT, BACK_EXTENT) * scale + edge;
+        float room = Math.max(0f, getWidth() - 2f * reach);
+        fish.setX(reach + room * share);
+        direction = (mixed & 1) == 0 ? 1 : -1;
+        fish.setScaleX(direction * scale);
+        time = ((mixed >>> 16) & 0xFF) / 255f * MathUtils.PI2;
+        speed *= 0.75f + 0.5f * (((mixed >>> 24) & 0xFF) / 255f);
+        return this;
+    }
+
     /** The middle of the fish's body, in this portrait's coordinates. */
     float fishX() {
         return fish.getX();
