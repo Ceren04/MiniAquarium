@@ -34,6 +34,7 @@ import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiMotion;
 import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -95,6 +96,11 @@ final class InventoryScreen extends BaseScreen {
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final float DIMMED = 0.3f;
     private static final float BADGE_SIZE = 26f;
+    /** Background of a set in the collection's top row, and the green of "Fish made!". */
+    private static final Color SET_CHIP = new Color(1f, 1f, 1f, 0.75f);
+    private static final Color SET_DONE = Color.valueOf("2E8B57");
+    /** The picture of a locked trophy on the trophy road, for collection things not given yet. */
+    private static final String LOCKED_TROPHY = "trophies/trophy-locked.png";
     /** Background of the shop: a warm sand color, so it never looks like "Inventory" (D-116). */
     private static final Color SHOP_BACKGROUND = Color.valueOf("FFF3E2");
     /** Stands for "one more place" in the confirm question. */
@@ -110,6 +116,7 @@ final class InventoryScreen extends BaseScreen {
     /** A fish whose card is scrolled into view and shown with a short pulse at the next rebuild, or null. */
     private String highlightFish;
     private final InventoryPictures pictures;
+    private Texture lockedTrophy;
     private final InventoryService inventory;
     private final Wallet wallet;
 
@@ -341,6 +348,19 @@ final class InventoryScreen extends BaseScreen {
                 places += "   " + String.format(InventoryStrings.IN_BAG, resting);
             }
             questionBar.add(new Label(places, skin, UiSkin.HEADING));
+        } else if (mode == Mode.MY_THINGS && tab == ItemCategory.ACCESSORY) {
+            // Aksesuar sekmesinin üstünde kısa bir açıklama: ne işe yaradığı.
+            questionBar.add(new Label(InventoryStrings.ACCESSORIES_HINT, skin, UiSkin.HEADING));
+        } else if (mode == Mode.MY_THINGS && tab == ItemCategory.FISH_PART) {
+            // Her set bir kapsül: "Rainbow 4 / 4" ve "Complete!" düğmesi ya da "Fish made!".
+            // Üçü eşit genişlikte yan yana; liste genişliğini aşmaz, kartlar kaymaz.
+            List<String> sets = inventory.partSets();
+            float listWidth = COLUMNS * (cardWidth + UiConfig.GAP);
+            float chipWidth = (listWidth - UiConfig.GAP * (sets.size() - 1)) / Math.max(1, sets.size());
+            for (String set : sets) {
+                questionBar.add(setChip(set)).size(chipWidth, UiConfig.MIN_TOUCH_SIZE)
+                        .padRight(UiConfig.GAP / 2f).padLeft(UiConfig.GAP / 2f);
+            }
         } else if (mode == Mode.MY_THINGS && tab == ItemCategory.DECORATION) {
             questionBar.add(new Label(String.format(InventoryStrings.ON_SAND, inventory.placedDecorations().size(),
                     inventory.maxPlaced()), skin, UiSkin.HEADING)).padRight(UiConfig.GAP * 2);
@@ -348,6 +368,27 @@ final class InventoryScreen extends BaseScreen {
                     () -> ui.nav().show(InventoryGameFeature.DECORATE_SCREEN)))
                     .minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE);
         }
+    }
+
+    /** One set of the collection: its name, how many of the four parts are there, and what is next. */
+    private Table setChip(String set) {
+        Table chip = new Table();
+        chip.setBackground(UiSkin.rounded(skin, SET_CHIP, 16));
+        chip.pad(0f, UiConfig.GAP, 0f, UiConfig.GAP / 2f);
+        Label name = new Label(InventoryStrings.capital(set), new Label.LabelStyle(skin.getFont("strong"), UiTheme.TEXT));
+        chip.add(name).left();
+        chip.add(new Label(String.format(InventoryStrings.SET_COUNT, inventory.ownedParts(set)), skin, UiSkin.SOFT))
+                .padLeft(UiConfig.GAP / 2f);
+        chip.add().expandX();
+        if (inventory.canCombine(set)) {
+            // Set tamam: "Complete!" ile parçalar balığa dönüşür.
+            chip.add(button(InventoryStrings.COMBINE, UiSkin.REWARD, () -> combine(set)))
+                    .height(UiConfig.MIN_TOUCH_SIZE - UiConfig.GAP / 2f);
+        } else if (inventory.isCombined(set)) {
+            chip.add(new Label(InventoryStrings.COMBINED, new Label.LabelStyle(skin.getFont("strong"), SET_DONE)))
+                    .padRight(UiConfig.GAP / 2f);
+        }
+        return chip;
     }
 
     // ------------------------------------------------------------ shop
@@ -366,11 +407,14 @@ final class InventoryScreen extends BaseScreen {
         }
         List<CatalogItem> forSale = inventory.forSale(tab);
         for (CatalogItem item : forSale) {
-            // Only accessories exist once; fish and decorations can be bought again.
-            boolean owned = item.category() == ItemCategory.ACCESSORY && inventory.owns(item.id());
+            // Aksesuar her balık yeri için bir kez alınabilir (D-123); sınırda "Buy" düğmesi yok.
+            boolean accessory = item.category() == ItemCategory.ACCESSORY;
+            boolean owned = accessory && inventory.accessoryCount(item.id()) >= inventory.accessoryLimit();
             String info;
             if (owned) {
-                info = InventoryStrings.OWNED;
+                info = InventoryStrings.ONE_PER_PLACE;
+            } else if (accessory && inventory.accessoryCount(item.id()) > 0) {
+                info = String.format(InventoryStrings.YOU_HAVE, inventory.accessoryCount(item.id()));
             } else if (item.category() == ItemCategory.DECORATION) {
                 info = String.format(InventoryStrings.YOU_HAVE, inventory.decorationCount(item.id()));
             } else {
@@ -415,6 +459,7 @@ final class InventoryScreen extends BaseScreen {
             case NOT_ENOUGH_COINS -> String.format(InventoryStrings.MISSING, result.missingCoins());
             case AQUARIUM_FULL -> InventoryStrings.FULL;
             case ALREADY_OWNED -> InventoryStrings.ALREADY_OWNED;
+            case ACCESSORY_LIMIT -> InventoryStrings.ACCESSORY_LIMIT;
             case CAPACITY_AT_MAXIMUM -> InventoryStrings.MAX_PLACES;
             case NOT_FOR_SALE -> InventoryStrings.NOT_FOR_SALE;
         }, MESSAGE_SECONDS);
@@ -438,10 +483,10 @@ final class InventoryScreen extends BaseScreen {
      */
     private void fillChooseFish() {
         List<String> fish = inventory.allFishIds();
-        String wearer = inventory.wearerOf(choosingFishFor).orElse(null);
+        List<String> wearers = inventory.wearersOf(choosingFishFor);
         for (int i = 0; i < fish.size(); i++) {
             String fishId = fish.get(i);
-            if (fishId.equals(wearer)) {
+            if (wearers.contains(fishId)) {
                 continue;   // it already wears it
             }
             String accessory = inventory.accessoryOf(fishId).orElse(null);
@@ -522,9 +567,17 @@ final class InventoryScreen extends BaseScreen {
             return;
         }
         for (String accessory : owned) {
-            String wearer = inventory.wearerOf(accessory).orElse(null);
-            String info = wearer == null ? InventoryStrings.NOT_WORN
-                    : String.format(InventoryStrings.WORN_BY, fishName(inventory.allFishIds().indexOf(wearer)));
+            List<String> wearers = inventory.wearersOf(accessory);
+            int copies = inventory.accessoryCount(accessory);
+            // Tek kopya: "Worn by Fish 2" / "Not worn"; birden fazla: "You have 3 (2 worn)" (D-123).
+            String wearer = wearers.size() == 1 ? wearers.get(0) : null;
+            String info;
+            if (copies > 1) {
+                info = String.format(InventoryStrings.ACCESSORY_COUNT, copies, wearers.size());
+            } else {
+                info = wearer == null ? InventoryStrings.NOT_WORN
+                        : String.format(InventoryStrings.WORN_BY, fishName(inventory.allFishIds().indexOf(wearer)));
+            }
             Table card = card(pictures.item(accessory), InventoryStrings.name(accessory), info, false);
             addCardButton(card, InventoryStrings.PUT_ON, null, () -> {
                 choosingFishFor = accessory;
@@ -559,28 +612,27 @@ final class InventoryScreen extends BaseScreen {
 
     /** Things only the trophy road gives: owned ones in color, the others dimmed. */
     private void fillCollection() {
-        Table progress = new Table();
-        for (String set : inventory.partSets()) {
-            progress.add(new Label(String.format(InventoryStrings.SET_PROGRESS, InventoryStrings.capital(set),
-                    inventory.ownedParts(set)), skin, UiSkin.SOFT)).padRight(UiConfig.GAP);
-            if (inventory.canCombine(set)) {
-                // Set tamam: "Complete!" ile parçalar balığa dönüşür.
-                progress.add(button(InventoryStrings.COMBINE, UiSkin.REWARD, () -> combine(set)))
-                        .minSize(UiConfig.MIN_TOUCH_SIZE * 2.5f, UiConfig.MIN_TOUCH_SIZE);
-            } else if (inventory.isCombined(set)) {
-                progress.add(new Label(InventoryStrings.COMBINED, skin, UiSkin.HEADING));
-            }
-            progress.add().width(UiConfig.GAP * 3);
-        }
-        cards.add(progress).colspan(COLUMNS).left().padBottom(UiConfig.GAP).row();
+        // Setlerin durumu kartların üstünde değil, çantanın soru satırında (rebuildQuestionBar).
         for (CatalogItem item : inventory.catalog()) {
             if (item.forSale()) {
                 continue;
             }
             boolean owned = inventory.owns(item.id());
-            addCard(card(pictures.item(item.id()), InventoryStrings.name(item.id()),
-                    owned ? InventoryStrings.OWNED : InventoryStrings.TROPHY_ONLY, !owned));
+            if (owned) {
+                addCard(card(pictures.item(item.id()), InventoryStrings.name(item.id()), InventoryStrings.OWNED, false));
+            } else {
+                // Henüz gelmemiş ödül sır kalır: kupa yolundaki kilitli kupa ve "???" (D-125).
+                addCard(card(lockedTrophy(), InventoryStrings.SECRET, InventoryStrings.TROPHY_ONLY, false));
+            }
         }
+    }
+
+    /** The locked trophy of the trophy road; loaded the first time the collection is shown. */
+    private Texture lockedTrophy() {
+        if (lockedTrophy == null) {
+            lockedTrophy = ui.shapes().smoothFileOr(LOCKED_TROPHY, () -> ui.shapes().circle(64, Color.GRAY));
+        }
+        return lockedTrophy;
     }
 
     private void showNothingYet() {

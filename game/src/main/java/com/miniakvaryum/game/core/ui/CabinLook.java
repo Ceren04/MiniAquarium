@@ -33,6 +33,10 @@ public final class CabinLook {
     public static final Color RED_DARK = Color.valueOf("A3261C");
     public static final Color BLUE = Color.valueOf("2A9FD8");
     public static final Color BLUE_DARK = Color.valueOf("1E6FA0");
+    /** Routines (D-127): purple box, buttons and text. */
+    public static final Color PURPLE = Color.valueOf("A77BD8");
+    public static final Color PURPLE_DARK = Color.valueOf("7651A8");
+    public static final Color PURPLE_LIGHT = Color.valueOf("F1E8FA");
     /** Soft red of "Delete". */
     public static final Color ROSE = Color.valueOf("FFE3DE");
     public static final Color ROSE_DARK = Color.valueOf("E0A499");

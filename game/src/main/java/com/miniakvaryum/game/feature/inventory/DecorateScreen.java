@@ -1,7 +1,9 @@
 package com.miniakvaryum.game.feature.inventory;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
@@ -13,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
@@ -52,7 +55,10 @@ final class DecorateScreen extends BaseScreen {
 
     private static final float BAG_ITEM_SIZE = 88f;
     private static final float BAG_TOP_MARGIN = 92f;
-    private static final float BAG_HEIGHT = 128f;
+    /** Room for the pictures and, below them, the whole "x 1". */
+    private static final float BAG_HEIGHT = 150f;
+    /** How strongly the bag bar shows while the mouse or a dragged decoration is over it. */
+    private static final float BAR_ALPHA = 0.55f;
     /** How far above the sand a decoration may be let go and still count as "on the sand". */
     private static final float SAND_TARGET_EXTRA = 260f;
     private static final float MESSAGE_SECONDS = 2.5f;
@@ -147,12 +153,14 @@ final class DecorateScreen extends BaseScreen {
         float bagWidth = Math.max(shown.size(), 1) * step + UiConfig.GAP * 3 + arrows;
         float bagX = (UiConfig.VIEW_WIDTH - bagWidth) / 2;
         float bagY = UiConfig.VIEW_HEIGHT - BAG_TOP_MARGIN - BAG_HEIGHT;
-        Image bagBackground = new Image(UiSkin.card(skin));
+        // Çanta şeridi normalde saydam, arkadaki su görünür; fare ya da sürüklenen dekor
+        // üstüne gelince yarı saydam beyaz bir şerit çıkar: "buraya bırakabilirsin".
+        DropBar bagBackground = new DropBar(UiSkin.card(skin));
         bagBackground.setBounds(bagX, bagY, bagWidth, BAG_HEIGHT);
         bag.addActor(bagBackground);
         drag.addTarget(bagBackground);
         if (owned.isEmpty()) {
-            Label empty = new Label(InventoryStrings.BAG_EMPTY, skin, UiSkin.SOFT);
+            Label empty = new Label(InventoryStrings.BAG_EMPTY, skin, UiSkin.LIGHT);
             empty.setAlignment(Align.center);
             empty.setBounds(bagX, bagY, bagWidth, BAG_HEIGHT);
             bag.addActor(empty);
@@ -182,7 +190,9 @@ final class DecorateScreen extends BaseScreen {
             item.setScaling(Scaling.fit);
             item.setBounds(x, bagY + BAG_HEIGHT - BAG_ITEM_SIZE - UiConfig.GAP, BAG_ITEM_SIZE, BAG_ITEM_SIZE);
             item.setUserObject(decoration);
-            Label count = new Label(String.format(InventoryStrings.COUNT, left), skin, UiSkin.SOFT);
+            // Beyaz yazı: saydam şeritte mavi suyun üstünde okunur.
+            Label count = new Label(String.format(InventoryStrings.COUNT, left), skin, UiSkin.LIGHT);
+            count.setTouchable(Touchable.disabled);
             count.setAlignment(Align.center);
             count.setBounds(x, bagY + UiConfig.GAP / 2, BAG_ITEM_SIZE, UiConfig.GAP * 2);
             bag.addActor(count);
@@ -195,6 +205,37 @@ final class DecorateScreen extends BaseScreen {
                 bag.addActor(item);
             }
             x += BAG_ITEM_SIZE + UiConfig.GAP;
+        }
+    }
+
+    /**
+     * The bag's background: not drawn while nothing is over it, so the water shows through. It
+     * shows as a soft white bar while the mouse is over it, and while a dragged decoration is over
+     * it (DragDrop then scales the target a little).
+     */
+    private static final class DropBar extends Image {
+        private final Vector2 mouse = new Vector2();
+
+        DropBar(Drawable background) {
+            super(background);
+        }
+
+        @Override
+        public void draw(Batch batch, float parentAlpha) {
+            boolean dragOver = getScaleX() != 1f;
+            if (dragOver || mouseOver()) {
+                super.draw(batch, parentAlpha * BAR_ALPHA);
+            }
+        }
+
+        /** True while the mouse is inside the bar, also over a picture standing on it. */
+        private boolean mouseOver() {
+            if (getStage() == null) {
+                return false;
+            }
+            getStage().screenToStageCoordinates(mouse.set(Gdx.input.getX(), Gdx.input.getY()));
+            return mouse.x >= getX() && mouse.x <= getX() + getWidth()
+                    && mouse.y >= getY() && mouse.y <= getY() + getHeight();
         }
     }
 

@@ -143,12 +143,58 @@ class InventoryServiceTest {
     }
 
     @Test
-    void anAccessoryCanBeBoughtOnlyOnce() {
+    void anAccessoryCanBeBoughtOncePerPlaceAtTheSamePrice() {
+        giveCoins(200);
+
+        assertThat(inventory.buy("acc.hat").bought()).isTrue();
+        assertThat(inventory.buy("acc.hat").bought()).isTrue();
+        assertThat(inventory.buy("acc.hat").bought()).isTrue();
+        // Three places in the aquarium: a fourth hat would have no fish to wear it.
+        assertThat(inventory.buy("acc.hat").status()).isEqualTo(PurchaseStatus.ACCESSORY_LIMIT);
+
+        assertThat(inventory.accessoryCount("acc.hat")).isEqualTo(3);
+        assertThat(inventory.accessoryLimit()).isEqualTo(3);
+        assertThat(inventory.owned(ItemCategory.ACCESSORY)).containsExactly("acc.hat");
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(200 - 3 * 40);
+    }
+
+    @Test
+    void copiesOfAnAccessoryAreWornByDifferentFish() {
         giveCoins(200);
         inventory.buy("acc.hat");
+        inventory.buy("acc.hat");
+        String first = inventory.fishIds().get(0);
+        String second = inventory.fishIds().get(1);
+        String third = inventory.fishIds().get(2);
 
-        assertThat(inventory.buy("acc.hat").status()).isEqualTo(PurchaseStatus.ALREADY_OWNED);
-        assertThat(wallet.balance(Currency.COIN)).isEqualTo(200 - 40);
+        inventory.wear("acc.hat", first);
+        inventory.wear("acc.hat", second);
+        assertThat(inventory.wearersOf("acc.hat")).containsExactly(first, second);
+        assertThat(inventory.freeCopies("acc.hat")).isZero();
+
+        // Both copies are worn: the third fish takes the hat of the fish that wore it first.
+        inventory.wear("acc.hat", third);
+        assertThat(inventory.wearersOf("acc.hat")).containsExactlyInAnyOrder(second, third);
+        assertThat(inventory.accessoryOf(first)).isEmpty();
+
+        // Taking one off frees a copy again; the copies stay after a restart.
+        inventory.takeOff(second);
+        assertThat(inventory.freeCopies("acc.hat")).isEqualTo(1);
+        session.saveNow();
+        session = start();
+        InventoryService later = session.get(InventoryService.class);
+        assertThat(later.accessoryCount("acc.hat")).isEqualTo(2);
+        assertThat(later.wearersOf("acc.hat")).containsExactly(third);
+    }
+
+    @Test
+    void anOldSaveCountsAnOwnedAccessoryAsOneCopy() {
+        InventoryService old = new InventoryService(InventoryConfig.defaults(), wallet, new ListTank(),
+                new SandArea(0, 100, 0, 50), () -> 0, session.events(),
+                new InventoryState(0, 0, List.of("acc.hat"), null, null, null, 0, null), () -> { });
+
+        assertThat(old.accessoryCount("acc.hat")).isEqualTo(1);
+        assertThat(old.accessoryCount("acc.bow")).isZero();
     }
 
     @Test
@@ -322,17 +368,19 @@ class InventoryServiceTest {
 
     @Test
     void trophyThingsArriveOnceAndABoughtOneIsPaidBack() {
-        giveCoins(70);
+        giveCoins(30 + 3 * 40);
         inventory.buy("deco.plant");                        // the first trophy thing (5 tasks) is the plant
         TrophyService trophies = session.get(TrophyService.class);
         for (int i = 1; i <= 20; i++) {
             trophies.countApproved("t-" + i);
         }
 
-        inventory.buy("acc.hat");                           // the trophy of 20 tasks also gives a hat
+        inventory.buy("acc.hat");                           // the trophy of 20 tasks also gives a hat;
+        inventory.buy("acc.hat");                           // with a hat for each of the 3 places
+        inventory.buy("acc.hat");                           // there is no room for one more
         trophies.claim(5);                                  // deco.plant: one more plant
         trophies.claim(12);                                 // part.rainbow.tail
-        trophies.claim(20);                                 // acc.hat: already owned, so 40 coins back
+        trophies.claim(20);                                 // acc.hat: at the limit, so 40 coins back
 
         assertThat(inventory.decorationCount("deco.plant")).isEqualTo(2);
         assertThat(inventory.owns("part.rainbow.tail")).isTrue();

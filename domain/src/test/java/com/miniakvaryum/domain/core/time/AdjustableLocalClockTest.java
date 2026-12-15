@@ -34,4 +34,19 @@ class AdjustableLocalClockTest {
         assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 11, 24, 12, 1));
         assertThat(AdjustableLocalClock.ofSystemZone(wall).isShifted()).isFalse();
     }
+
+    @Test
+    void theTimeTravelMovesTheDayAndTheShiftsBuildOnIt() {
+        AdjustableLocalClock clock = new AdjustableLocalClock(wall, ZoneOffset.UTC);
+        clock.setTravelForDevelopment(4 * 24 * 3_600_000L);   // "+24 h" four times
+        assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 11, 28, 12, 0));
+
+        clock.setTomorrowForDevelopment(LocalTime.of(7, 0));
+        assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 11, 29, 7, 0));
+        clock.resetForDevelopment();
+        assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 11, 28, 12, 0));
+
+        clock.setTravelForDevelopment(0);   // "Undo time"
+        assertThat(clock.now()).isEqualTo(LocalDateTime.of(2026, 11, 24, 12, 0));
+    }
 }

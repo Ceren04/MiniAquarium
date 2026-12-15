@@ -1,5 +1,7 @@
 package com.miniakvaryum.game.feature.tasks;
 
+import java.util.List;
+
 /** User-visible texts of the task screens. */
 final class TasksStrings {
 
@@ -23,8 +25,42 @@ final class TasksStrings {
     static final String FOOD_FIELD = "Food";
     static final String SAVE_CHANGES = "Save changes";
     static final String REWARD_FIELD = "Reward";
-    /** Placeholder of the reward guide behind the "?" of the task form (task #11). */
-    static final String HELP_TODO = "TODO";
+    /** Routines: tasks that come back every morning (D-127). */
+    static final String ROUTINES_HEADER = "Every day (%d)";
+    static final String NEW_ROUTINE_BUTTON = "+ Routine";
+    static final String NEW_ROUTINE = "New routine";
+    static final String EDIT_ROUTINE = "Edit routine";
+    static final String SAVE_ROUTINE = "Save routine";
+    static final String TIMES_FIELD = "Times a day";
+    static final String ROUTINE_ONCE = "Every day";
+    static final String ROUTINE_TIMES = "%d times a day";
+    static final String ROUTINE_COMES_BACK = "Comes back every morning at 07:00.";
+    static final String NO_ROUTINES = "No routines yet. Add one with + Routine.";
+    static final String ROUTINE_SAVED = "Routine saved";
+    static final String ROUTINE_DELETED = "Routine deleted";
+    /** Several tasks of one routine in one row: "×2" (D-127). */
+    static final String GROUP_COUNT = "×%d";
+    /** A routine's task still waiting from an earlier day (D-128). */
+    static final String YESTERDAY = "(yesterday)";
+    static final String DAYS_AGO = "(%d days ago)";
+
+    /** The reward guide behind the "?" of the task form (D-124). */
+    static final String GUIDE_TITLE = "Reward guide";
+    static final String GUIDE_QUESTION = "How many coins for a task?";
+    static final String GUIDE_FOOD = "+%d food";
+    static final String GUIDE_FOOTNOTE = "About 2 small and 1 medium task a day bring ~20 coins. A fish costs 80 to 200.";
+    static final String TIER_SMALL = "Small";
+    static final String TIER_SMALL_TIME = "A few minutes";
+    static final List<String> TIER_SMALL_EXAMPLES = List.of("Brush teeth", "Make the bed", "Pack the school bag");
+    static final String TIER_MEDIUM = "Medium";
+    static final String TIER_MEDIUM_TIME = "15 to 30 minutes";
+    static final List<String> TIER_MEDIUM_EXAMPLES = List.of("Tidy the room", "Homework", "Read 20 minutes");
+    static final String TIER_BIG = "Big";
+    static final String TIER_BIG_TIME = "An hour, or weekly";
+    static final List<String> TIER_BIG_EXAMPLES = List.of("Clean the room well", "School project");
+    static final String TIER_SPECIAL = "Special";
+    static final String TIER_SPECIAL_TIME = "A goal for a week";
+    static final List<String> TIER_SPECIAL_EXAMPLES = List.of("Keep the screen rule", "Learn a new skill");
     static final String CLOSE = "Close";
     static final String NEW_TASK_BUTTON = "+ New task";
     static final String TAB_TO_CHECK = "To check";

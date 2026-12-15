@@ -21,6 +21,7 @@ import com.miniakvaryum.domain.feature.security.api.ParentAccessException;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
 import com.miniakvaryum.domain.feature.tasks.TasksConfig;
 import com.miniakvaryum.domain.feature.tasks.api.ApprovalResult;
+import com.miniakvaryum.domain.feature.tasks.api.Routine;
 import com.miniakvaryum.domain.feature.tasks.api.Task;
 import com.miniakvaryum.domain.feature.tasks.api.TaskService;
 import com.miniakvaryum.domain.feature.tasks.api.TaskStatus;
@@ -29,6 +30,7 @@ import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.CabinLook;
 import com.miniakvaryum.game.core.ui.PressButton;
+import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
@@ -92,12 +94,23 @@ final class ParentScreen extends BaseScreen {
     private static final float ICON = 26f;
     private static final float LOCK_ICON = 30f;
     private static final float HINT_SCALE = 0.8f;
-    private static final float FIELD_WIDTH = 460f;
-    private static final float REWARD_FIELD_WIDTH = 170f;
+    private static final float FIELD_WIDTH = 600f;
+    private static final float REWARD_FIELD_WIDTH = 220f;
     private static final float FIELD_HEIGHT = 56f;
     private static final float FORM_BUTTON = 220f;
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final float HELP = 44f;
+    private static final int ARROW = 16;
+    private static final float NEW_ROUTINE_WIDTH = 170f;
+    private static final float ROUTINE_ROW_WIDTH = 380f;
+    private static final float ROUTINE_ROW_HEIGHT = 58f;
+    private static final float ROUTINE_BADGE = 34f;
+    private static final float ROUTINE_TITLE_WIDTH = 170f;
+    private static final float PAUSED_ALPHA = 0.55f;
+    private static final float TIMES_WIDTH = 50f;
+    private static final float STEP = 36f;
+    /** Soft grey of "(yesterday)" on a task that waits from an earlier day (D-128). */
+    private static final Color OLD_TEXT = new Color(0.45f, 0.5f, 0.55f, 1f);
     private static final Color HELP_FACE = Color.valueOf("F5B820");
     private static final Color HELP_BASE = Color.valueOf("C98A12");
     private static final Color SCRIM = new Color(0.05f, 0.08f, 0.14f, 0.6f);
@@ -124,7 +137,19 @@ final class ParentScreen extends BaseScreen {
     private final TextField titleField;
     private final TextField coinsField;
     private final TextField foodField;
-    private final PressButton submitButton;
+    private final Table formPaper = new Table();
+    /** True while the form is for a routine (D-127), false for a single task. */
+    private boolean routineForm;
+    /** Id of the routine loaded into the form by tapping its row; null for a new routine. */
+    private String editingRoutineId;
+    private int formTimes = 1;
+    // ---- routines: the folding "Every day" box above the tabs (D-127)
+    private final Table routineBox = new Table();
+    private boolean routinesOpen;
+    private final Texture arrowOpen;
+    private final Texture arrowClosed;
+    private final Texture coin;
+    private float sinceDayCheck;
     /** Id of the task loaded into the form by "Edit"; null while the form creates a new task. */
     private String editingId;
 
@@ -138,6 +163,9 @@ final class ParentScreen extends BaseScreen {
         setBackdrop(sea, CabinLook.BACKDROP_TINT);
         circle = ui.shapes().smoothFileOr("icons/circle.png", () -> ui.shapes().circle(128, Color.WHITE));
         blank = ui.shapes().rect(4, 4, Color.WHITE);
+        arrowOpen = ui.shapes().triangle(ARROW, ARROW, CabinLook.PURPLE_DARK, ShapeTextures.Tip.UP);
+        arrowClosed = ui.shapes().triangle(ARROW, ARROW, CabinLook.PURPLE_DARK, ShapeTextures.Tip.RIGHT);
+        coin = Amount.icon(ui.shapes(), Amount.Kind.COIN);
 
         Table root = newRootTable();
         root.top();
@@ -153,6 +181,7 @@ final class ParentScreen extends BaseScreen {
         Table paper = new Table();
         paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
         paper.top().pad(UiConfig.GAP * 1.5f, UiConfig.GAP * 2.5f, UiConfig.GAP, UiConfig.GAP * 2.5f);
+        paper.add(routineBox).growX().padBottom(UiConfig.GAP).row();
         paper.add(tabRow()).growX().row();
         paper.add(rule()).growX().height(2f).padTop(UiConfig.GAP).row();
         list.top();
@@ -184,8 +213,6 @@ final class ParentScreen extends BaseScreen {
         titleField = field(TasksStrings.TITLE_FIELD, false);
         coinsField = field(TasksStrings.COINS_FIELD, true);
         foodField = field(TasksStrings.FOOD_FIELD, true);
-        submitButton = PressButton.rounded(skin, TasksStrings.CREATE_TASK, CabinLook.BLUE, CabinLook.BLUE_DARK,
-                Color.WHITE, FORM_BUTTON, BUTTON_HEIGHT, () -> guarded(this::submitForm));
         buildForm();
 
         stage.addListener(new InputListener() {
@@ -292,28 +319,13 @@ final class ParentScreen extends BaseScreen {
         form.setBackground(new TextureRegionDrawable(blank).tint(SCRIM));
         form.setTouchable(Touchable.enabled);   // arkadaki pano tıklanmasın
 
-        Table paper = new Table();
-        paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
-        paper.pad(UiConfig.GAP * 2, UiConfig.GAP * 2.5f, UiConfig.GAP * 2, UiConfig.GAP * 2.5f);
-        paper.add(new Label(TasksStrings.TITLE_FIELD, skin, UiSkin.SOFT)).left().row();
-        paper.add(titleField).size(FIELD_WIDTH, FIELD_HEIGHT).padBottom(UiConfig.GAP).row();
-        paper.add(new Label(TasksStrings.REWARD_FIELD, skin, UiSkin.SOFT)).left().row();
-        Table rewards = new Table();
-        rewards.add(withIcon(Amount.Kind.COIN, coinsField)).left();
-        rewards.add().expandX();
-        rewards.add(withIcon(Amount.Kind.FOOD, foodField)).right();
-        paper.add(rewards).width(FIELD_WIDTH).padBottom(UiConfig.GAP * 2).row();
-        Table buttons = new Table();
-        buttons.add(PressButton.rounded(skin, TasksStrings.CANCEL, Color.WHITE, UiTheme.BORDER, UiTheme.PRIMARY_DARK,
-                FORM_BUTTON, BUTTON_HEIGHT, this::closeForm)).size(FORM_BUTTON, BUTTON_HEIGHT);
-        buttons.add().width(FIELD_WIDTH - FORM_BUTTON * 2);
-        buttons.add(submitButton).size(FORM_BUTTON, BUTTON_HEIGHT);
-        paper.add(buttons);
+        formPaper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
+        formPaper.pad(UiConfig.GAP * 2, UiConfig.GAP * 2.5f, UiConfig.GAP * 2, UiConfig.GAP * 2.5f);
 
         Table board = new Table();
         board.setBackground(UiSkin.outlined(skin, CabinLook.WOOD, CabinLook.INK, 22, 5));
         board.pad(PLATE_HEIGHT / 2f + UiConfig.GAP, UiConfig.GAP * 2, UiConfig.GAP * 2, UiConfig.GAP * 2);
-        board.add(paper);
+        board.add(formPaper);
 
         Table plate = (Table) plate(formTitle).getParent();   // formTitle'ı tabelanın içine koyar
         form.add(plate).height(PLATE_HEIGHT).row();
@@ -336,19 +348,34 @@ final class ParentScreen extends BaseScreen {
                 this::openHelp);
     }
 
-    /** The help window over the form. TODO: the reward guide with examples (task #11). */
+    /**
+     * The reward guide over the form (D-124): a small clipboard with the brass plate "Reward
+     * guide", four price-tag cards for the reward levels, a footnote and "Close".
+     */
     private void buildHelp() {
         help.setFillParent(true);
         help.setBackground(new TextureRegionDrawable(blank).tint(SCRIM));
         help.setTouchable(Touchable.enabled);
+
         Table paper = new Table();
         paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
-        paper.pad(UiConfig.GAP * 2, UiConfig.GAP * 4, UiConfig.GAP * 2, UiConfig.GAP * 4);
-        paper.add(new Label(TasksStrings.HELP_TODO, new Label.LabelStyle(skin.getFont(UiSkin.HEADING), CabinLook.INK)))
-                .padBottom(UiConfig.GAP * 2).row();
+        paper.pad(UiConfig.GAP * 2, UiConfig.GAP * 1.5f, UiConfig.GAP * 1.5f, UiConfig.GAP * 1.5f);
+        paper.add(RewardGuide.label(skin, TasksStrings.GUIDE_QUESTION, UiSkin.HEADING, CabinLook.INK, 0.85f))
+                .padBottom(UiConfig.GAP * 1.5f).row();
+        paper.add(RewardGuide.cards(skin, ui.shapes())).row();
+        paper.add(RewardGuide.label(skin, TasksStrings.GUIDE_FOOTNOTE, "default", CabinLook.HINT, HINT_SCALE))
+                .padTop(UiConfig.GAP * 1.5f).padBottom(UiConfig.GAP).row();
         paper.add(PressButton.rounded(skin, TasksStrings.CLOSE, CabinLook.BLUE, CabinLook.BLUE_DARK, Color.WHITE,
                 FORM_BUTTON, BUTTON_HEIGHT, this::closeHelp)).size(FORM_BUTTON, BUTTON_HEIGHT);
-        help.add(paper);
+
+        Table board = new Table();
+        board.setBackground(UiSkin.outlined(skin, CabinLook.WOOD, CabinLook.INK, 22, 5));
+        board.pad(PLATE_HEIGHT / 2f + UiConfig.GAP, UiConfig.GAP * 2, UiConfig.GAP * 2, UiConfig.GAP * 2);
+        board.add(paper);
+        Table plate = (Table) plate(TasksStrings.GUIDE_TITLE).getParent();
+        help.add(plate).height(PLATE_HEIGHT).row();
+        help.add(board).padTop(-PLATE_HEIGHT / 2f);
+        plate.toFront();
         help.setVisible(false);
         stage.addActor(help);
     }
@@ -362,6 +389,63 @@ final class ParentScreen extends BaseScreen {
     private void closeHelp() {
         help.setVisible(false);
         stage.setKeyboardFocus(titleField);
+    }
+
+    /**
+     * Fills the form for what it is opened for: a task (Cancel, Create task / Save changes) or a
+     * routine (also "Times a day" with - and +, purple Save routine, and Delete when changing one).
+     */
+    private void fillForm(boolean editing) {
+        formPaper.clearChildren();
+        formPaper.add(new Label(TasksStrings.TITLE_FIELD, skin, UiSkin.SOFT)).left().row();
+        formPaper.add(titleField).size(FIELD_WIDTH, FIELD_HEIGHT).padBottom(UiConfig.GAP).row();
+        formPaper.add(new Label(TasksStrings.REWARD_FIELD, skin, UiSkin.SOFT)).left().row();
+        Table rewards = new Table();
+        rewards.add(withIcon(Amount.Kind.COIN, coinsField)).left();
+        rewards.add().expandX();
+        rewards.add(withIcon(Amount.Kind.FOOD, foodField)).right();
+        formPaper.add(rewards).width(FIELD_WIDTH).padBottom(UiConfig.GAP).row();
+        if (routineForm) {
+            formPaper.add(new Label(TasksStrings.TIMES_FIELD, skin, UiSkin.SOFT)).left().row();
+            Table times = new Table();
+            Label count = strong(String.valueOf(formTimes), CabinLook.INK);
+            count.setAlignment(Align.center);
+            times.add(stepButton("-", () -> changeTimes(-1, count))).size(STEP, STEP + PressButton.DEPTH);
+            times.add(count).width(STEP * 1.2f);
+            times.add(stepButton("+", () -> changeTimes(1, count))).size(STEP, STEP + PressButton.DEPTH);
+            times.add(RewardGuide.label(skin, TasksStrings.ROUTINE_COMES_BACK, "default", CabinLook.HINT, HINT_SCALE))
+                    .padLeft(UiConfig.GAP).expandX().left();
+            formPaper.add(times).width(FIELD_WIDTH).padBottom(UiConfig.GAP * 1.5f).row();
+        } else {
+            formPaper.add().height(UiConfig.GAP).row();
+        }
+        Table buttons = new Table();
+        boolean canDelete = routineForm && editing;
+        float width = canDelete ? (FIELD_WIDTH - UiConfig.GAP * 2) / 3f : FORM_BUTTON;
+        if (canDelete) {
+            buttons.add(PressButton.rounded(skin, TasksStrings.DELETE, CabinLook.ROSE, CabinLook.ROSE_DARK,
+                    CabinLook.RED_DARK, width, BUTTON_HEIGHT, () -> guarded(this::deleteRoutine)))
+                    .size(width, BUTTON_HEIGHT).padRight(UiConfig.GAP);
+        }
+        buttons.add(PressButton.rounded(skin, TasksStrings.CANCEL, Color.WHITE, UiTheme.BORDER, UiTheme.PRIMARY_DARK,
+                width, BUTTON_HEIGHT, this::closeForm)).size(width, BUTTON_HEIGHT);
+        buttons.add().width(canDelete ? UiConfig.GAP : FIELD_WIDTH - FORM_BUTTON * 2);
+        String save = routineForm ? TasksStrings.SAVE_ROUTINE
+                : editing ? TasksStrings.SAVE_CHANGES : TasksStrings.CREATE_TASK;
+        buttons.add(PressButton.rounded(skin, save, routineForm ? CabinLook.PURPLE : CabinLook.BLUE,
+                routineForm ? CabinLook.PURPLE_DARK : CabinLook.BLUE_DARK, Color.WHITE, width, BUTTON_HEIGHT,
+                () -> guarded(this::submitForm))).size(width, BUTTON_HEIGHT);
+        formPaper.add(buttons);
+    }
+
+    private PressButton stepButton(String text, Runnable action) {
+        return PressButton.rounded(skin, text, CabinLook.PURPLE_LIGHT, CabinLook.PURPLE, CabinLook.PURPLE_DARK,
+                STEP, STEP + PressButton.DEPTH, action);
+    }
+
+    private void changeTimes(int by, Label count) {
+        formTimes = Math.max(1, Math.min(TaskService.MAX_TIMES_PER_DAY, formTimes + by));
+        count.setText(String.valueOf(formTimes));
     }
 
     /** A reward field with its picture (coin or food) in front of it. */
@@ -387,9 +471,22 @@ final class ParentScreen extends BaseScreen {
     @Override
     protected void onShow() {
         closeForm();
+        TaskGroups.startDay(ui, tasks);   // sabah 07:00'den sonra rutinler yeniden gelir
         // Onay bekleyen varsa önce o sekme açılır: ebeveynin yapacağı iş orada.
         tab = tasks.list(TaskStatus.PENDING).isEmpty() ? Tab.OPEN : Tab.TO_CHECK;
         rebuild();
+    }
+
+    /** Checks once a second whether a new routine day started (07:00) while the screen is open. */
+    @Override
+    protected void update(float delta) {
+        sinceDayCheck += delta;
+        if (sinceDayCheck >= 1f) {
+            sinceDayCheck = 0f;
+            if (TaskGroups.startDay(ui, tasks)) {
+                rebuild();
+            }
+        }
     }
 
     /** Leaving the parent area in any way locks it (also when the window is closed). */
@@ -403,12 +500,32 @@ final class ParentScreen extends BaseScreen {
 
     /** Opens the form empty (task null) or with a task to change. */
     private void openForm(Task task) {
+        routineForm = false;
+        editingRoutineId = null;
         editingId = task == null ? null : task.id();
         formTitle.setText(task == null ? TasksStrings.NEW_TASK : TasksStrings.EDIT_TASK);
         titleField.setText(task == null ? "" : task.title());
         coinsField.setText(task == null ? "" : String.valueOf(task.coinReward()));
         foodField.setText(task == null ? "" : String.valueOf(task.foodReward()));
-        submitButton.setText(task == null ? TasksStrings.CREATE_TASK : TasksStrings.SAVE_CHANGES);
+        fillForm(task != null);
+        showForm();
+    }
+
+    /** Opens the form for a new routine (null) or for changing one (D-127). */
+    private void openRoutineForm(Routine routine) {
+        routineForm = true;
+        editingId = null;
+        editingRoutineId = routine == null ? null : routine.id();
+        formTimes = routine == null ? 1 : routine.timesPerDay();
+        formTitle.setText(routine == null ? TasksStrings.NEW_ROUTINE : TasksStrings.EDIT_ROUTINE);
+        titleField.setText(routine == null ? "" : routine.title());
+        coinsField.setText(routine == null ? "" : String.valueOf(routine.coinReward()));
+        foodField.setText(routine == null ? "" : String.valueOf(routine.foodReward()));
+        fillForm(routine != null);
+        showForm();
+    }
+
+    private void showForm() {
         form.setVisible(true);
         form.toFront();
         stage.setKeyboardFocus(titleField);
@@ -418,6 +535,7 @@ final class ParentScreen extends BaseScreen {
     private void closeForm() {
         help.setVisible(false);
         editingId = null;
+        editingRoutineId = null;
         form.setVisible(false);
         stage.setKeyboardFocus(null);
     }
@@ -426,6 +544,24 @@ final class ParentScreen extends BaseScreen {
         int coins = number(coinsField);
         int food = number(foodField);
         String title = titleField.getText();
+        if (routineForm) {
+            String routineId = editingRoutineId;
+            int times = formTimes;
+            boolean saved = act(() -> {
+                if (routineId == null) {
+                    tasks.createRoutine(title, coins, food, times);
+                } else {
+                    tasks.updateRoutine(routineId, title, coins, food, times);
+                }
+                showMessage(TasksStrings.ROUTINE_SAVED, MESSAGE_SECONDS);
+            });
+            if (saved) {
+                closeForm();
+                routinesOpen = true;   // yeni rutin hemen görünsün
+            }
+            rebuild();
+            return;
+        }
         boolean created = editingId == null;
         boolean done = act(() -> {
             if (created) {
@@ -441,6 +577,25 @@ final class ParentScreen extends BaseScreen {
             tab = Tab.OPEN;   // yeni ya da değişen görev "Open" sekmesinde görünür
         }
         rebuild();
+    }
+
+    private void deleteRoutine() {
+        String routineId = editingRoutineId;
+        if (routineId == null) {
+            return;
+        }
+        if (act(() -> tasks.deleteRoutine(routineId))) {
+            showMessage(TasksStrings.ROUTINE_DELETED, MESSAGE_SECONDS);
+            closeForm();
+        }
+        rebuild();
+    }
+
+    private void setActive(Routine routine, boolean active) {
+        guarded(() -> {
+            act(() -> tasks.setRoutineActive(routine.id(), active));
+            rebuild();
+        });
     }
 
     private void delete(Task task) {
@@ -491,25 +646,128 @@ final class ParentScreen extends BaseScreen {
     // ------------------------------------------------------------ display
 
     private void rebuild() {
+        fillRoutines();
         refreshTabs();
         hint.setText(tab.hint);
         list.clearChildren();
-        List<Task> shown = tasks.list(tab.status);
+        List<Task> shown = shown(tab);
         if (shown.isEmpty()) {
             list.add(new Label(tab.empty, skin, UiSkin.SOFT)).padTop(UiConfig.GAP * 3);
             return;
         }
-        for (Task task : shown) {
-            addRow(task);
+        // Aynı rutinin görevleri tek satır: "Brush teeth ×2", her Approve birini onaylar.
+        for (TaskGroups.Group group : TaskGroups.of(shown)) {
+            addRow(group);
             list.add(rule()).growX().height(2f).row();
         }
+    }
+
+    /** The tasks of a tab. "Open" leaves out the routines' tasks: they are managed in the routine box. */
+    private List<Task> shown(Tab each) {
+        List<Task> all = tasks.list(each.status);
+        return each == Tab.OPEN ? all.stream().filter(task -> !task.fromRoutine()).toList() : all;
+    }
+
+    /** The folding purple "Every day (n)" box with "+ Routine" and, when open, every routine. */
+    private void fillRoutines() {
+        List<Routine> routines = tasks.routines();
+        routineBox.clearChildren();
+        routineBox.setBackground(UiSkin.outlined(skin, CabinLook.PURPLE_LIGHT, CabinLook.PURPLE, 14, 3));
+        routineBox.pad(UiConfig.GAP * 0.5f, UiConfig.GAP, UiConfig.GAP * 0.5f, UiConfig.GAP * 0.5f);
+
+        Table header = new Table();
+        Image arrow = new Image(routinesOpen ? arrowOpen : arrowClosed);
+        if (routinesOpen) {
+            // Yukarı bakan üçgen ters çevrilir: açıkken aşağı bakar.
+            arrow.setOrigin(ARROW / 2f, ARROW / 2f);
+            arrow.setRotation(180f);
+        }
+        header.add(arrow).size(ARROW).padRight(UiConfig.GAP / 2f);
+        header.add(strong(String.format(TasksStrings.ROUTINES_HEADER, routines.size()), CabinLook.PURPLE_DARK));
+        header.add().expandX();
+        header.setTouchable(Touchable.enabled);
+        header.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                routinesOpen = !routinesOpen;   // kutu açılır / kapanır
+                rebuild();
+            }
+        });
+        Table top = new Table();
+        top.add(header).expandX().fillX().height(BUTTON_HEIGHT);
+        top.add(PressButton.rounded(skin, TasksStrings.NEW_ROUTINE_BUTTON, CabinLook.PURPLE, CabinLook.PURPLE_DARK,
+                Color.WHITE, NEW_ROUTINE_WIDTH, BUTTON_HEIGHT - PressButton.DEPTH, () -> openRoutineForm(null)))
+                .size(NEW_ROUTINE_WIDTH, BUTTON_HEIGHT - PressButton.DEPTH);
+        routineBox.add(top).growX().row();
+        if (!routinesOpen) {
+            return;
+        }
+        if (routines.isEmpty()) {
+            routineBox.add(new Label(TasksStrings.NO_ROUTINES, skin, UiSkin.SOFT)).padTop(UiConfig.GAP / 2f)
+                    .padBottom(UiConfig.GAP / 2f).row();
+            return;
+        }
+        Table grid = new Table();
+        grid.top().left();
+        for (int i = 0; i < routines.size(); i++) {
+            grid.add(routineRow(routines.get(i))).size(ROUTINE_ROW_WIDTH, ROUTINE_ROW_HEIGHT)
+                    .pad(UiConfig.GAP / 4f, 0f, UiConfig.GAP / 4f, i % 2 == 0 ? UiConfig.GAP / 2f : 0f);
+            if (i % 2 == 1) {
+                grid.row();
+            }
+        }
+        // En çok iki sıra görünür; fazlası kutunun içinde kaydırılır.
+        int lines = (routines.size() + 1) / 2;
+        ScrollPane scroll = new ScrollPane(grid);
+        scroll.setScrollingDisabled(true, false);
+        scroll.setFadeScrollBars(true);
+        float rowStep = ROUTINE_ROW_HEIGHT + UiConfig.GAP / 2f;
+        routineBox.add(scroll).growX().height(Math.min(lines, 2) * rowStep).padTop(UiConfig.GAP / 4f).row();
+    }
+
+    /** One routine: times a day, title, coins and the on/off switch; tapping the row changes it. */
+    private Table routineRow(Routine routine) {
+        Table row = new Table();
+        row.setBackground(UiSkin.outlined(skin, UiTheme.SURFACE, UiTheme.BORDER, 12, 2));
+        row.pad(0f, UiConfig.GAP * 0.6f, 0f, UiConfig.GAP * 0.6f);
+        Table badge = new Table();
+        badge.setBackground(new TextureRegionDrawable(circle).tint(CabinLook.PURPLE));
+        badge.add(RewardGuide.label(skin, routine.timesPerDay() + "×", "strong", Color.WHITE, 0.75f));
+        row.add(badge).size(ROUTINE_BADGE).padRight(UiConfig.GAP * 0.6f);
+        Table text = new Table();
+        Label title = strong(routine.title(), CabinLook.INK);
+        title.setEllipsis(true);
+        text.add(title).width(ROUTINE_TITLE_WIDTH).left().row();
+        String often = routine.timesPerDay() == 1 ? TasksStrings.ROUTINE_ONCE
+                : String.format(TasksStrings.ROUTINE_TIMES, routine.timesPerDay());
+        text.add(RewardGuide.label(skin, often, "default", CabinLook.PURPLE_DARK, 0.7f)).left();
+        row.add(text).expandX().left();
+        Image coinImage = new Image(coin);
+        row.add(coinImage).size(ICON).padRight(UiConfig.GAP / 4f);
+        row.add(strong(String.valueOf(routine.coinReward()), CabinLook.INK)).padRight(UiConfig.GAP * 0.6f);
+        row.add(new RoutineSwitch(skin, circle, routine.active(), active -> setActive(routine, active)))
+                .size(RoutineSwitch.WIDTH, RoutineSwitch.HEIGHT);
+        if (!routine.active()) {
+            row.getColor().a = PAUSED_ALPHA;   // duraklatılmış rutin soluk görünür
+        }
+        row.setTouchable(Touchable.enabled);
+        row.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (event.getTarget() instanceof RoutineSwitch) {
+                    return;   // aç/kapa düğmesine basıldı, düzenleme açılmasın
+                }
+                openRoutineForm(routine);
+            }
+        });
+        return row;
     }
 
     /** The chosen tab is light navy with white text; the others are cream. Badges show the counts. */
     private void refreshTabs() {
         for (Tab each : Tab.values()) {
             boolean chosen = each == tab;
-            int count = tasks.list(each.status).size();
+            int count = shown(each).size();
             tabBoxes.get(each).setBackground(UiSkin.outlined(skin, chosen ? CabinLook.TAB : CabinLook.CREAM,
                     CabinLook.INK, 12, 3));
             tabNames.get(each).setColor(chosen ? Color.WHITE : CabinLook.INK);
@@ -520,7 +778,8 @@ final class ParentScreen extends BaseScreen {
         }
     }
 
-    private void addRow(Task task) {
+    private void addRow(TaskGroups.Group group) {
+        Task task = group.first();
         Table row = new Table();
         Image stripe = new Image(blank);
         stripe.setColor(task.status() == TaskStatus.APPROVED ? CabinLook.GREEN : CabinLook.BRASS);
@@ -529,7 +788,23 @@ final class ParentScreen extends BaseScreen {
         Label title = strong(task.title(), CabinLook.INK);
         title.setEllipsis(true);
         title.setAlignment(Align.left);
-        row.add(title).width(TITLE_WIDTH).padLeft(UiConfig.GAP * 1.5f);
+        String times = TaskGroups.countText(group.count());
+        Table both = new Table();
+        if (times.isEmpty()) {
+            both.add(title).width(TITLE_WIDTH).left();
+        } else {
+            // "Brush teeth ×2": rutinin birden fazla görevi tek satırda.
+            both.add(title).maxWidth(TITLE_WIDTH - TIMES_WIDTH).left();
+            both.add(strong(times, CabinLook.PURPLE_DARK)).width(TIMES_WIDTH).padLeft(UiConfig.GAP / 2f).left();
+            both.add().expandX();
+        }
+        String earlier = task.status() == TaskStatus.APPROVED ? "" : TaskGroups.earlierDayText(task, tasks.routineDay());
+        if (!earlier.isEmpty()) {
+            // Önceki günden kalan, onay bekleyen görev: soluk gri "(yesterday)" (D-128).
+            both.row();
+            both.add(RewardGuide.label(skin, earlier, "default", OLD_TEXT, HINT_SCALE)).colspan(3).left();
+        }
+        row.add(both).width(TITLE_WIDTH).padLeft(UiConfig.GAP * 1.5f);
         row.add(rewardChip(task)).width(CHIP_WIDTH).left();
         row.add().expandX();
         switch (task.status()) {

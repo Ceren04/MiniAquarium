@@ -29,13 +29,17 @@ import java.util.function.LongSupplier;
  *   <li><b>Resting fish</b> (D-090): a fish can be taken out of the water into the bag
  *       ({@link #putInBag}) and put back while a place is free ({@link #putInAquarium}). A resting
  *       fish takes no place and uses no energy. The last swimming fish always stays.</li>
- *   <li><b>Accessories:</b> each exists once. One fish wears at most one, and one accessory is worn
- *       by at most one fish; putting it on another fish takes it off the first one.</li>
+ *   <li><b>Accessories</b> (D-123): can be bought again, at the same price, up to one copy for every
+ *       place in the aquarium ({@link #accessoryLimit()}). One fish wears at most one accessory, and
+ *       each copy is worn by at most one fish. Putting an accessory on a fish uses a free copy; with
+ *       no free copy left it moves from the fish that wore it first. Trophy-only accessories (the
+ *       crown) come once.</li>
  *   <li><b>Decorations:</b> can be bought many times. The owned ones are either in the bag or on the
  *       sand, where they stand wherever the child puts them ({@link #place}, {@link #move},
  *       {@link #takeBack}); at most {@code maxPlaced} stand on the sand at once.</li>
  *   <li><b>Trophy road:</b> things from collected trophies are added with {@link #receive}. A
- *       decoration is simply one more; an accessory that was already bought is paid back once.</li>
+ *       decoration is simply one more; an accessory that was already bought is one more copy, or,
+ *       at the limit, paid back once.</li>
  *   <li><b>Part sets</b> (D-091): fish parts are ids {@code part.<set>.<part>}. When all parts of a
  *       set are owned, {@link #combine} makes one fish of that set, once. The parts stay in the
  *       collection; the fish swims if a place is free, otherwise it waits in the bag.</li>
@@ -60,8 +64,10 @@ public final class InventoryService {
 
     private int capacity;
     private int purchases;
-    /** Accessories, trophy fish and fish parts: each owned once. */
+    /** Accessories, trophy fish and fish parts that are owned (each id once). */
     private final Set<String> owned = new LinkedHashSet<>();
+    /** Owned accessory id to how many copies there are (at least 1). */
+    private final Map<String, Integer> accessoryCopies = new LinkedHashMap<>();
     /** Decoration id to how many are owned (bag and sand together). */
     private final Map<String, Integer> decorations = new LinkedHashMap<>();
     /** Fish id to the id of the accessory it wears. */
@@ -106,10 +112,16 @@ public final class InventoryService {
                 decorations.put(id, count);
             }
         });
+        // Older saves (before D-123) have no copies: an owned accessory is one copy.
+        for (String id : owned) {
+            if (catalog.get(id).category() == ItemCategory.ACCESSORY) {
+                accessoryCopies.put(id, Math.max(1, saved.accessoryCopies().getOrDefault(id, 1)));
+            }
+        }
         saved.worn().forEach((fish, accessory) -> {
             CatalogItem item = catalog.get(accessory);
             if (item != null && item.category() == ItemCategory.ACCESSORY && owned.contains(accessory)
-                    && !worn.containsValue(accessory)) {
+                    && freeCopies(accessory) > 0) {
                 worn.put(fish, accessory);
             }
         });
@@ -268,8 +280,8 @@ public final class InventoryService {
         if (item.category() == ItemCategory.FISH && aquariumFull()) {
             return PurchaseResult.of(PurchaseStatus.AQUARIUM_FULL);
         }
-        if (item.category() == ItemCategory.ACCESSORY && owned.contains(itemId)) {
-            return PurchaseResult.of(PurchaseStatus.ALREADY_OWNED);
+        if (item.category() == ItemCategory.ACCESSORY && accessoryCount(itemId) >= accessoryLimit()) {
+            return PurchaseResult.of(PurchaseStatus.ACCESSORY_LIMIT);
         }
         PurchaseResult paid = pay(item.price());
         if (!paid.bought()) {
@@ -278,6 +290,7 @@ public final class InventoryService {
         switch (item.category()) {
             case FISH -> tank.addFish(item.fishType());
             case DECORATION -> decorations.merge(itemId, 1, Integer::sum);
+            case ACCESSORY -> addAccessoryCopy(itemId);
             default -> owned.add(itemId);
         }
         events.publish(new ItemBought(itemId, item.price()));
@@ -325,14 +338,40 @@ public final class InventoryService {
         return Optional.ofNullable(worn.get(fishId));
     }
 
-    /** The fish that wears an accessory, if any. */
+    /** The first fish that wears an accessory, if any. */
     public Optional<String> wearerOf(String accessoryId) {
         return worn.entrySet().stream().filter(e -> e.getValue().equals(accessoryId)).map(Map.Entry::getKey).findFirst();
     }
 
+    /** Every fish that wears this accessory, in the order they put it on. */
+    public List<String> wearersOf(String accessoryId) {
+        return worn.entrySet().stream().filter(e -> e.getValue().equals(accessoryId)).map(Map.Entry::getKey).toList();
+    }
+
+    /** How many copies of an accessory are owned; 0 if none. */
+    public int accessoryCount(String accessoryId) {
+        return accessoryCopies.getOrDefault(accessoryId, 0);
+    }
+
+    /** Copies of an accessory that no fish wears. */
+    public int freeCopies(String accessoryId) {
+        return accessoryCount(accessoryId) - wearersOf(accessoryId).size();
+    }
+
+    /** Most copies of one accessory: one for every place in the aquarium (D-123). */
+    public int accessoryLimit() {
+        return capacity;
+    }
+
+    private void addAccessoryCopy(String accessoryId) {
+        owned.add(accessoryId);
+        accessoryCopies.merge(accessoryId, 1, Integer::sum);
+    }
+
     /**
-     * Puts an owned accessory on a fish. If another fish wore it, that fish loses it; if this fish
-     * wore another accessory, that one goes back into the inventory.
+     * Puts an owned accessory on a fish. A free copy is used if there is one; otherwise the fish
+     * that wore it first loses it. If this fish wore another accessory, that one goes back into
+     * the inventory. Nothing changes if the fish already wears this accessory.
      *
      * @throws IllegalArgumentException if the accessory is not owned or there is no such fish (swimming or resting)
      */
@@ -344,7 +383,12 @@ public final class InventoryService {
         if (!tank.allFishIds().contains(fishId)) {
             throw new IllegalArgumentException("No such fish: " + fishId);
         }
-        wearerOf(accessoryId).ifPresent(worn::remove);
+        if (accessoryId.equals(worn.get(fishId))) {
+            return;
+        }
+        if (freeCopies(accessoryId) <= 0) {
+            wearerOf(accessoryId).ifPresent(worn::remove);
+        }
         worn.put(fishId, accessoryId);
         onChange.run();
     }
@@ -460,6 +504,9 @@ public final class InventoryService {
         if (item != null) {
             if (item.category() == ItemCategory.DECORATION) {
                 decorations.merge(itemId, 1, Integer::sum);
+            } else if (item.category() == ItemCategory.ACCESSORY
+                    && (!owned.contains(itemId) || accessoryCount(itemId) < accessoryLimit())) {
+                addAccessoryCopy(itemId);   // bir kopya daha; sınırdaysa aşağıda parası geri ödenir
             } else if (owned.contains(itemId)) {
                 if (item.forSale()) {
                     wallet.credit(Currency.COIN, item.price(), REFUND_REASON, "trophy-duplicate:" + itemId,
@@ -575,6 +622,6 @@ public final class InventoryService {
     public InventoryState state() {
         return new InventoryState(capacity, purchases, List.copyOf(owned), Map.copyOf(decorations), Map.copyOf(worn),
                 List.copyOf(placed), nextPlacementId, List.copyOf(received), List.copyOf(combinedSets),
-                Map.copyOf(fishLooks));
+                Map.copyOf(fishLooks), Map.copyOf(accessoryCopies));
     }
 }

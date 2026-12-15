@@ -13,6 +13,7 @@ final class DevToolsStrings {
     static final String ENERGY_100 = "E: 100";
     static final String CLOCK_REAL = "Clock: real";
     static final String CLOCK_AT = "Clock: %s";
+    static final String CLOCK_TOMORROW = "Clock: %s tomorrow";
     static final String CLOCK_SHIFTED = "Clock: shifted";
     static final String NOTHING_TO_UNDO = "No time jump to undo";
     static final String TIME_FAILED = "Time travel failed, see the log";

@@ -91,6 +91,8 @@ public final class DevToolsGameFeature implements GameFeature {
         TrophyService trophies = ui.session().get(TrophyService.class);
         bar.addButton(DevToolsStrings.APPROVE_TASKS, TASKS_BUTTON, () -> addTrophySteps(trophies));
         if (ui.session().get(LocalClock.class) instanceof AdjustableLocalClock clock) {
+            // "+24 h" günü de ilerletir: saat, atlanan süre kadar ileride çalışır (D-129).
+            clock.setTravelForDevelopment(time.jumpedMillis());
             addClockButton(bar, clock, ui.session().get(BedtimeService.class));
         }
         // After a jump the game was rebuilt; keep the bar open so the result can be seen.
@@ -113,8 +115,8 @@ public final class DevToolsGameFeature implements GameFeature {
     }
 
     /**
-     * One button that cycles the local clock: real time, 21:00 (bedtime starts), 07:00 (morning),
-     * real time again. At 21:00 and 07:00 the matching banner appears at once, also when it was
+     * One button that cycles the local clock: real time, 21:00 (bedtime starts), 07:00 the next
+     * morning (a new routine day, D-128), real time again. At 21:00 and 07:00 the matching banner appears at once, also when it was
      * already shown today. Only the game's clock moves, never the device clock; the shift is not
      * saved, but it survives the restarts of the time travel.
      */
@@ -126,7 +128,9 @@ public final class DevToolsGameFeature implements GameFeature {
                 shiftTo(clock, button[0], BEDTIME_STARTS);
                 bedtime.replayGreetingForDevelopment();
             } else if (clock.now().getHour() >= NOON) {
-                shiftTo(clock, button[0], MORNING);
+                // 07:00 yarın sabah: gece geçmiş olur, rutinler yeni güne başlar (D-128).
+                clock.setTomorrowForDevelopment(MORNING);
+                button[0].setText(String.format(DevToolsStrings.CLOCK_TOMORROW, MORNING));
                 bedtime.replayGreetingForDevelopment();
             } else {
                 clock.resetForDevelopment();

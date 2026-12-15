@@ -8,8 +8,10 @@ public enum PurchaseStatus {
     NOT_ENOUGH_COINS,
     /** A fish was chosen but every place in the aquarium is taken (UC-5, 5b). */
     AQUARIUM_FULL,
-    /** Accessories and decorations exist once; this one is already owned. */
+    /** A thing that exists only once (none at the moment in the shop) is already owned. */
     ALREADY_OWNED,
+    /** There is already one copy of this accessory for every place in the aquarium (D-123). */
+    ACCESSORY_LIMIT,
     /** The aquarium already has the most places there can be. */
     CAPACITY_AT_MAXIMUM,
     /** The id is unknown or the thing is not sold (trophy road only). */
