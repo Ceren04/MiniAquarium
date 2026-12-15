@@ -123,6 +123,11 @@ public final class UiSkin {
         return new NinePatchDrawable(new NinePatch(RoundedShapes.filled(skin, radius), color));
     }
 
+    /** A rounded box in {@code fill} with a {@code border} pixels wide line of {@code line} along its edge. */
+    public static Drawable outlined(Skin skin, Color fill, Color line, int radius, int border) {
+        return new NinePatchDrawable(RoundedShapes.outlined(skin, radius, border, fill, line));
+    }
+
     /**
      * A white card with rounded corners, a soft shadow and the card padding inside. Use it as the
      * background of a table: {@code table.setBackground(UiSkin.card(skin))}.

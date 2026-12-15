@@ -1,10 +1,21 @@
 package com.miniakvaryum.game.feature.tasks;
 
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.security.api.ParentAccessException;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
@@ -16,19 +27,28 @@ import com.miniakvaryum.domain.feature.tasks.api.TaskStatus;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.CabinLook;
+import com.miniakvaryum.game.core.ui.PressButton;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * The parent area (specification section 10.5). It is opened by the PIN gate after a correct
- * PIN, so the {@code ParentSession} is unlocked while it is visible.
+ * The parent area (specification section 10.5) in the "captain's cabin" look (D-122). It is
+ * opened by the PIN gate after a correct PIN, so the {@code ParentSession} is unlocked while it
+ * is visible.
  *
  * <ul>
- *   <li>Left: a form for a new task (title, coins, food, {@link TasksStrings#CREATE_TASK}).
- *       {@link TasksStrings#EDIT} loads an ACTIVE task into the same form; it then saves with
- *       {@link TasksStrings#SAVE_CHANGES} or is reset with {@link TasksStrings#CANCEL}.</li>
- *   <li>Right: all tasks. ACTIVE: Edit and Delete. PENDING: Approve and Reject.</li>
+ *   <li>A wooden clipboard with a brass plate "Parent area" and a sheet of paper on it.</li>
+ *   <li>Tabs on the paper: {@link TasksStrings#TAB_TO_CHECK} (PENDING: Approve, Reject),
+ *       {@link TasksStrings#TAB_OPEN} (ACTIVE: Edit, Delete) and {@link TasksStrings#TAB_APPROVED},
+ *       each with the number of its tasks. The screen opens on "To check" when something waits,
+ *       otherwise on "Open".</li>
+ *   <li>{@link TasksStrings#NEW_TASK_BUTTON} opens the task form over the board; "Edit" opens
+ *       the same form with the task in it (D-027). Enter saves, Escape closes it.</li>
  *   <li>{@link TasksStrings#LOCK_AND_BACK} locks and returns to the main screen. Leaving the
  *       screen in any other way locks too ({@link #hide()}).</li>
  *   <li>Domain errors (validation, wrong state, locked) are shown as short messages.</li>
@@ -36,32 +56,75 @@ import com.miniakvaryum.game.core.ui.UiTheme;
  */
 final class ParentScreen extends BaseScreen {
 
-    private static final float FORM_WIDTH = 340f;
-    private static final float FIELD_HEIGHT = 56f;
-    private static final float LIST_WIDTH = 700f;
-    private static final float LIST_HEIGHT = 400f;
-    // Fixed columns (D-111): title, reward, then two buttons or the "Approved" chip, so nothing
-    // moves or is cut off at the right edge. 200 + 170 + 2 x 140 + paddings fit LIST_WIDTH.
-    private static final float TASK_TITLE_WIDTH = 200f;
-    private static final float REWARD_WIDTH = 170f;
-    private static final float ROW_BUTTON_WIDTH = 140f;
+    /** The three tabs and the task status each one lists. */
+    private enum Tab {
+        TO_CHECK(TaskStatus.PENDING, TasksStrings.TAB_TO_CHECK, TasksStrings.HINT_TO_CHECK, TasksStrings.EMPTY_TO_CHECK),
+        OPEN(TaskStatus.ACTIVE, TasksStrings.TAB_OPEN, TasksStrings.HINT_OPEN, TasksStrings.EMPTY_OPEN),
+        APPROVED(TaskStatus.APPROVED, TasksStrings.TAB_APPROVED, TasksStrings.HINT_APPROVED, TasksStrings.EMPTY_APPROVED);
+
+        private final TaskStatus status;
+        private final String name;
+        private final String hint;
+        private final String empty;
+
+        Tab(TaskStatus status, String name, String hint, String empty) {
+            this.status = status;
+            this.name = name;
+            this.hint = hint;
+            this.empty = empty;
+        }
+    }
+
+    private static final float BOARD_WIDTH = 980f;
+    private static final float PLATE_HEIGHT = 64f;
+    private static final float RIVET = 14f;
+    private static final float TAB_WIDTH = 190f;
+    private static final float TAB_HEIGHT = 52f;
+    private static final float BADGE = 30f;
+    private static final float NEW_TASK_WIDTH = 200f;
+    private static final float ROW_HEIGHT = 66f;
+    private static final float STRIPE = 8f;
+    private static final float TITLE_WIDTH = 300f;
+    private static final float CHIP_WIDTH = 190f;
+    private static final float WIDE_BUTTON = 140f;
+    private static final float NARROW_BUTTON = 130f;
+    private static final float BUTTON_HEIGHT = UiConfig.MIN_TOUCH_SIZE - 6f;
     private static final float ICON = 26f;
+    private static final float LOCK_ICON = 30f;
+    private static final float HINT_SCALE = 0.8f;
+    private static final float FIELD_WIDTH = 460f;
+    private static final float REWARD_FIELD_WIDTH = 170f;
+    private static final float FIELD_HEIGHT = 56f;
+    private static final float FORM_BUTTON = 220f;
     private static final float MESSAGE_SECONDS = 2.5f;
+    private static final float HELP = 44f;
+    private static final Color HELP_FACE = Color.valueOf("F5B820");
+    private static final Color HELP_BASE = Color.valueOf("C98A12");
+    private static final Color SCRIM = new Color(0.05f, 0.08f, 0.14f, 0.6f);
     /** The game uses the default tasks config (see DomainFeatures); the domain checks again. */
     private static final TasksConfig LIMITS = TasksConfig.defaults();
 
     private final UiContext ui;
     private final TaskService tasks;
     private final ParentSession parent;
+    private final Texture circle;
+    private final Texture blank;
 
+    private final Map<Tab, Table> tabBoxes = new EnumMap<>(Tab.class);
+    private final Map<Tab, Label> tabNames = new EnumMap<>(Tab.class);
+    private final Map<Tab, Label> tabCounts = new EnumMap<>(Tab.class);
+    private final Table list = new Table();
+    private final Label hint;
+    private Tab tab = Tab.OPEN;
+
+    // ---- the task form over the board, and its help window
+    private final Table form = new Table();
+    private final Table help = new Table();
     private final Label formTitle;
     private final TextField titleField;
     private final TextField coinsField;
     private final TextField foodField;
-    private final TextButton submitButton;
-    private final TextButton cancelButton;
-    private final Table list = new Table();
-
+    private final PressButton submitButton;
     /** Id of the task loaded into the form by "Edit"; null while the form creates a new task. */
     private String editingId;
 
@@ -70,42 +133,243 @@ final class ParentScreen extends BaseScreen {
         this.ui = ui;
         this.tasks = ui.session().get(TaskService.class);
         this.parent = ui.session().get(ParentSession.class);
+        Texture sea = ui.shapes().smoothFileOr(CabinLook.BACKDROP,
+                () -> ui.shapes().smoothFileOr("background.png", () -> ui.shapes().rect(4, 4, UiTheme.BACKGROUND)));
+        setBackdrop(sea, CabinLook.BACKDROP_TINT);
+        circle = ui.shapes().smoothFileOr("icons/circle.png", () -> ui.shapes().circle(128, Color.WHITE));
+        blank = ui.shapes().rect(4, 4, Color.WHITE);
 
         Table root = newRootTable();
-        root.add(new Label(TasksStrings.PARENT_TITLE, skin, UiSkin.TITLE)).colspan(2).padBottom(UiConfig.GAP * 2).row();
+        root.top();
+        // ---- üst satır: kilitle ve geri dön
+        Table header = new Table();
+        header.add(lockButton()).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE).left();
+        header.add().expandX();
+        root.add(header).growX().row();
 
-        // ---- form
-        Table form = new Table();
-        form.top().left();
-        formTitle = new Label(TasksStrings.NEW_TASK, skin, UiSkin.HEADING);
-        form.add(formTitle).left().padBottom(UiConfig.GAP).row();
+        // ---- pano: pirinç tabela, ahşap çerçeve, kâğıt
+        Table plate = (Table) plate(TasksStrings.PARENT_TITLE).getParent();
+        root.add(plate).height(PLATE_HEIGHT).row();
+        Table paper = new Table();
+        paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
+        paper.top().pad(UiConfig.GAP * 1.5f, UiConfig.GAP * 2.5f, UiConfig.GAP, UiConfig.GAP * 2.5f);
+        paper.add(tabRow()).growX().row();
+        paper.add(rule()).growX().height(2f).padTop(UiConfig.GAP).row();
+        list.top();
+        ScrollPane scroll = new ScrollPane(list);
+        scroll.setFadeScrollBars(true);
+        scroll.setOverscroll(false, false);
+        scroll.setScrollingDisabled(true, false);
+        scroll.addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                stage.setScrollFocus(scroll);   // fare tekerleği tıklamadan çalışsın
+            }
+        });
+        paper.add(scroll).grow().row();
+        hint = new Label("", new Label.LabelStyle(skin.getFont("default"), CabinLook.HINT));
+        hint.setFontScale(hint.getStyle().font.getData().scaleX * HINT_SCALE);
+        paper.add(hint).padTop(UiConfig.GAP / 2f);
+
+        Table board = new Table();
+        board.setBackground(UiSkin.outlined(skin, CabinLook.WOOD, CabinLook.INK, 22, 5));
+        board.pad(PLATE_HEIGHT / 2f + UiConfig.GAP, UiConfig.GAP * 2.5f, UiConfig.GAP * 2, UiConfig.GAP * 2.5f);
+        board.add(paper).grow();
+        // Tabela panonun üst kenarına biner: pano yukarı kayar, tabela önde çizilir.
+        root.add(board).width(BOARD_WIDTH).growY().padTop(-PLATE_HEIGHT / 2f);
+        plate.toFront();
+
+        // ---- görev formu (panonun üstünde açılır)
+        formTitle = new Label(TasksStrings.NEW_TASK, new Label.LabelStyle(skin.getFont(UiSkin.HEADING), CabinLook.INK));
         titleField = field(TasksStrings.TITLE_FIELD, false);
         coinsField = field(TasksStrings.COINS_FIELD, true);
         foodField = field(TasksStrings.FOOD_FIELD, true);
-        addField(form, TasksStrings.TITLE_FIELD, titleField);
-        addField(form, TasksStrings.COINS_FIELD, coinsField);
-        addField(form, TasksStrings.FOOD_FIELD, foodField);
-        submitButton = button(TasksStrings.CREATE_TASK, this::submitForm);
-        form.add(submitButton).width(FORM_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP).row();
-        cancelButton = button(TasksStrings.CANCEL, UiSkin.SECONDARY, this::resetForm);
-        form.add(cancelButton).width(FORM_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP).row();
+        submitButton = PressButton.rounded(skin, TasksStrings.CREATE_TASK, CabinLook.BLUE, CabinLook.BLUE_DARK,
+                Color.WHITE, FORM_BUTTON, BUTTON_HEIGHT, () -> guarded(this::submitForm));
+        buildForm();
 
-        // ---- list
-        Table right = new Table();
-        right.top().left();
-        right.add(new Label(TasksStrings.ALL_TASKS, skin, UiSkin.HEADING)).left().padBottom(UiConfig.GAP).row();
-        list.top().left();
-        ScrollPane scroll = new ScrollPane(list);
-        scroll.setFadeScrollBars(false);
-        right.add(scroll).size(LIST_WIDTH, LIST_HEIGHT);
+        stage.addListener(new InputListener() {
+            @Override
+            public boolean keyDown(InputEvent event, int keycode) {
+                if (help.isVisible()) {
+                    if (keycode == Input.Keys.ESCAPE || keycode == Input.Keys.ENTER || keycode == Input.Keys.NUMPAD_ENTER) {
+                        closeHelp();
+                        return true;
+                    }
+                    return false;
+                }
+                if (!form.isVisible()) {
+                    return false;
+                }
+                switch (keycode) {
+                    case Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> guarded(ParentScreen.this::submitForm);
+                    case Input.Keys.ESCAPE -> closeForm();
+                    default -> {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        });
+    }
 
-        // Each half on its own card.
-        form.setBackground(UiSkin.card(skin));
-        right.setBackground(UiSkin.card(skin));
-        root.add(form).top().fillY().padRight(UiConfig.GAP * 2);
-        root.add(right).top().fillY().row();
-        root.add(button(TasksStrings.LOCK_AND_BACK, UiSkin.SECONDARY, this::lockAndGoBack))
-                .colspan(2).minSize(UiConfig.MIN_TOUCH_SIZE * 4, UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP * 2);
+    // ------------------------------------------------------------ building
+
+    /** "Lock & back" with a small padlock in front of the text. */
+    private TextButton lockButton() {
+        TextButton lock = button(TasksStrings.LOCK_AND_BACK, UiSkin.SECONDARY, this::lockAndGoBack);
+        Texture padlock = ui.shapes().smoothFileOr(CabinLook.LOCK, () -> ui.shapes().circle(64, CabinLook.BRASS_LIGHT));
+        Label text = lock.getLabel();
+        lock.clearChildren();
+        lock.add(new Image(padlock)).size(LOCK_ICON).padRight(UiConfig.GAP / 2f);
+        lock.add(text);
+        return lock;
+    }
+
+    /** A brass plate with a rivet on each side; returns its text so the form can change it. */
+    private Label plate(String title) {
+        return plate(new Label(title, new Label.LabelStyle(skin.getFont(UiSkin.HEADING), CabinLook.INK)));
+    }
+
+    private Label plate(Label text) {
+        Table plate = new Table();
+        plate.setBackground(UiSkin.outlined(skin, CabinLook.BRASS, CabinLook.INK, 14, 4));
+        plate.pad(0f, UiConfig.GAP * 1.5f, 0f, UiConfig.GAP * 1.5f);
+        plate.add(rivet()).size(RIVET).padRight(UiConfig.GAP * 1.5f);
+        plate.add(text);
+        plate.add(rivet()).size(RIVET).padLeft(UiConfig.GAP * 1.5f);
+        return text;
+    }
+
+    private Image rivet() {
+        Image rivet = new Image(circle);
+        rivet.setColor(CabinLook.BRASS_DARK);
+        return rivet;
+    }
+
+    private Image rule() {
+        Image line = new Image(blank);
+        line.setColor(CabinLook.RULE);
+        return line;
+    }
+
+    /** The three tabs on the left, "+ New task" on the right. */
+    private Table tabRow() {
+        Table row = new Table();
+        for (Tab each : Tab.values()) {
+            Table box = new Table();
+            box.pad(0f, UiConfig.GAP * 1.5f, 0f, UiConfig.GAP);
+            Label name = strong(each.name, CabinLook.INK);
+            Label count = strong("", Color.WHITE);
+            count.setAlignment(Align.center);
+            Table badgeBox = new Table();
+            badgeBox.add(count);
+            box.add(name).expandX().left();
+            box.add(badgeBox).size(BADGE);
+            box.setTouchable(Touchable.enabled);
+            box.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    tab = each;
+                    rebuild();
+                }
+            });
+            tabBoxes.put(each, box);
+            tabNames.put(each, name);
+            tabCounts.put(each, count);
+            row.add(box).size(TAB_WIDTH, TAB_HEIGHT).padRight(UiConfig.GAP);
+        }
+        row.add().expandX();
+        row.add(PressButton.rounded(skin, TasksStrings.NEW_TASK_BUTTON, CabinLook.BLUE, CabinLook.BLUE_DARK,
+                Color.WHITE, NEW_TASK_WIDTH, BUTTON_HEIGHT, () -> openForm(null)))
+                .size(NEW_TASK_WIDTH, BUTTON_HEIGHT);
+        return row;
+    }
+
+    /** The form for a new or changed task: a small clipboard over a dark layer. */
+    private void buildForm() {
+        form.setFillParent(true);
+        form.setBackground(new TextureRegionDrawable(blank).tint(SCRIM));
+        form.setTouchable(Touchable.enabled);   // arkadaki pano tıklanmasın
+
+        Table paper = new Table();
+        paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
+        paper.pad(UiConfig.GAP * 2, UiConfig.GAP * 2.5f, UiConfig.GAP * 2, UiConfig.GAP * 2.5f);
+        paper.add(new Label(TasksStrings.TITLE_FIELD, skin, UiSkin.SOFT)).left().row();
+        paper.add(titleField).size(FIELD_WIDTH, FIELD_HEIGHT).padBottom(UiConfig.GAP).row();
+        paper.add(new Label(TasksStrings.REWARD_FIELD, skin, UiSkin.SOFT)).left().row();
+        Table rewards = new Table();
+        rewards.add(withIcon(Amount.Kind.COIN, coinsField)).left();
+        rewards.add().expandX();
+        rewards.add(withIcon(Amount.Kind.FOOD, foodField)).right();
+        paper.add(rewards).width(FIELD_WIDTH).padBottom(UiConfig.GAP * 2).row();
+        Table buttons = new Table();
+        buttons.add(PressButton.rounded(skin, TasksStrings.CANCEL, Color.WHITE, UiTheme.BORDER, UiTheme.PRIMARY_DARK,
+                FORM_BUTTON, BUTTON_HEIGHT, this::closeForm)).size(FORM_BUTTON, BUTTON_HEIGHT);
+        buttons.add().width(FIELD_WIDTH - FORM_BUTTON * 2);
+        buttons.add(submitButton).size(FORM_BUTTON, BUTTON_HEIGHT);
+        paper.add(buttons);
+
+        Table board = new Table();
+        board.setBackground(UiSkin.outlined(skin, CabinLook.WOOD, CabinLook.INK, 22, 5));
+        board.pad(PLATE_HEIGHT / 2f + UiConfig.GAP, UiConfig.GAP * 2, UiConfig.GAP * 2, UiConfig.GAP * 2);
+        board.add(paper);
+
+        Table plate = (Table) plate(formTitle).getParent();   // formTitle'ı tabelanın içine koyar
+        form.add(plate).height(PLATE_HEIGHT).row();
+        // Çerçevenin sağ üst köşesinde sarı "?" butonu; köşeden biraz dışarı taşar.
+        Table corner = new Table();
+        corner.top().right();
+        corner.add(helpButton()).size(HELP, HELP + PressButton.DEPTH).padTop(-HELP / 3f).padRight(-HELP / 3f);
+        form.add(new Stack(board, corner)).padTop(-PLATE_HEIGHT / 2f);
+        plate.toFront();
+        form.setVisible(false);
+        stage.addActor(form);
+        buildHelp();
+    }
+
+    /** A round yellow button with a white "?": opens the reward guide (for now a placeholder). */
+    private PressButton helpButton() {
+        TextureRegionDrawable round = new TextureRegionDrawable(circle);
+        return new PressButton("?", skin.getFont(UiSkin.HEADING), Color.WHITE, round.tint(HELP_BASE),
+                round.tint(HELP_FACE), round.tint(PressButton.lighter(HELP_FACE)), HELP, HELP + PressButton.DEPTH,
+                this::openHelp);
+    }
+
+    /** The help window over the form. TODO: the reward guide with examples (task #11). */
+    private void buildHelp() {
+        help.setFillParent(true);
+        help.setBackground(new TextureRegionDrawable(blank).tint(SCRIM));
+        help.setTouchable(Touchable.enabled);
+        Table paper = new Table();
+        paper.setBackground(UiSkin.outlined(skin, CabinLook.PAPER, CabinLook.INK, 8, 3));
+        paper.pad(UiConfig.GAP * 2, UiConfig.GAP * 4, UiConfig.GAP * 2, UiConfig.GAP * 4);
+        paper.add(new Label(TasksStrings.HELP_TODO, new Label.LabelStyle(skin.getFont(UiSkin.HEADING), CabinLook.INK)))
+                .padBottom(UiConfig.GAP * 2).row();
+        paper.add(PressButton.rounded(skin, TasksStrings.CLOSE, CabinLook.BLUE, CabinLook.BLUE_DARK, Color.WHITE,
+                FORM_BUTTON, BUTTON_HEIGHT, this::closeHelp)).size(FORM_BUTTON, BUTTON_HEIGHT);
+        help.add(paper);
+        help.setVisible(false);
+        stage.addActor(help);
+    }
+
+    private void openHelp() {
+        help.setVisible(true);
+        help.toFront();
+        stage.setKeyboardFocus(null);
+    }
+
+    private void closeHelp() {
+        help.setVisible(false);
+        stage.setKeyboardFocus(titleField);
+    }
+
+    /** A reward field with its picture (coin or food) in front of it. */
+    private Table withIcon(Amount.Kind kind, TextField field) {
+        Table box = new Table();
+        box.add(new Image(Amount.icon(ui.shapes(), kind))).size(ICON + 8f).padRight(UiConfig.GAP / 2f);
+        box.add(field).size(REWARD_FIELD_WIDTH, FIELD_HEIGHT);
+        return box;
     }
 
     private TextField field(String hint, boolean digitsOnly) {
@@ -120,14 +384,11 @@ final class ParentScreen extends BaseScreen {
         return field;
     }
 
-    private void addField(Table form, String label, TextField field) {
-        form.add(new Label(label, skin, UiSkin.SOFT)).left().row();
-        form.add(field).width(FORM_WIDTH).height(FIELD_HEIGHT).padBottom(UiConfig.GAP).row();
-    }
-
     @Override
     protected void onShow() {
-        resetForm();
+        closeForm();
+        // Onay bekleyen varsa önce o sekme açılır: ebeveynin yapacağı iş orada.
+        tab = tasks.list(TaskStatus.PENDING).isEmpty() ? Tab.OPEN : Tab.TO_CHECK;
         rebuild();
     }
 
@@ -135,17 +396,39 @@ final class ParentScreen extends BaseScreen {
     @Override
     public void hide() {
         parent.lock();
-        resetForm();
+        closeForm();
     }
 
     // ------------------------------------------------------------ actions
+
+    /** Opens the form empty (task null) or with a task to change. */
+    private void openForm(Task task) {
+        editingId = task == null ? null : task.id();
+        formTitle.setText(task == null ? TasksStrings.NEW_TASK : TasksStrings.EDIT_TASK);
+        titleField.setText(task == null ? "" : task.title());
+        coinsField.setText(task == null ? "" : String.valueOf(task.coinReward()));
+        foodField.setText(task == null ? "" : String.valueOf(task.foodReward()));
+        submitButton.setText(task == null ? TasksStrings.CREATE_TASK : TasksStrings.SAVE_CHANGES);
+        form.setVisible(true);
+        form.toFront();
+        stage.setKeyboardFocus(titleField);
+        titleField.setCursorPosition(titleField.getText().length());
+    }
+
+    private void closeForm() {
+        help.setVisible(false);
+        editingId = null;
+        form.setVisible(false);
+        stage.setKeyboardFocus(null);
+    }
 
     private void submitForm() {
         int coins = number(coinsField);
         int food = number(foodField);
         String title = titleField.getText();
+        boolean created = editingId == null;
         boolean done = act(() -> {
-            if (editingId == null) {
+            if (created) {
                 tasks.create(title, coins, food);
                 showMessage(TasksStrings.TASK_CREATED, MESSAGE_SECONDS);
             } else {
@@ -154,26 +437,14 @@ final class ParentScreen extends BaseScreen {
             }
         });
         if (done) {
-            resetForm();
+            closeForm();
+            tab = Tab.OPEN;   // yeni ya da değişen görev "Open" sekmesinde görünür
         }
         rebuild();
     }
 
-    private void edit(Task task) {
-        editingId = task.id();
-        formTitle.setText(TasksStrings.EDIT_TASK);
-        titleField.setText(task.title());
-        coinsField.setText(String.valueOf(task.coinReward()));
-        foodField.setText(String.valueOf(task.foodReward()));
-        submitButton.setText(TasksStrings.SAVE_CHANGES);
-        cancelButton.setVisible(true);
-    }
-
     private void delete(Task task) {
         act(() -> tasks.delete(task.id()));
-        if (task.id().equals(editingId)) {
-            resetForm();
-        }
         rebuild();
     }
 
@@ -219,66 +490,92 @@ final class ParentScreen extends BaseScreen {
 
     // ------------------------------------------------------------ display
 
-    private void resetForm() {
-        editingId = null;
-        formTitle.setText(TasksStrings.NEW_TASK);
-        titleField.setText("");
-        coinsField.setText("");
-        foodField.setText("");
-        submitButton.setText(TasksStrings.CREATE_TASK);
-        cancelButton.setVisible(false);
-        stage.setKeyboardFocus(null);
-    }
-
     private void rebuild() {
+        refreshTabs();
+        hint.setText(tab.hint);
         list.clearChildren();
-        if (tasks.list().isEmpty()) {
-            list.add(new Label(TasksStrings.NO_TASKS, skin, UiSkin.SOFT)).pad(UiConfig.GAP);
+        List<Task> shown = tasks.list(tab.status);
+        if (shown.isEmpty()) {
+            list.add(new Label(tab.empty, skin, UiSkin.SOFT)).padTop(UiConfig.GAP * 3);
             return;
         }
-        // Reported tasks first: they are what the parent has to act on.
-        for (TaskStatus status : new TaskStatus[] {TaskStatus.PENDING, TaskStatus.ACTIVE, TaskStatus.APPROVED}) {
-            for (Task task : tasks.list(status)) {
-                addRow(task);
-            }
+        for (Task task : shown) {
+            addRow(task);
+            list.add(rule()).growX().height(2f).row();
+        }
+    }
+
+    /** The chosen tab is light navy with white text; the others are cream. Badges show the counts. */
+    private void refreshTabs() {
+        for (Tab each : Tab.values()) {
+            boolean chosen = each == tab;
+            int count = tasks.list(each.status).size();
+            tabBoxes.get(each).setBackground(UiSkin.outlined(skin, chosen ? CabinLook.TAB : CabinLook.CREAM,
+                    CabinLook.INK, 12, 3));
+            tabNames.get(each).setColor(chosen ? Color.WHITE : CabinLook.INK);
+            tabCounts.get(each).setText(String.valueOf(count));
+            // Kontrol bekleyen görev varsa rozet kırmızı: ebeveynin dikkatini çeker.
+            Color badge = each == Tab.TO_CHECK && count > 0 ? CabinLook.RED : CabinLook.CREAM_DARK;
+            ((Table) tabCounts.get(each).getParent()).setBackground(new TextureRegionDrawable(circle).tint(badge));
         }
     }
 
     private void addRow(Task task) {
-        Label title = new Label(task.title(), skin);
+        Table row = new Table();
+        Image stripe = new Image(blank);
+        stripe.setColor(task.status() == TaskStatus.APPROVED ? CabinLook.GREEN : CabinLook.BRASS);
+        row.add(stripe).size(STRIPE, ROW_HEIGHT - UiConfig.GAP);
+
+        Label title = strong(task.title(), CabinLook.INK);
         title.setEllipsis(true);
         title.setAlignment(Align.left);
-        list.add(title).width(TASK_TITLE_WIDTH).height(UiConfig.MIN_TOUCH_SIZE).pad(UiConfig.GAP / 2);
-        list.add(Amount.coinsAndFood(skin, ui.shapes(), task.coinReward(), task.foodReward(), ICON))
-                .width(REWARD_WIDTH).left().pad(UiConfig.GAP / 2);
+        row.add(title).width(TITLE_WIDTH).padLeft(UiConfig.GAP * 1.5f);
+        row.add(rewardChip(task)).width(CHIP_WIDTH).left();
+        row.add().expandX();
         switch (task.status()) {
-            case ACTIVE -> {
-                addRowButton(TasksStrings.EDIT, UiSkin.SECONDARY, () -> edit(task));
-                addRowButton(TasksStrings.DELETE, UiSkin.SECONDARY, () -> delete(task));
-            }
             case PENDING -> {
-                addRowButton(TasksStrings.APPROVE, "default", () -> approve(task));
-                addRowButton(TasksStrings.REJECT, UiSkin.SECONDARY, () -> reject(task));
+                row.add(rowButton(TasksStrings.APPROVE, CabinLook.GREEN, CabinLook.GREEN_DARK, Color.WHITE,
+                        WIDE_BUTTON, () -> approve(task))).padRight(UiConfig.GAP);
+                row.add(rowButton(TasksStrings.REJECT, CabinLook.RED, CabinLook.RED_DARK, Color.WHITE,
+                        NARROW_BUTTON, () -> reject(task)));
+            }
+            case ACTIVE -> {
+                row.add(rowButton(TasksStrings.EDIT, Color.WHITE, UiTheme.BORDER, UiTheme.PRIMARY_DARK,
+                        WIDE_BUTTON, () -> openForm(task))).padRight(UiConfig.GAP);
+                row.add(rowButton(TasksStrings.DELETE, CabinLook.ROSE, CabinLook.ROSE_DARK, CabinLook.RED_DARK,
+                        NARROW_BUTTON, () -> delete(task)));
             }
             case APPROVED -> {
                 Table chip = new Table();
                 chip.setBackground(UiSkin.rounded(skin, UiTheme.SUCCESS));
-                chip.pad(UiConfig.GAP / 2f, UiConfig.GAP, UiConfig.GAP / 2f, UiConfig.GAP);
-                chip.add(new Label(TasksStrings.STATUS_APPROVED, skin));
-                list.add(chip).colspan(2).width(ROW_BUTTON_WIDTH * 2 - UiConfig.GAP).pad(UiConfig.GAP / 2);
+                Label done = new Label(TasksStrings.STATUS_APPROVED, skin, UiSkin.LIGHT);
+                chip.add(done);
+                row.add(chip).size(WIDE_BUTTON + NARROW_BUTTON + UiConfig.GAP, BUTTON_HEIGHT - PressButton.DEPTH);
             }
         }
-        list.row();
+        list.add(row).growX().height(ROW_HEIGHT).padRight(UiConfig.GAP).row();
     }
 
-    private void addRowButton(String text, String style, Runnable action) {
-        list.add(button(text, style, action)).size(ROW_BUTTON_WIDTH - UiConfig.GAP / 2, UiConfig.MIN_TOUCH_SIZE)
-                .pad(UiConfig.GAP / 4);
+    private PressButton rowButton(String text, Color face, Color base, Color label, float width, Runnable action) {
+        return PressButton.rounded(skin, text, face, base, label, width, BUTTON_HEIGHT, () -> guarded(action));
+    }
+
+    private Table rewardChip(Task task) {
+        Table chip = new Table();
+        chip.setBackground(UiSkin.rounded(skin, UiTheme.REWARD));
+        chip.pad(UiConfig.GAP / 4f, UiConfig.GAP, UiConfig.GAP / 4f, UiConfig.GAP);
+        chip.add(Amount.coinsAndFood(skin, ui.shapes(), task.coinReward(), task.foodReward(), ICON));
+        return chip;
     }
 
     /** Empty means 0. The digits-only filter and the length limit keep the text a small number (at most 4 digits). */
     private static int number(TextField field) {
         String text = field.getText().trim();
         return text.isEmpty() ? 0 : Integer.parseInt(text);
+    }
+
+    /** A label in the strong (button) font. */
+    private Label strong(String text, Color color) {
+        return new Label(text, new Label.LabelStyle(skin.getFont("strong"), color));
     }
 }

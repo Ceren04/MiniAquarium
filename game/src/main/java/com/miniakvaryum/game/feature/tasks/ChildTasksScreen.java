@@ -18,6 +18,8 @@ import com.miniakvaryum.game.core.CoreStrings;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.CabinLook;
+import com.miniakvaryum.game.core.ui.PressButton;
 import com.miniakvaryum.game.core.ui.Spinner;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
@@ -177,8 +179,8 @@ final class ChildTasksScreen extends BaseScreen {
             text.add(rewardChip(task)).left().padTop(UiConfig.GAP / 4f);
             body.add(text).expandX().left();
             body.add(new Spinner(skin, SPINNER, UiTheme.PRIMARY_DARK)).size(SPINNER).padRight(UiConfig.GAP / 2f);
-            body.add(new CancelButton(skin, TasksStrings.CANCEL, CANCEL_WIDTH, UiConfig.MIN_TOUCH_SIZE,
-                    () -> cancelDone(task))).size(CANCEL_WIDTH, UiConfig.MIN_TOUCH_SIZE);
+            body.add(PressButton.rounded(skin, TasksStrings.CANCEL, CabinLook.RED, CabinLook.RED_DARK, Color.WHITE,
+                    CANCEL_WIDTH, UiConfig.MIN_TOUCH_SIZE, () -> cancelDone(task))).size(CANCEL_WIDTH, UiConfig.MIN_TOUCH_SIZE);
             float height = Math.max(WAIT_NOTE_HEIGHT, body.getPrefHeight() + NOTE_PADDING);
             waitRowHeight = Math.max(waitRowHeight, height);
             waitRow.add(note(body, WAIT_NOTE_WIDTH, height, colour++)).top().padRight(NOTE_GAP);
