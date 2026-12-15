@@ -31,45 +31,49 @@ import com.miniakvaryum.game.core.ui.UiSkin;
  * <pre>
  *  [Back]              My aquarium                 Coins: 120
  *
- *        +~~~~~~~~~~~~~~~~~+        +-----------------+
- *        | /=== SHOP ===\ |        |              (!)|
- *        |     (coins)     |        |   (backpack)    |
- *        |      Shop       |        |    Inventory    |
- *        | Buy fish, ...   |        | Your fish, ...  |
  *        +-----------------+        +-----------------+
+ *        |  /=== SHOP ===\ |        |    Inventory (!)|
+ *        |  |[] [] [] []|  |        |                 |
+ *        |  |[] [] [] []|  |        |   (backpack)    |
+ *        +-----------------+        +-----------------+
+ *          see-through red            see-through blue
  * </pre>
  * The shop door shows a small copy of the shop's market stall (D-117). A pulsing "!" sits on "Inventory"
  * while a part set waits to be put together.
  */
 final class InventoryHubScreen extends BaseScreen {
 
-    private static final float DOOR_WIDTH = 400f;
-    private static final float DOOR_HEIGHT = 420f;
-    private static final float DOOR_PICTURE = 170f;
-    private static final float AWNING_HEIGHT = 56f;
-    /** The little stall on the shop door: built at {@link #MINI_SPACE} wide, then made {@link #MINI_WIDTH} wide. */
-    private static final float MINI_WIDTH = 360f;
+    // Açıklamalar kalkınca kapılar küçüldü (D-119).
+    private static final float DOOR_WIDTH = 330f;
+    private static final float DOOR_HEIGHT = 330f;
+    /** The little stall on the shop door is built {@link #MINI_SPACE} wide, then made small. */
     private static final float MINI_SPACE = 1000f;
     private static final float MINI_MARGIN = 60f;
-    private static final float MINI_SIGN_ROOM = 70f;
+    // Tabelasız küçük tezgâhın üstünde sadece kütük uçlarına biraz yer kalır.
+    private static final float MINI_SIGN_ROOM = 12f;
     private static final float MINI_GAP = 22f;
     private static final float MINI_ROOF_GAP = 40f;
-    /** Height of the big title, given to the little stall on the shop door instead. */
-    private static final float MINI_TITLE_ROOM = 54f;
     private static final int MINI_COLUMNS = 4;
     private static final int MINI_ROWS = 2;
+    /** Width : height of the little stall on the shop door: wide, like a market stall. */
+    private static final float MINI_ASPECT = 1.49f;
     private static final Color MINI_CARD = Color.valueOf("FBF1E2");
     private static final Color MINI_BOX = Color.valueOf("FFA53A");
     private static final Color MINI_BUY = Color.valueOf("D63C1E");
     private static final float HEADER_ICON = 40f;
     private static final float BADGE_SIZE = 40f;
     private static final float PRESSED_SCALE = 0.96f;
+    private static final int DOOR_RADIUS = 28;
+    /** The red of the shop roof and the blue of the backpack, see-through (D-119). */
+    private static final Color SHOP_DOOR = new Color(0.70f, 0.20f, 0.16f, 0.70f);
+    private static final Color INVENTORY_DOOR = new Color(0.17f, 0.55f, 0.78f, 0.70f);
     private static final float HOVER_SCALE = 1.03f;
 
     private final UiContext ui;
     private final InventoryPictures pictures;
     private final InventoryService inventory;
     private final Table doors = new Table();
+    private HubSea sea;
 
     InventoryHubScreen(UiContext ui, InventoryPictures pictures) {
         super(ui.skin());
@@ -84,7 +88,7 @@ final class InventoryHubScreen extends BaseScreen {
         Table header = new Table();
         header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
-        header.add(new Label(InventoryStrings.TITLE, skin, UiSkin.TITLE)).expandX();
+        header.add(new Label(InventoryStrings.HUB_TITLE, skin, UiSkin.TITLE)).expandX();
         Amount coins = new Amount(skin, ui.shapes(), Amount.Kind.COIN,
                 () -> String.valueOf(wallet.balance(Currency.COIN)), HEADER_ICON);
         coins.number().setStyle(skin.get(UiSkin.HEADING, Label.LabelStyle.class));
@@ -92,43 +96,55 @@ final class InventoryHubScreen extends BaseScreen {
         root.add(header).growX().row();
 
         root.add(doors).expand();
+
+        // Kapıların arkasında yüzen balıklar ve yükselen kabarcıklar (D-119).
+        sea = new HubSea(ui.shapes(), ui.decorationRandom());
+        stage.getRoot().addActorAt(0, sea);
+        sea.setSize(stage.getWidth(), stage.getHeight());
+    }
+
+    @Override
+    protected void onResize(float width, float height) {
+        if (sea != null) {
+            sea.setSize(width, height);
+        }
     }
 
     @Override
     protected void onShow() {
+        // Arkada Smart Fish oyunlarının denizine benzeyen bir sahne (D-119).
+        setBackdrop(pictures.hubBackground(), Color.WHITE);
         // "!" her açılışta yeniden hesaplanır; set birleştirilince kaybolur.
         doors.clearChildren();
-        doors.add(door(InventoryStrings.SHOP, InventoryStrings.SHOP_HINT, pictures.coins(), true, false,
+        doors.add(door(InventoryStrings.SHOP, pictures.coins(), true, false,
                 InventoryGameFeature.SHOP_SCREEN)).size(DOOR_WIDTH, DOOR_HEIGHT).padRight(UiConfig.GAP * 6);
-        doors.add(door(InventoryStrings.MY_THINGS, InventoryStrings.MY_THINGS_HINT, pictures.backpack(), false,
+        doors.add(door(InventoryStrings.MY_THINGS, pictures.backpack(), false,
                 !inventory.setsReadyToCombine().isEmpty(), InventoryGameFeature.MY_THINGS_SCREEN))
                 .size(DOOR_WIDTH, DOOR_HEIGHT);
     }
 
     /** One big door: a white card that opens {@code screen} when touched anywhere. */
-    private Actor door(String title, String hint, Texture picture, boolean awning, boolean badge, String screen) {
+    private Actor door(String title, Texture picture, boolean awning, boolean badge, String screen) {
         Table card = new Table();
-        card.setBackground(UiSkin.card(skin));
-        card.top();
-        float pictureHeight = AWNING_HEIGHT + UiConfig.GAP + DOOR_PICTURE;
+        // Beyaz kart yerine yarı saydam renkli bir düğme: dükkân çatının kırmızısı, envanter
+        // çantanın mavisi; arkadaki deniz görünür ama düğme olduğu belli olur (D-119).
+        card.setBackground(UiSkin.rounded(skin, awning ? SHOP_DOOR : INVENTORY_DOOR, DOOR_RADIUS));
+        card.center();
+        // İki kapı aynı düzende: başlık en üstte, altında aynı büyüklükte bir resim; açıklama yok.
+        card.add(new Label(title, skin, UiSkin.TITLE_LIGHT)).row();
         if (awning) {
-            // Tezgâhın "SHOP" tabelası yeterli: büyük başlık yazılmaz, yeri tezgâha kalır.
-            pictureHeight += MINI_TITLE_ROOM;
-            // Dükkân kapısında, içeride girilen tezgâhın küçük bir kopyası durur (D-117).
-            card.add(miniStall(pictureHeight)).size(MINI_WIDTH, pictureHeight).padBottom(UiConfig.GAP).row();
+            // Dükkân kapısında, içeride girilen tezgâhın küçük, geniş bir kopyası (D-117), tabelasız.
+            float stallWidth = DOOR_WIDTH - UiConfig.GAP;
+            float stallHeight = stallWidth / MINI_ASPECT;
+            card.add(miniStall(stallWidth, stallHeight)).size(stallWidth, stallHeight).padTop(UiConfig.GAP / 2f);
         } else {
-            // Resim, üstteki boşluğu da kullanarak büyük durur.
+            // Çanta, dükkândaki tezgâhla aynı yükseklikte ve aynı boşlukla durur: başlıklar ve
+            // resimler iki kapıda aynı hizada olur.
+            float stallHeight = (DOOR_WIDTH - UiConfig.GAP) / MINI_ASPECT;
             Image image = new Image(picture);
             image.setScaling(Scaling.fit);
-            card.add(image).size(pictureHeight).padTop(UiConfig.GAP).padBottom(UiConfig.GAP / 2f).row();
+            card.add(image).size(DOOR_WIDTH - UiConfig.GAP, stallHeight).padTop(UiConfig.GAP / 2f);
         }
-        if (!awning) {
-            card.add(new Label(title, skin, UiSkin.TITLE)).padBottom(UiConfig.GAP / 2).row();
-        }
-        Label line = new Label(hint, skin, UiSkin.SOFT);
-        line.setAlignment(Align.center);
-        line.setWrap(true);
-        card.add(line).width(DOOR_WIDTH - UiConfig.GAP * 4);
 
         // Kartın tamamı tek bir düğme gibi davranır: üstüne gelince büyür, basınca küçülür.
         Group door = new Group();
@@ -184,12 +200,12 @@ final class InventoryHubScreen extends BaseScreen {
      * The shop stall of the shop screen ({@link ShopStall}), made small, with empty cards like the
      * shop's on its back wall: the door shows the shop the child is about to enter.
      */
-    private Actor miniStall(float height) {
-        float scale = MINI_WIDTH / MINI_SPACE;
+    private Actor miniStall(float width, float height) {
+        float scale = width / MINI_SPACE;
         // Tezgâh büyük boyutta kurulur, sonra bütünüyle küçültülür; tabelası da üstte taşar.
         float stallHeight = height / scale - MINI_SIGN_ROOM;
         Group inside = new Group();
-        ShopStall stall = new ShopStall(skin, ui.shapes(), pictures);
+        ShopStall stall = new ShopStall(skin, ui.shapes(), pictures, false);
         stall.setBounds(MINI_MARGIN, 0f, MINI_SPACE - MINI_MARGIN * 2, stallHeight);
         inside.addActor(stall);
         // Tezgâhın içinde, dükkândaki kartlar gibi ama içi boş kutucuklar: 4 sütun, 2 sıra.
@@ -198,6 +214,7 @@ final class InventoryHubScreen extends BaseScreen {
         float bottom = ShopStall.CONTENT_BOTTOM + MINI_GAP;
         // Üst sıra çatıya değmesin diye çatının altında biraz boşluk bırakılır.
         float top = stallHeight - ShopStall.CONTENT_TOP - MINI_ROOF_GAP;
+        // Kutucuklar tezgâhın içini doldurur: 4 sütun, 2 sıra.
         float cellWidth = (right - left - MINI_GAP * (MINI_COLUMNS - 1)) / MINI_COLUMNS;
         float cellHeight = (top - bottom - MINI_GAP * (MINI_ROWS - 1)) / MINI_ROWS;
         for (int row = 0; row < MINI_ROWS; row++) {
@@ -220,7 +237,7 @@ final class InventoryHubScreen extends BaseScreen {
         inside.setScale(scale);
         inside.setTouchable(Touchable.disabled);
         Group holder = new Group();
-        holder.setSize(MINI_WIDTH, height);
+        holder.setSize(width, height);
         holder.addActor(inside);
         return holder;
     }

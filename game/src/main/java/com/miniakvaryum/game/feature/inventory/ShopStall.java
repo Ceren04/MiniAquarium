@@ -2,6 +2,7 @@ package com.miniakvaryum.game.feature.inventory;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -88,6 +89,14 @@ final class ShopStall extends Group {
     private final Image shell;
 
     ShopStall(Skin skin, ShapeTextures shapes, InventoryPictures pictures) {
+        this(skin, shapes, pictures, true);
+    }
+
+    /**
+     * @param withSign false for the little stall on the shop door, which has the title "Shop"
+     *                 above it instead (D-119)
+     */
+    ShopStall(Skin skin, ShapeTextures shapes, InventoryPictures pictures, boolean withSign) {
         setTouchable(Touchable.disabled);
         Texture white = shapes.rect(4, 4, Color.WHITE);
 
@@ -133,6 +142,13 @@ final class ShopStall extends Group {
         addActor(signText);
         starfish = decor(pictures.item("deco.starfish"));
         shell = decor(pictures.item("deco.shell"));
+        if (!withSign) {
+            // Tabela ve yanındaki süsler gizlenir; çatı ve tezgâh aynı kalır.
+            for (Actor part : new Actor[] {
+                signEdge, sign, signInner, signFace, signShadow, signText, starfish, shell}) {
+                part.setVisible(false);
+            }
+        }
     }
 
     private Image add(Image image, Color tint) {
