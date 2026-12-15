@@ -40,6 +40,8 @@ public final class AccountPictures implements Disposable {
     /** Name of the photo file in the account folder. */
     public static final String PHOTO_FILE = "photo.png";
 
+    private static final String GLASS_PANEL = "account/glass-panel.png";
+
     private static final Logger LOG = Logger.getLogger(AccountPictures.class.getName());
 
     /** Circle colors for the first letter when no picture was chosen. */
@@ -66,6 +68,14 @@ public final class AccountPictures implements Disposable {
     public Texture backdrop() {
         return cache.computeIfAbsent("backdrop", key -> shapes.smoothFileOr(Backdrops.CALM_SEA,
                 () -> shapes.rect(4, 4, UiTheme.BACKGROUND)));
+    }
+
+    /**
+     * The glass panel with shells, a starfish and a coral behind the welcome screen's choices
+     * ({@code assets/account/glass-panel.png}, D-132), or null if the file is missing.
+     */
+    public Texture glassPanel() {
+        return cache.computeIfAbsent("glass-panel", key -> shapes.smoothFileOr(GLASS_PANEL, () -> null));
     }
 
     /** The picture of an account, {@code size} pixels wide and high. */

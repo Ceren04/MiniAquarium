@@ -1,5 +1,6 @@
 package com.miniakvaryum.desktop;
 
+import com.badlogic.gdx.Files;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.miniakvaryum.game.MiniAkvaryumGame;
@@ -19,6 +20,9 @@ public final class DesktopLauncher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle(CoreStrings.APP_TITLE);
+        // The clownfish in its bubble, as on the Android home screen (D-132).
+        config.setWindowIcon(Files.FileType.Internal, "icons/app-128.png", "icons/app-64.png", "icons/app-32.png",
+                "icons/app-16.png");
         config.setWindowedMode(1280, 720);
         config.setResizable(true);
         config.useVsync(true);

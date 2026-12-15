@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.AccountService;
@@ -52,8 +53,10 @@ final class ProfileScreen extends BaseScreen {
     /** Screen id of the games (feature "games"); screens are opened by id. */
     private static final String GAMES = "games";
     private static final float PICTURE = 150f;
-    private static final float FISH_BOX_WIDTH = 600f;
-    private static final float FISH_BOX_HEIGHT = 150f;
+    // The tank picture is 4.34 times as wide as high.
+    private static final float FISH_BOX_WIDTH = 640f;
+    private static final float FISH_BOX_HEIGHT = 148f;
+    private static final float FISH_SCALE = 0.7f;
     /** The choice strip: at most 10 fish in a row, two rows shown, the rest scrolls (D-111). */
     private static final int FISH_PER_ROW = 10;
     private static final int ROWS_SHOWN = 2;
@@ -61,16 +64,21 @@ final class ProfileScreen extends BaseScreen {
     private static final float SMALL_FISH_HEIGHT = 40f;
     private static final float SMALL_GAP = 6f;
     private static final float SCROLL_BAR = 10f;
-    private static final float TILE_WIDTH = 140f;
-    private static final float TILE_HEIGHT = 104f;
+    private static final float TILE_WIDTH = 136f;
+    private static final float TILE_HEIGHT = 128f;
+    /** Room for the shell on the top edge of the stat tile picture. */
+    private static final float TILE_TOP = 18f;
+    private static final String STAT_TILE = "profile/stat-tile.png";
     private static final float BUTTON_WIDTH = 220f;
     /** The water of the little aquarium: the same color as the big one. */
-    private static final Color WATER = new Color(0.55f, 0.80f, 0.95f, 1f);
     /** Absolute font scale of small texts (the normal text is 1.6). */
 
     private final UiContext ui;
     private final ProfileService profile;
     private final StatsService stats;
+    private final FishTank.Pictures tankPictures;
+    /** The glass tile with a shell behind each number (D-132), or null: the white tile of before. */
+    private final Texture statTile;
     private final AquariumWorld world;
     private final TrophyService trophies;
     private final GamesService games;
@@ -87,6 +95,8 @@ final class ProfileScreen extends BaseScreen {
         this.trophies = ui.session().get(TrophyService.class);
         this.games = ui.session().get(GamesService.class);
         this.birthdayFrame = ui.shapes().fileOr(BirthdayFrame.FILE, () -> null);
+        this.tankPictures = new FishTank.Pictures(ui.shapes());
+        this.statTile = ui.shapes().smoothFileOr(STAT_TILE, () -> null);
         // The calm sea of the account screens behind the profile (D-131); plain color if missing.
         Texture sea = ui.shapes().smoothFileOr(Backdrops.CALM_SEA, () -> null);
         if (sea != null) {
@@ -156,17 +166,14 @@ final class ProfileScreen extends BaseScreen {
 
     /** The favorite fish swimming in a small aquarium, and the other fish to pick from. */
     private Table favoriteFish() {
+        // No white card any more (D-132): the heading and the glass tank sit on the sea.
         Table box = new Table();
-        box.setBackground(UiSkin.card(skin));
         box.add(new Label(ProfileStrings.MY_FAVORITE_FISH, skin, UiSkin.HEADING)).left().padBottom(UiConfig.GAP / 2f).row();
-        Stack aquarium = new Stack();
-        aquarium.add(new Image(UiSkin.rounded(skin, WATER)));
         Optional<FishData> favorite = profile.favorite();
-        if (favorite.isPresent()) {
-            aquarium.add(new FishPortrait(ui.shapes(), favorite.get().fishType(), accessoryOf(favorite.get()),
-                    FISH_BOX_WIDTH, FISH_BOX_HEIGHT, 0.8f, true));
-        }
-        box.add(aquarium).size(FISH_BOX_WIDTH, FISH_BOX_HEIGHT).row();
+        FishPortrait swimmer = favorite.map(f -> new FishPortrait(ui.shapes(), f.fishType(), accessoryOf(f),
+                FISH_BOX_WIDTH, FISH_BOX_HEIGHT, FISH_SCALE, true)).orElse(null);
+        box.add(new FishTank(tankPictures, ui.shapes(), FISH_BOX_WIDTH, FISH_BOX_HEIGHT, swimmer))
+                .size(FISH_BOX_WIDTH, FISH_BOX_HEIGHT).row();
         List<FishData> all = world.allFish().stream().map(FishEntity::toData).toList();
         Label line = new Label(favorite.map(f -> String.format(ProfileStrings.FISH_LINE, nameOf(f, all),
                         profile.levelOf(f)))
@@ -291,14 +298,22 @@ final class ProfileScreen extends BaseScreen {
 
     private Table tile(Table tiles, String value, String label) {
         Table tile = new Table();
-        tile.setBackground(UiSkin.rounded(skin, UiTheme.CARD, UiTheme.RADIUS_CARD));
+        if (statTile == null) {
+            tile.setBackground(UiSkin.rounded(skin, UiTheme.CARD, UiTheme.RADIUS_CARD));
+        } else {
+            TextureRegionDrawable glass = new TextureRegionDrawable(statTile);
+            glass.setMinWidth(0);
+            glass.setMinHeight(0);
+            tile.setBackground(glass);
+            tile.padTop(TILE_TOP);
+        }
         Label number = SharpFont.label(skin, value, UiTheme.TEXT_TITLE * 0.85f, UiTheme.PRIMARY_DARK);
         tile.add(number).row();
         Label text = new Label(label, skin, UiSkin.SOFT);
         text.setFontScale(UiSkin.bodyScale(skin, UiTheme.TEXT_SMALL));
         text.setAlignment(Align.center);
         text.setWrap(true);
-        tile.add(text).width(TILE_WIDTH - UiConfig.GAP);
+        tile.add(text).width(TILE_WIDTH - UiConfig.GAP * 2.5f);
         tiles.add(tile).size(TILE_WIDTH, TILE_HEIGHT).pad(UiConfig.GAP / 2f);
         return tile;
     }
