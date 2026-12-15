@@ -82,6 +82,9 @@ final class ChildTasksScreen extends BaseScreen {
     private final ScrollPane openScroll;
     private final Label approvedCount;
     private final Table panel = new Table();
+    private float sinceDayCheck;
+    /** Soft grey of "(yesterday)" on a task that waits from an earlier day (D-128). */
+    private static final Color OLD_TEXT = new Color(0.45f, 0.5f, 0.55f, 0.8f);
     private final Cell<ScrollPane> openCell;
     private final Cell<ScrollPane> waitCell;
 
@@ -141,7 +144,20 @@ final class ChildTasksScreen extends BaseScreen {
 
     @Override
     protected void onShow() {
+        TaskGroups.startDay(ui, tasks);   // sabah 07:00'den sonra rutin görevler gelir (D-127)
         rebuild();
+    }
+
+    /** Checks once a second whether a new routine day started while the list is open. */
+    @Override
+    protected void update(float delta) {
+        sinceDayCheck += delta;
+        if (sinceDayCheck >= 1f) {
+            sinceDayCheck = 0f;
+            if (TaskGroups.startDay(ui, tasks)) {
+                rebuild();
+            }
+        }
     }
 
     private void rebuild() {
@@ -156,27 +172,36 @@ final class ChildTasksScreen extends BaseScreen {
             openRow.add(note(empty, OPEN_NOTE_WIDTH, OPEN_NOTE_HEIGHT, colour++));
         }
         float openRowHeight = OPEN_NOTE_HEIGHT;
-        for (Task task : open) {
+        // Aynı rutinin görevleri tek not: "Brush teeth ×3", Done birini bildirir.
+        for (TaskGroups.Group group : TaskGroups.of(open)) {
+            Task task = group.first();
             Table body = new Table();
             // Uzun başlık kesilmez: satırlara bölünür, gerekirse kelime tireyle kesilir; not uzar.
             Label title = titleLabel(task, OPEN_NOTE_WIDTH - UiConfig.GAP * 2);
             title.setAlignment(Align.center);
             body.add(title).padBottom(UiConfig.GAP / 2f).row();
-            body.add(rewardChip(task)).padBottom(UiConfig.GAP / 2f).row();
+            body.add(rewardWithCount(task, group.count())).padBottom(UiConfig.GAP / 2f).row();
             body.add(button(TasksStrings.DONE, () -> reportDone(task))).size(DONE_WIDTH, UiConfig.MIN_TOUCH_SIZE);
             float height = Math.max(OPEN_NOTE_HEIGHT, body.getPrefHeight() + NOTE_PADDING);
             openRowHeight = Math.max(openRowHeight, height);
             openRow.add(note(body, OPEN_NOTE_WIDTH, height, colour++)).top().padRight(NOTE_GAP);
         }
         float waitRowHeight = WAIT_NOTE_HEIGHT;
-        for (Task task : waiting) {
+        for (TaskGroups.Group group : TaskGroups.of(waiting)) {
+            Task task = group.first();
             // Başlık ve ödül solda; dönen bekleme işareti (D-111) ve kırmızı Cancel (D-120) sağda.
             Table body = new Table();
             body.pad(0f, UiConfig.GAP, 0f, UiConfig.GAP);
             Table text = new Table();
             Label title = titleLabel(task, WAIT_NOTE_WIDTH - CANCEL_WIDTH - SPINNER - UiConfig.GAP * 5);
             text.add(title).left().row();
-            text.add(rewardChip(task)).left().padTop(UiConfig.GAP / 4f);
+            String earlier = TaskGroups.earlierDayText(task, tasks.routineDay());
+            if (!earlier.isEmpty()) {
+                // Önceki günden kalan, hâlâ onay bekleyen görev: soluk gri "(yesterday)".
+                Label old = new Label(earlier, new Label.LabelStyle(skin.getFont("default"), OLD_TEXT));
+                text.add(old).left().row();
+            }
+            text.add(rewardWithCount(task, group.count())).left().padTop(UiConfig.GAP / 4f);
             body.add(text).expandX().left();
             body.add(new Spinner(skin, SPINNER, UiTheme.PRIMARY_DARK)).size(SPINNER).padRight(UiConfig.GAP / 2f);
             body.add(PressButton.rounded(skin, TasksStrings.CANCEL, CabinLook.RED, CabinLook.RED_DARK, Color.WHITE,
@@ -207,6 +232,18 @@ final class ChildTasksScreen extends BaseScreen {
     private TaskNote note(Table body, float width, float height, int index) {
         return new TaskNote(skin, ui.shapes(), width, height, PAPERS[index % PAPERS.length],
                 LEANS[index % LEANS.length], body);
+    }
+
+    /** The reward chip, with "×2" after it when a routine's task is there more than once. */
+    private Table rewardWithCount(Task task, int count) {
+        Table row = new Table();
+        row.add(rewardChip(task));
+        String times = TaskGroups.countText(count);
+        if (!times.isEmpty()) {
+            Label label = new Label(times, new Label.LabelStyle(skin.getFont(UiSkin.HEADING), CabinLook.PURPLE_DARK));
+            row.add(label).padLeft(UiConfig.GAP / 2f);
+        }
+        return row;
     }
 
     private Table rewardChip(Task task) {

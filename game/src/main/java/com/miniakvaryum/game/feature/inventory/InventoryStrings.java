@@ -38,6 +38,15 @@ final class InventoryStrings {
     static final String MISSING = "You need %d more coins";
     static final String FULL = "The aquarium is full. Buy a new place first!";
     static final String ALREADY_OWNED = "You already have it";
+    /** Shop: there is already one of this accessory for every fish place (D-123). */
+    static final String ACCESSORY_LIMIT = "You have one for every fish place";
+    static final String ONE_PER_PLACE = "One for every place";
+    /** Above the accessories in the bag. */
+    static final String ACCESSORIES_HINT = "Your accessories are here. Put them on any fish you like!";
+    /** Name of a collection thing the trophy road has not given yet. */
+    static final String SECRET = "???";
+    /** My things: copies of an accessory and how many fish wear one. */
+    static final String ACCESSORY_COUNT = "You have %d (%d worn)";
     static final String NOT_FOR_SALE = "This is not for sale";
 
     static final String SWIMMING = "Swimming";
@@ -91,7 +100,8 @@ final class InventoryStrings {
     static final String YOU_HAVE = "You have %d";
 
     /** Use with String.format: set name, parts owned. */
-    static final String SET_PROGRESS = "%s set: %d / 4";
+    /** Parts of a set the child has, next to the set name in the collection. */
+    static final String SET_COUNT = "%d / 4";
 
     private static final Map<String, String> NAMES = Map.ofEntries(
             Map.entry("fish.clown", "Clownfish"),

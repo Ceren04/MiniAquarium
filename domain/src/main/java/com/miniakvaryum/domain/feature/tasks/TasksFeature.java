@@ -7,9 +7,11 @@ import com.miniakvaryum.domain.core.save.SaveMigrator;
 import com.miniakvaryum.domain.core.save.SaveSection;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
+import com.miniakvaryum.domain.feature.tasks.api.Routine;
 import com.miniakvaryum.domain.feature.tasks.api.Task;
 import com.miniakvaryum.domain.feature.tasks.api.TaskApproved;
 import com.miniakvaryum.domain.feature.tasks.api.TaskService;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -45,27 +47,35 @@ public final class TasksFeature implements DomainFeature {
 
     @Override
     public void install(FeatureContext ctx) {
-        List<Task> saved = ctx.savedSection().map(this::readSection).orElse(List.of());
-        service = new TaskService(saved, ctx.require(Wallet.class), ctx.require(ParentSession.class),
-                ctx.time(), ctx.ids(), config, ctx.events(), ctx::requestSave);
+        Section saved = ctx.savedSection().map(this::readSection).orElse(new Section(List.of(), null, null));
+        List<Routine> routines = saved.routines() == null ? List.of() : saved.routines();
+        LocalDate day = saved.routineDay() == null ? null : LocalDate.parse(saved.routineDay());
+        service = new TaskService(saved.tasks(), routines, day, ctx.require(Wallet.class),
+                ctx.require(ParentSession.class), ctx.time(), ctx.ids(), config, ctx.events(), ctx::requestSave);
         ctx.provide(TaskService.class, service);
     }
 
     @Override
     public Optional<SaveSection> save() {
-        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(new Section(service.list()))));
+        // Rutin yoksa bu alanlar hiç yazılmaz: eski kayıtlar aynen geri yazılır.
+        List<Routine> routines = service.routines().isEmpty() ? null : service.routines();
+        String day = service.routineDay() == null ? null : service.routineDay().toString();
+        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(new Section(service.list(), routines, day))));
     }
 
-    private List<Task> readSection(SaveSection section) {
+    private Section readSection(SaveSection section) {
         Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION).migrate(section.version(), section.data()),
                 Section.class);
         if (parsed == null || parsed.tasks() == null) {
             throw new IllegalStateException("The '" + ID + "' section of the save file has no task list");
         }
-        return parsed.tasks();
+        return parsed;
     }
 
-    /** Shape of the save section: {@code { "tasks": [ ... ] }}. */
-    private record Section(List<Task> tasks) {
+    /**
+     * Shape of the save section: {@code { "tasks": [ ... ], "routines": [ ... ], "routineDay": "2026-12-15" }};
+     * the last two only once there are routines (D-127).
+     */
+    private record Section(List<Task> tasks, List<Routine> routines, String routineDay) {
     }
 }

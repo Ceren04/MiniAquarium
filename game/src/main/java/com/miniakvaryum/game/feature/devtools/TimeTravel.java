@@ -37,6 +37,8 @@ final class TimeTravel {
     private final JsonFileSaveStore checkpointStore;
     /** Game time of the checkpoint, read once; empty if there is no checkpoint. */
     private final OptionalLong checkpointGameMillis;
+    /** Device time of the checkpoint, read once; empty if there is no checkpoint. */
+    private final OptionalLong checkpointWallMillis;
 
     /**
      * @param saveFolder the save folder of the signed-in account
@@ -51,6 +53,24 @@ final class TimeTravel {
         this.checkpointGameMillis = checkpointStore.load()
                 .map(data -> OptionalLong.of(data.time().gameMillis()))
                 .orElse(OptionalLong.empty());
+        this.checkpointWallMillis = checkpointStore.load()
+                .map(data -> OptionalLong.of(data.time().wallMillis()))
+                .orElse(OptionalLong.empty());
+    }
+
+    /**
+     * How far all jumps together moved the game ahead of the device clock (D-129): the game time
+     * since the checkpoint minus the device time since then. 0 without a checkpoint.
+     *
+     */
+    long jumpedMillis() {
+        long wallNowMillis = session.time().anchor().wallMillis();
+        if (checkpointGameMillis.isEmpty() || checkpointWallMillis.isEmpty()) {
+            return 0L;
+        }
+        long game = session.time().nowMillis() - checkpointGameMillis.getAsLong();
+        long wall = wallNowMillis - checkpointWallMillis.getAsLong();
+        return Math.max(0L, game - wall);
     }
 
     /** Returns true if there is a moment to go back to. */
