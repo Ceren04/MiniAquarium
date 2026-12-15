@@ -6,9 +6,12 @@ import java.util.Map;
 final class InventoryStrings {
 
     static final String TITLE = "My aquarium";
-    static final String MY_THINGS = "My things";
+    static final String MY_THINGS = "Inventory";
     static final String SHOP = "Shop";
     static final String BACK = "Back";
+    // Giriş ekranının iki kapısı (D-116)
+    static final String SHOP_HINT = "Buy fish, hats and decorations";
+    static final String MY_THINGS_HINT = "Your fish, hats, decorations and collection";
 
     static final String TAB_FISH = "Fish";
     static final String TAB_ACCESSORIES = "Accessories";
@@ -65,15 +68,19 @@ final class InventoryStrings {
     static final String WORN_BY = "Worn by %s";
     static final String NOT_WORN = "Not worn";
     static final String PUT_ON = "Put on";
-    static final String TAKE_OFF = "Take off";
+    /** Use with String.format: accessory. */
+    static final String TAKE_OFF = "Take off %s";
     /** Use with String.format: item name. */
     static final String CHOOSE_FISH = "Who gets the %s?";
     static final String CANCEL = "Cancel";
+    static final String CHOOSE = "Choose";
+    /** Use with String.format: accessory the fish wears now, new accessory. */
+    static final String SWAP_ACCESSORY = "This fish already wears the %s. Take it off and put on the %s?";
 
     static final String DECORATE = "Decorate";
     static final String DONE = "Done";
     static final String DECORATE_HINT = "Drag your decorations onto the sand!";
-    static final String BAG_EMPTY = "Your bag is empty. Buy decorations in the shop!";
+    static final String BAG_EMPTY = "Your bag is empty. Drag a decoration here to put it back, or buy more in the shop!";
     /** Use with String.format: how many are left in the bag. */
     static final String COUNT = "x %d";
     /** Use with String.format: owned, on the sand. */

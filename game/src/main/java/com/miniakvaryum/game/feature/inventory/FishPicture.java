@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
 import com.miniakvaryum.game.core.ui.FishArt;
 import com.miniakvaryum.game.core.ui.FishArt.Part;
+import com.miniakvaryum.game.core.ui.AccessorySpots;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import java.util.function.Supplier;
 
@@ -54,6 +55,18 @@ final class FishPicture extends Group {
      * @param height box height
      */
     FishPicture(ShapeTextures shapes, FishType type, float width, float height) {
+        this(shapes, type, width, height, null, null);
+    }
+
+    /**
+     * A fish wearing an accessory, at the same spot on the head as in the aquarium
+     * ({@link AccessorySpots}); the scarf sits between the body and the head, the rest on top.
+     *
+     * @param accessoryId the worn accessory, or null for none
+     * @param accessory   its picture, or null for none
+     */
+    FishPicture(ShapeTextures shapes, FishType type, float width, float height, String accessoryId,
+            Texture accessory) {
         setSize(width, height);
         setTouchable(Touchable.disabled);
         Group fish = new Group();
@@ -66,8 +79,15 @@ final class FishPicture extends Group {
         add(fish, part(shapes, type, Part.PECTORAL_FIN,
                 () -> shapes.triangle(PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT, PECTORAL_FIN, ShapeTextures.Tip.LEFT)),
                 PECTORAL_FIN_OFFSET_X, PECTORAL_FIN_OFFSET_Y, PECTORAL_FIN_WIDTH, PECTORAL_FIN_HEIGHT);
+        boolean worn = accessoryId != null && accessory != null;
+        if (worn && AccessorySpots.underHead(accessoryId)) {
+            wear(fish, accessoryId, accessory);    // atkı kafanın altında kalır
+        }
         add(fish, part(shapes, type, Part.HEAD, () -> shapes.ellipse(HEAD_WIDTH, HEAD_HEIGHT, HEAD)),
                 HEAD_OFFSET_X, 0f, HEAD_WIDTH, HEAD_HEIGHT);
+        if (worn && !AccessorySpots.underHead(accessoryId)) {
+            wear(fish, accessoryId, accessory);    // şapka, gözlük, fiyonk kafanın üstünde
+        }
         // Kutuya sığacak kadar küçült; akvaryumdakinden büyük olmasın.
         float scale = Math.min(1f, Math.min(width / FULL_WIDTH, height / BODY_HEIGHT));
         fish.setScale(scale);
@@ -79,6 +99,20 @@ final class FishPicture extends Group {
     /** One part of the type, the default type's where it has none, the placeholder without any file. */
     private static Texture part(ShapeTextures shapes, FishType type, Part part, Supplier<Texture> placeholder) {
         return FishArt.loadSmooth(shapes, type.name(), FishType.DEFAULT.name(), part, placeholder);
+    }
+
+    /**
+     * Puts the accessory at its spot: spots are in head coordinates, (0, 0) at the lower-left
+     * corner of the head picture, the same table the aquarium uses.
+     */
+    private static void wear(Group fish, String accessoryId, Texture accessory) {
+        AccessorySpots.Spot spot = AccessorySpots.spotOf(accessoryId);
+        float headLeft = HEAD_OFFSET_X - HEAD_WIDTH / 2f;
+        float headBottom = -HEAD_HEIGHT / 2f;
+        float size = spot.width();
+        Image image = new Image(accessory);
+        image.setBounds(headLeft + spot.x() - size / 2f, headBottom + spot.bottom(), size, size);
+        fish.addActor(image);
     }
 
     /** Adds a part so that its center sits at the given offset from the body center. */

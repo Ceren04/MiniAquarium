@@ -7,14 +7,18 @@ import com.miniakvaryum.game.core.UiContext;
 
 /**
  * UI of the shop and the inventory (plan V11): the treasure chest in the top bar opens the
- * screen "inventory" with the tabs "My things" and "Shop"; "Decorate" opens the screen where
+ * screen "inventory" with two doors, "Shop" and "Inventory", each its own screen (D-116); "Decorate" opens the screen where
  * decorations are dragged onto the sand. Worn accessories are drawn on the fish and placed
  * decorations on the sand.
  */
 public final class InventoryGameFeature implements GameFeature {
 
-    /** Id of the shop and inventory screen. */
+    /** Id of the way in: the two doors "Shop" and "Inventory" (D-116). */
     public static final String SCREEN = "inventory";
+    /** Id of the shop screen. */
+    static final String SHOP_SCREEN = "shop";
+    /** Id of the "Inventory" screen. */
+    static final String MY_THINGS_SCREEN = "my-things";
     /** Id of the screen where decorations are dragged onto the sand. */
     static final String DECORATE_SCREEN = "decorate";
 
@@ -35,7 +39,9 @@ public final class InventoryGameFeature implements GameFeature {
 
         ui.main().addWorldLayer(DECORATION_Z, new DecorationLayer(inventory, pictures));
         ui.main().addWorldLayer(ACCESSORY_Z, new AccessoryLayer(world, inventory, pictures, ui.main().fishHeads()));
-        ui.nav().register(SCREEN, () -> new InventoryScreen(ui, pictures));
+        ui.nav().register(SCREEN, () -> new InventoryHubScreen(ui, pictures));
+        ui.nav().register(SHOP_SCREEN, () -> new InventoryScreen(ui, pictures, InventoryScreen.Mode.SHOP));
+        ui.nav().register(MY_THINGS_SCREEN, () -> new InventoryScreen(ui, pictures, InventoryScreen.Mode.MY_THINGS));
         ui.nav().register(DECORATE_SCREEN, () -> new DecorateScreen(ui, pictures));
         ui.main().addPictureButton(pictures.button(), BUTTON_PICTURE_HEIGHT, () -> ui.nav().show(SCREEN));
     }
