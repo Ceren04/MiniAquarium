@@ -22,6 +22,20 @@ final class TasksStrings {
     static final String COINS_FIELD = "Coins";
     static final String FOOD_FIELD = "Food";
     static final String SAVE_CHANGES = "Save changes";
+    static final String REWARD_FIELD = "Reward";
+    /** Placeholder of the reward guide behind the "?" of the task form (task #11). */
+    static final String HELP_TODO = "TODO";
+    static final String CLOSE = "Close";
+    static final String NEW_TASK_BUTTON = "+ New task";
+    static final String TAB_TO_CHECK = "To check";
+    static final String TAB_OPEN = "Open";
+    static final String TAB_APPROVED = "Approved";
+    static final String HINT_TO_CHECK = "Your child said \"done\". Check it in real life, then approve.";
+    static final String HINT_OPEN = "Your child sees these tasks.";
+    static final String HINT_APPROVED = "Coins and food were paid for these tasks.";
+    static final String EMPTY_TO_CHECK = "Nothing to check right now";
+    static final String EMPTY_OPEN = "No open tasks. Add one with + New task.";
+    static final String EMPTY_APPROVED = "No approved tasks yet";
     static final String CANCEL = "Cancel";
     static final String NEW_TASK = "New task";
     static final String EDIT_TASK = "Edit task";

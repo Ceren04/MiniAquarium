@@ -1,5 +1,7 @@
 package com.miniakvaryum.game.feature.security;
 
+import java.util.List;
+
 /** User-visible texts of the parent gate. */
 final class SecurityStrings {
 
@@ -11,12 +13,20 @@ final class SecurityStrings {
     static final String PINS_DIFFERENT = "The two PINs are different. Try again.";
     /** Use with String.format: number of digits of a PIN. */
     static final String WRONG_LENGTH = "Please enter %d digits";
-    static final String CLEAR = "Clear";
+    /** The red key that clears the typed digits. */
+    static final String CLEAR = "C";
     static final String OK = "OK";
     /** Use with String.format: number of attempts left. */
     static final String WRONG_PIN = "Wrong PIN, %d attempts left";
     /** Use with String.format: seconds until the lock ends. */
     static final String LOCKED = "Locked, %d seconds left";
+
+    /** What the treasure chest behind the PIN gate says; one is picked each time the gate opens. */
+    static final List<String> KEEP_OUT = List.of(
+            "I can see you, kid!",
+            "Grown-ups only!",
+            "No kids in here!",
+            "Nice try, kid!");
 
     private SecurityStrings() {
     }
