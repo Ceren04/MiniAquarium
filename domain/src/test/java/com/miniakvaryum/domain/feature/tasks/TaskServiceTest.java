@@ -82,6 +82,30 @@ class TaskServiceTest {
     }
 
     @Test
+    void theChildCanTakeBackDoneWithoutThePin() {
+        Task task = reportedTask(10, 2);
+        parent.lock();
+
+        tasks.cancelDone(task.id());
+
+        assertThat(tasks.list(TaskStatus.ACTIVE)).extracting(Task::id).containsExactly(task.id());
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(START_COINS);
+        assertThat(wallet.balance(Currency.FOOD)).isEqualTo(START_FOOD);
+    }
+
+    @Test
+    void onlyAWaitingTaskCanBeTakenBack() {
+        Task open = tasks.create("Tidy your room", 10, 2);
+        Task approved = reportedTask(5, 1);
+        tasks.approve(approved.id());
+
+        assertThatThrownBy(() -> tasks.cancelDone(open.id())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tasks.cancelDone(approved.id())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tasks.cancelDone("nope")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(START_COINS + 5);
+    }
+
+    @Test
     void approveTwicePaysOnce() {
         Task task = reportedTask(10, 2);
         tasks.approve(task.id());
