@@ -21,9 +21,21 @@ If it is missing, install "Temurin 17 (LTS)" from https://adoptium.net and tick
 The first run downloads Gradle and the libraries and takes a few minutes.
 
 While `:desktop:run` shows `EXECUTING`, the game is running; the command ends when you close
-the window. Press **F3** in the game for the debug overlay and **F9** for the developer bar:
-"+5 food", time jumps ("+1 h", "+6 h", "+24 h": the game restarts as if it had been closed that
-long) and "Undo time" (back to the moment before the first jump).
+the window. Press **F3** in the game for the debug overlay and **F9** for the developer bar
+(on a tablet: tap the lower left corner five times; the lower right corner hides it again):
+
+| Button | What it does |
+|---|---|
+| "+5 food" | adds five food |
+| "+1 h", "+6 h", "+24 h" | the game restarts as if it had been closed that long; the local day moves on too, so "+24 h" starts the next day for bedtime and daily routines (D-129) |
+| "Undo" | back to the moment before the first time jump |
+| "E: 0", "E: 100" | sets the energy for the minigames |
+| "+5 tasks" | counts five approved tasks for the trophy road |
+| "Date" | a pretend date for the birthday test |
+| "Clock: real" | cycles real time, 21:00 (bedtime), 07:00 the next morning (a new routine day) and real time again (D-128) |
+
+The developer bar never changes the device clock or the real date, and nothing of it is used in
+a normal game.
 
 The **Settings** button opens background-music and reduced-motion switches. Both preferences
 are kept by the desktop application outside the aquarium save. The desktop distribution includes
@@ -86,24 +98,38 @@ domain/.../domain/
     module/   DomainFeature, FeatureContext
     session/  GameSession, GameSessionFactory
   feature/
-    economy/   Wallet (coins, food) as a ledger          COMPLETE - the reference example
-    security/  parent PIN, ParentSession                 complete
-    tasks/     TaskService                               complete
-    aquarium/  fish, food pellets, world simulation      complete except LevelRules
-    dirt/      dirt spots on the glass, wiping           complete
-    inventory/ shop, owned things, places for fish       first version (V11, D-085)
+    economy/   Wallet (coins, food) as a ledger          the reference example
+    security/  parent PIN, ParentSession
+    tasks/     tasks and daily routines (D-127)
+    bedtime/   21:00 to 07:00, the local clock
+    aquarium/  fish, food pellets, world simulation
+    energy/    energy for the minigames
+    dirt/      dirt spots on the glass, wiping
+    mood/      happy, normal or unhappy fish
+    profile/   favorite fish
+    stats/     the numbers of "My stats"
+    trophies/  the trophy road
+    inventory/ shop, owned things, places for fish, accessories, decorations, part sets
+    games/     the nine learning games
   DomainFeatures.java          the list of features: one line each
 
 game/.../game/
   core/        GameFeature, UiContext
     ui/        MainScreen (empty frame), Navigator, BaseScreen, UiSkin, ShapeTextures
   feature/
-    economy/   coin and food display                     complete
-    aquarium/  water, sand, fish, pellets, feed mode     complete
-    dirt/      dirt spots, tap and rub to clean          complete
-    security/  PIN gate screen                           complete
-    tasks/     child task list, parent area              complete
-    inventory/ shop and inventory screen, accessories    first version (V11, D-087)
+    economy/   coin and food display
+    aquarium/  water, sand, fish, pellets, feed mode
+    dirt/      dirt spots, tap and rub to clean
+    security/  PIN gate (D-122)
+    tasks/     child task list, parent area with routines and reward guide
+    bedtime/   night and morning banners, sleeping fish
+    energy/    energy bar
+    profile/   profile and "My stats"
+    trophies/  trophy road
+    inventory/ shop and inventory: fish, accessories, decorations, collection
+    games/     the learning games
+    settings/  music and reduced motion
+    devtools/  F3 overlay and F9 developer bar
   GameFeatures.java            the list of UI features: one line each
 ```
 
@@ -156,12 +182,13 @@ feature/tasks/
 
 ## Current state
 
-The base is complete: the game starts, shows the aquarium with three fish, saves and loads,
-and all four features are installed. Packages 1 (parent PIN), 2 (tasks), 3 (food rules) and
-5 (world and fish drawing) are written. Still open: `LevelRules.levelOf` (package 4) and the
-food display "stock (free)" (package 3, `EconomyGameFeature`). What is still to be written is
-marked `TODO` in the code and listed in [docs/WORK_PACKAGES.md](docs/WORK_PACKAGES.md). Calling
-unfinished code from the UI shows "Not implemented yet" instead of crashing.
+Work packages 1 to 5 of the base are written, and the later features listed above are
+installed. Still open: the food display "stock (free)" (`EconomyGameFeature`, spec section 8.5)
+and the surprise box of the shop (backlog E5.F4, deferred in D-088). The prices in the shop and
+the reward levels of the parent's reward guide are draft values (D-085, D-124). What is still to
+be written is marked `TODO` in the code; [docs/WORK_PACKAGES.md](docs/WORK_PACKAGES.md) lists the
+packages of the base. Calling unfinished code from the UI shows "Not implemented yet" instead of
+crashing.
 
 - The full specification of the project as built (version 2.0): [docs/SPECIFICATION.md](docs/SPECIFICATION.md)
 - How to add or finish a feature: [docs/ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md)
