@@ -138,6 +138,22 @@ public final class TaskService {
     }
 
     /**
+     * Child. Takes back a "Done" that was pressed by mistake: PENDING becomes ACTIVE again, no
+     * reward (D-120). Needs no parent PIN, like {@link #reportDone}; once a parent has approved
+     * the task it cannot be taken back.
+     *
+     * @throws IllegalArgumentException if the id is unknown
+     * @throws IllegalStateException    if the task is not PENDING
+     */
+    public void cancelDone(String id) {
+        int index = indexOf(id);
+        Task task = tasks.get(index);
+        requireStatus(task, TaskStatus.PENDING, "cancel the report of");
+        tasks.set(index, task.withStatus(TaskStatus.ACTIVE));
+        onChange.run();
+    }
+
+    /**
      * Parent only. Confirms a PENDING task and pays its reward.
      *
      * <ol>
