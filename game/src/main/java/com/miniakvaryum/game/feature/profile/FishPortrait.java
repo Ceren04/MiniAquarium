@@ -52,9 +52,9 @@ final class FishPortrait extends Group {
     /** From the tail tip to the snout: the width the fish needs, measured from the body center. */
     private static final float BACK_EXTENT = -TAIL_OFFSET_X + TAIL_WIDTH / 2f;
     private static final float FRONT_EXTENT = HEAD_OFFSET_X + HEAD_WIDTH / 2f;
-    private static final float SPEED = 40f;
-    private static final float BOB = 6f;
-    private static final float EDGE = 10f;
+    private float speed = 40f;
+    private float bob = 6f;
+    private float edge = 10f;
     private static final int ACCESSORY_PLACEHOLDER = 32;
 
     /** The fish; its own (0, 0) is the body center, so mirroring it never moves it. */
@@ -106,6 +106,30 @@ final class FishPortrait extends Group {
         addActor(fish);
     }
 
+    /** Slower and closer to the edges, for a fish in a small bowl. */
+    FishPortrait gently(float newSpeed, float newBob, float newEdge) {
+        speed = newSpeed;
+        bob = newBob;
+        edge = newEdge;
+        return this;
+    }
+
+    /** The middle of the fish's body, in this portrait's coordinates. */
+    float fishX() {
+        return fish.getX();
+    }
+
+    float fishY() {
+        return fish.getY();
+    }
+
+    /** Whether a point (in this portrait's coordinates) lies on the fish, with a little room around it. */
+    boolean hits(float x, float y) {
+        float reach = Math.max(FRONT_EXTENT, BACK_EXTENT) * scale + edge;
+        float half = (BODY_HEIGHT / 2f) * scale + edge * 2f;
+        return Math.abs(x - fish.getX()) <= reach && Math.abs(y - fish.getY()) <= half;
+    }
+
     /** One part of the type, the default type's where it has none, the placeholder without any file. */
     private static Texture part(ShapeTextures shapes, FishType type, Part part, Supplier<Texture> placeholder) {
         return FishArt.load(shapes, type.name(), FishType.DEFAULT.name(), part, placeholder);
@@ -140,17 +164,17 @@ final class FishPortrait extends Group {
             return;
         }
         time += delta;
-        float x = fish.getX() + direction * SPEED * delta;
+        float x = fish.getX() + direction * speed * delta;
         // Turn when the longer half of the fish (the tail side) would touch the edge, so neither
         // the snout nor the tail ever leaves the box, also right after the turn.
         float reach = Math.max(FRONT_EXTENT, BACK_EXTENT) * scale;
-        if (x + reach > getWidth() - EDGE) {
+        if (x + reach > getWidth() - edge) {
             direction = -1;
-        } else if (x - reach < EDGE) {
+        } else if (x - reach < edge) {
             direction = 1;
         }
         fish.setX(x);
-        fish.setY(getHeight() / 2f + MathUtils.sin(time * 2f) * BOB);
+        fish.setY(getHeight() / 2f + MathUtils.sin(time * 2f) * bob);
         fish.setScaleX(direction * scale);
     }
 }

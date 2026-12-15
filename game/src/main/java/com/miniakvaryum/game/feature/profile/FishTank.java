@@ -3,19 +3,27 @@ package com.miniakvaryum.game.feature.profile;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
+import com.miniakvaryum.game.core.ui.SharpFont;
+import com.miniakvaryum.game.core.ui.UiSkin;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The small aquarium of "My favorite fish" (D-132): the glass tank picture, plants and corals
  * of the game that sway softly on its sand, bubbles that rise, and the favorite fish swimming
- * in the water between them. Every picture is an existing one of the game; the tank is
+ * in the water between them. Tapping the fish shows its name and level above it for a few
+ * seconds (D-133). Every picture is an existing one of the game; the tank is
  * {@code assets/profile/fish-tank.png}. Without the tank file the plain water box of before.
  */
 final class FishTank extends Group {
@@ -68,16 +76,24 @@ final class FishTank extends Group {
     private final List<Image> swaying = new ArrayList<>();
     private final List<Float> swings = new ArrayList<>();
     private final List<Image> bubbles = new ArrayList<>();
+    private static final float NAME_SECONDS = 3f;
+    private static final float NAME_FADE = 0.4f;
+    private static final float NAME_ABOVE = 34f;
+
+    private final FishPortrait fish;
+    private final Table nameTag;
     private final float sandY;
     private final float waterTop;
     private float time;
 
     /**
      * @param fish the swimming fish, or null without a fish; it gets the water's size
+     * @param name what the tag above the fish says ("Bubbles - Level 2"), or null
      */
-    FishTank(Pictures pictures, ShapeTextures shapes, float width, float height, Actor fish) {
+    FishTank(Pictures pictures, ShapeTextures shapes, Skin skin, float width, float height, FishPortrait fish,
+            String name) {
         setSize(width, height);
-        setTouchable(Touchable.disabled);
+        this.fish = fish;
         sandY = height * SAND_TOP;
         waterTop = height * (1f - WATER_TOP);
         if (pictures.tank == null) {
@@ -119,6 +135,37 @@ final class FishTank extends Group {
             fish.setBounds(left, sandY, width - left - width * WATER_RIGHT, waterTop - sandY);
             addActor(fish);
         }
+        nameTag = new Table();
+        if (fish != null && name != null) {
+            nameTag.setBackground(UiSkin.rounded(skin, UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.8f)));
+            nameTag.pad(4f, 12f, 4f, 12f);
+            nameTag.add(SharpFont.label(skin, name, UiTheme.TEXT_SMALL, Color.WHITE));
+            nameTag.pack();
+            nameTag.setTouchable(Touchable.disabled);
+            nameTag.getColor().a = 0f;
+            addActor(nameTag);
+            setTouchable(Touchable.enabled);
+            addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    if (fish.hits(x - fish.getX(), y - fish.getY())) {
+                        showName();
+                    }
+                }
+            });
+        } else {
+            setTouchable(Touchable.disabled);
+        }
+    }
+
+    /** Shows the fish's name and level above it, then fades it out. */
+    void showName() {
+        if (fish == null || nameTag.getParent() == null) {
+            return;
+        }
+        nameTag.clearActions();
+        nameTag.addAction(Actions.sequence(Actions.fadeIn(NAME_FADE), Actions.delay(NAME_SECONDS),
+                Actions.fadeOut(NAME_FADE)));
     }
 
     @Override
@@ -136,6 +183,13 @@ final class FishTank extends Group {
             }
             float x = getWidth() * BUBBLE_X[i] + MathUtils.sin(time * 2.2f + i) * 3f;
             bubble.setPosition(x, y);
+        }
+        if (fish != null && nameTag.getColor().a > 0f) {
+            // Follow the fish, but stay inside the tank.
+            float x = fish.getX() + fish.fishX() - nameTag.getWidth() / 2f;
+            float y = fish.getY() + fish.fishY() + NAME_ABOVE * 0.5f;
+            float left = Math.max(4f, Math.min(getWidth() - nameTag.getWidth() - 4f, x));
+            nameTag.setPosition(left, Math.min(getHeight() - nameTag.getHeight() - 6f, y));
         }
     }
 }
