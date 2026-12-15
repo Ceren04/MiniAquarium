@@ -14,6 +14,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
@@ -36,12 +38,12 @@ import java.util.List;
 import java.util.OptionalLong;
 
 /**
- * Shop and inventory in one screen (plan V11, UC-5).
+ * The shop or "Inventory" (plan V11, UC-5); since D-116 each is its own screen, opened from the
+ * two doors of {@link InventoryHubScreen}. The shop has a warm background, "Inventory" the usual blue.
  *
  * <pre>
- *  [Back]          My aquarium                       Coins: 120
- *              [ My things ]  [ Shop ]
- *    [ Fish ] [ Accessories ] [ Decorations ] [ Collection ]
+ *  [Back]          Shop / Inventory                  Coins: 120
+ *    [ Fish ] [ Accessories ] [ Decorations ] [ Collection (Inventory only) ]
  *    (question bar: "Buy Hat for 40 coins?  Yes  No" / "Who gets the Hat?  Fish 1 ...")
  *    +--------+ +--------+ +--------+ +--------+
  *    | picture| |        | |        | |        |   cards, four per row, scrolling
@@ -55,10 +57,10 @@ import java.util.OptionalLong;
  */
 final class InventoryScreen extends BaseScreen {
 
-    private enum Mode { MY_THINGS, SHOP }
+    /** Which of the two screens this is. */
+    enum Mode { MY_THINGS, SHOP }
 
     private static final int COLUMNS = 4;
-    private static final float CARD_WIDTH = 250f;
     private static final float PICTURE_SIZE = 96f;
     private static final float HEADER_ICON = 40f;
     private static final float PRICE_ICON = 26f;
@@ -66,17 +68,44 @@ final class InventoryScreen extends BaseScreen {
     private static final long NO_PRICE = -1;
     // Bütün balık (kuyruk + gövde + kafa) yatay olarak uzun, bu yüzden kutusu daha geniş.
     private static final float FISH_PICTURE_WIDTH = 170f;
-    private static final float LIST_WIDTH = 1100f;
-    private static final float LIST_HEIGHT = 360f;
+    // Dükkân tezgâhı (D-117): kartlar biraz daha dar, tezgâhın içine dört tane sığsın.
+    private static final float SHOP_CARD_WIDTH = 220f;
+    /** Room left and right of the text inside a card button. */
+    private static final float BUTTON_TEXT_MARGIN = 24f;
+    // Sırt çantası (D-118): kartlar çantanın içinde kutucuk gibi durur.
+    private static final float BAG_CARD_WIDTH = 230f;
+    private static final Color BAG_BOX = Color.valueOf("DDF0FA");
+    private static final Color BAG_TAB = Color.valueOf("5DB8E2");
+    private static final Color BAG_TAB_DOWN = Color.valueOf("3F9CC8");
+    private static final Color BAG_TAB_OVER = Color.valueOf("70C4EA");
+    private static final float SHOP_BOX_HEIGHT = 118f;
+    private static final Color SHOP_BACKDROP_TINT = new Color(0.32f, 0.48f, 0.58f, 1f);
+    private static final Color SHOP_CARD = Color.valueOf("FBF1E2");
+    private static final Color SHOP_BOX = Color.valueOf("FFA53A");
+    private static final Color SHOP_BOX_EDGE = Color.valueOf("FFF6E6");
+    private static final Color WOOD_TAB = Color.valueOf("A86E3C");
+    private static final Color WOOD_TAB_DOWN = Color.valueOf("8A5730");
+    private static final Color WOOD_TAB_OVER = Color.valueOf("BA7E48");
+    private static final Color WOOD_TAB_TEXT = Color.valueOf("FFECD2");
+    private static final Color GOLD_TAB = Color.valueOf("F0B43C");
+    private static final Color GOLD_TAB_TEXT = Color.valueOf("50280A");
+    private static final Color BUY_RED = Color.valueOf("D63C1E");
+    private static final Color BUY_RED_DOWN = Color.valueOf("A82A12");
+    private static final Color BUY_RED_OVER = Color.valueOf("E8553A");
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final float DIMMED = 0.3f;
     private static final float BADGE_SIZE = 26f;
-    private static final Color BADGE_COLOR = new Color(0.93f, 0.30f, 0.30f, 1f);
+    /** Background of the shop: a warm sand color, so it never looks like "Inventory" (D-116). */
+    private static final Color SHOP_BACKGROUND = Color.valueOf("FFF3E2");
     /** Stands for "one more place" in the confirm question. */
     private static final String CAPACITY = InventoryService.CAPACITY_ID;
 
     private final UiContext ui;
     private final Sounds sounds = new Sounds();
+    /** Shop only: wooden tab, golden selected tab and the red "Buy" button (D-117). */
+    private TextButton.TextButtonStyle woodTab;
+    private TextButton.TextButtonStyle goldTab;
+    private TextButton.TextButtonStyle buyStyle;
     private ScrollPane scroll;
     /** A fish whose card is scrolled into view and shown with a short pulse at the next rebuild, or null. */
     private String highlightFish;
@@ -85,12 +114,13 @@ final class InventoryScreen extends BaseScreen {
     private final Wallet wallet;
 
     private final Amount coins;
-    private final Table modeRow = new Table();
     private final Table tabRow = new Table();
     private final Table questionBar = new Table();
     private final Table cards = new Table();
 
-    private Mode mode = Mode.MY_THINGS;
+    private final Mode mode;
+    /** Width of one card: narrower in the shop stall. */
+    private final float cardWidth;
     private ItemCategory tab = ItemCategory.FISH;
     /** The thing waiting for "Yes" in the shop, or null. */
     private String confirming;
@@ -99,9 +129,11 @@ final class InventoryScreen extends BaseScreen {
     /** Cards in the list so far; a new row starts after every {@link #COLUMNS} cards. */
     private int cardCount;
 
-    InventoryScreen(UiContext ui, InventoryPictures pictures) {
+    InventoryScreen(UiContext ui, InventoryPictures pictures, Mode mode) {
         super(ui.skin());
         this.ui = ui;
+        this.mode = mode;
+        this.cardWidth = mode == Mode.SHOP ? SHOP_CARD_WIDTH : BAG_CARD_WIDTH;
         this.pictures = pictures;
         this.inventory = ui.session().get(InventoryService.class);
         this.wallet = ui.session().get(Wallet.class);
@@ -111,19 +143,33 @@ final class InventoryScreen extends BaseScreen {
         root.top().pad(UiConfig.GAP * 2);
 
         Table header = new Table();
-        header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain))
+        // Geri, iki kapılı giriş ekranına döner.
+        header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, () -> ui.nav().show(InventoryGameFeature.SCREEN)))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
-        header.add(new Label(InventoryStrings.TITLE, skin, UiSkin.TITLE)).expandX();
+        // Başlık yok: dükkânda tezgâhın "SHOP" tabelası, envanterde sırt çantası ne olduğunu söyler.
+        header.add().expandX();
         // The balance as the coin picture and a number (D-111).
         coins = new Amount(skin, ui.shapes(), Amount.Kind.COIN, () -> String.valueOf(wallet.balance(Currency.COIN)),
                 HEADER_ICON);
-        coins.number().setStyle(skin.get(UiSkin.HEADING, Label.LabelStyle.class));
+        // Koyu dükkân arka planında para sayısı beyaz yazılır.
+        coins.number().setStyle(skin.get(UiSkin.TITLE_LIGHT, Label.LabelStyle.class));
         header.add(coins).right();
-        root.add(header).growX().padBottom(UiConfig.GAP).row();
+        if (mode == Mode.SHOP) {
+            root.add(header).growX().padBottom(UiConfig.GAP).row();
+        }
 
-        root.add(modeRow).padBottom(UiConfig.GAP).row();
-        root.add(tabRow).padBottom(UiConfig.GAP).row();
-        root.add(questionBar).height(UiConfig.MIN_TOUCH_SIZE).padBottom(UiConfig.GAP).row();
+        Table content = new Table();
+        content.top();
+        if (mode == Mode.SHOP) {
+            // Dükkânda soru satırı yok: satın alma sorusu bir pop-up'ta sorulur, kartlara yer kalır.
+            content.add(tabRow).padBottom(UiConfig.GAP).row();
+        } else {
+            // Sırt çantasında sekmeler üstteki kapağın üstünde, soru satırı çantanın içinde (D-118).
+            content.add(tabRow).height(BackpackFrame.FLAP_HEIGHT).row();
+            content.add().height(BackpackFrame.CONTENT_TOP - BackpackFrame.FLAP_HEIGHT).row();
+            content.add(questionBar).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP / 2f)
+                    .padBottom(UiConfig.GAP / 2f).row();
+        }
 
         cards.top().left();
         scroll = new ScrollPane(cards);
@@ -137,7 +183,40 @@ final class InventoryScreen extends BaseScreen {
                 stage.setScrollFocus(scroll);
             }
         });
-        root.add(scroll).size(LIST_WIDTH, LIST_HEIGHT);
+        if (mode == Mode.SHOP) {
+            // Akvaryum, koyulaştırılmış hâliyle arkada; içerik tahta tezgâhın içinde (D-117).
+            setBackdrop(pictures.background(), SHOP_BACKDROP_TINT);
+            float listWidth = COLUMNS * (cardWidth + UiConfig.GAP) + UiConfig.GAP * 2;
+            content.add(scroll).width(listWidth).growY();
+            content.pad(ShopStall.CONTENT_TOP, ShopStall.CONTENT_SIDE, ShopStall.CONTENT_BOTTOM,
+                    ShopStall.CONTENT_SIDE);
+            Stack stall = new Stack(new ShopStall(skin, ui.shapes(), pictures), content);
+            // Tezgâh kartların genişliği kadar olur, pencere genişlese de yayılmaz; yanlarda akvaryum görünür.
+            float stallWidth = listWidth + ShopStall.CONTENT_SIDE * 2 + UiConfig.GAP * 2;
+            root.add(stall).width(stallWidth).growY().padTop(UiConfig.GAP * 2.5f);
+            woodTab = tabStyle(WOOD_TAB, WOOD_TAB_DOWN, WOOD_TAB_OVER, WOOD_TAB_TEXT);
+            goldTab = tabStyle(GOLD_TAB, GOLD_TAB, GOLD_TAB, GOLD_TAB_TEXT);
+            buyStyle = tabStyle(BUY_RED, BUY_RED_DOWN, BUY_RED_OVER, Color.WHITE);
+        } else {
+            float listWidth = COLUMNS * (cardWidth + UiConfig.GAP) + UiConfig.GAP * 2;
+            content.add(scroll).width(listWidth).growY();
+            content.pad(6f, BackpackFrame.CONTENT_SIDE, BackpackFrame.CONTENT_BOTTOM, BackpackFrame.CONTENT_SIDE);
+            // Dükkândaki gibi koyulaştırılmış akvaryum arkada (D-118).
+            setBackdrop(pictures.background(), SHOP_BACKDROP_TINT);
+            Stack backpack = new Stack(new BackpackFrame(skin, ui.shapes()), content);
+            float bagWidth = listWidth + BackpackFrame.CONTENT_SIDE * 2 + UiConfig.GAP;
+            // Üstteki sap çantanın üstünden taşar; ona yer bırakılır.
+            // Başlık satırı yok: çanta ekranın üstüne kadar uzar, sadece taşan sapa yer kalır.
+            // Back ve para, çantanın üst köşelerinin üstünde ayrı bir katmanda durur.
+            root.add(backpack).width(bagWidth).growY().padTop(BackpackFrame.HANDLE_ROOM);
+            Table overlay = new Table();
+            overlay.setFillParent(true);
+            overlay.top().pad(UiConfig.GAP * 2);
+            overlay.add(header).growX();
+            stage.addActor(overlay);
+            woodTab = tabStyle(BAG_TAB, BAG_TAB_DOWN, BAG_TAB_OVER, Color.WHITE);
+            goldTab = tabStyle(GOLD_TAB, GOLD_TAB, GOLD_TAB, GOLD_TAB_TEXT);
+        }
     }
 
     @Override
@@ -152,15 +231,16 @@ final class InventoryScreen extends BaseScreen {
     protected void update(float delta) {
     }
 
+    @Override
+    protected Color background() {
+        return mode == Mode.SHOP ? SHOP_BACKGROUND : super.background();
+    }
+
     // ------------------------------------------------------------ layout
 
     private void rebuild() {
-        modeRow.clearChildren();
-        // Tamamlanmış ama henüz birleştirilmemiş bir set varsa "!" işareti çıkar (D-091).
+        // Tamamlanmış ama henüz birleştirilmemiş bir set varsa Collection'da "!" çıkar (D-091).
         boolean setReady = !inventory.setsReadyToCombine().isEmpty();
-        addTabButton(modeRow, InventoryStrings.MY_THINGS, mode == Mode.MY_THINGS, () -> switchMode(Mode.MY_THINGS),
-                setReady && mode != Mode.MY_THINGS);
-        addTabButton(modeRow, InventoryStrings.SHOP, mode == Mode.SHOP, () -> switchMode(Mode.SHOP));
 
         tabRow.clearChildren();
         addTabButton(tabRow, InventoryStrings.TAB_FISH, tab == ItemCategory.FISH, () -> switchTab(ItemCategory.FISH));
@@ -177,7 +257,10 @@ final class InventoryScreen extends BaseScreen {
 
         cards.clearChildren();
         cardCount = 0;
-        if (mode == Mode.SHOP) {
+        if (choosingFishFor != null) {
+            // Aksesuar için balık seçerken liste, balıkların kendisini gösterir.
+            fillChooseFish();
+        } else if (mode == Mode.SHOP) {
             fillShop();
         } else {
             switch (tab) {
@@ -196,7 +279,8 @@ final class InventoryScreen extends BaseScreen {
 
     /** A tab button; with {@code badge} a pulsing "!" sits on its top right corner. */
     private void addTabButton(Table row, String text, boolean selected, Runnable action, boolean badge) {
-        Actor tabButton = selected ? button(text, action) : button(text, UiSkin.SECONDARY, action);
+        // Dükkânda tahta, çantada mavi kumaş sekmeler; seçili olan her ikisinde de altın renkli.
+        Actor tabButton = styled(text, selected ? goldTab : woodTab, action);
         if (badge) {
             // Düğmenin sağ üst köşesine, biraz dışarı taşan bir "!" rozeti koy.
             Table corner = new Table();
@@ -212,32 +296,7 @@ final class InventoryScreen extends BaseScreen {
 
     /** The red "!" that says: something new is waiting here. */
     private Actor badge() {
-        Group badge = new Group();
-        badge.setSize(BADGE_SIZE, BADGE_SIZE);
-        Image dot = new Image(ui.shapes().circle((int) BADGE_SIZE * 2, BADGE_COLOR));
-        dot.setSize(BADGE_SIZE, BADGE_SIZE);
-        badge.addActor(dot);
-        Label mark = new Label("!", skin, UiSkin.LIGHT);
-        mark.setAlignment(Align.center);
-        mark.setSize(BADGE_SIZE, BADGE_SIZE);
-        badge.addActor(mark);
-        badge.setOrigin(Align.center);
-        if (!UiMotion.reduced()) {
-            badge.addAction(Actions.forever(Actions.sequence(
-                    Actions.scaleTo(1.2f, 1.2f, 0.45f, Interpolation.sine),
-                    Actions.scaleTo(1f, 1f, 0.45f, Interpolation.sine))));
-        }
-        return badge;
-    }
-
-    private void switchMode(Mode newMode) {
-        mode = newMode;
-        if (mode == Mode.SHOP && tab == ItemCategory.FISH_PART) {
-            tab = ItemCategory.FISH;
-        }
-        confirming = null;
-        choosingFishFor = null;
-        rebuild();
+        return new NewBadge(skin, ui.shapes(), BADGE_SIZE);
     }
 
     private void switchTab(ItemCategory newTab) {
@@ -264,20 +323,8 @@ final class InventoryScreen extends BaseScreen {
         } else if (choosingFishFor != null) {
             questionBar.add(new Label(String.format(InventoryStrings.CHOOSE_FISH, InventoryStrings.name(choosingFishFor)),
                     skin, UiSkin.HEADING)).padRight(UiConfig.GAP * 2);
-            // Çantadaki balıklar da aksesuar takabilir (D-090), bu yüzden tüm balıklar listelenir.
-            List<String> fish = inventory.allFishIds();
-            String wearer = inventory.wearerOf(choosingFishFor).orElse(null);
-            for (int i = 0; i < fish.size(); i++) {
-                String fishId = fish.get(i);
-                if (fishId.equals(wearer)) {
-                    continue;   // it already wears it
-                }
-                questionBar.add(button(fishName(i), () -> {
-                    inventory.wear(choosingFishFor, fishId);
-                    choosingFishFor = null;
-                    rebuild();
-                })).minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).padRight(UiConfig.GAP / 2);
-            }
+            // Balık düğmeleri artık bu satırda değil, aşağıdaki listede kart olarak durur;
+            // böylece kaç balık olursa olsun soru yazısı ekrandan taşmaz.
             questionBar.add(button(InventoryStrings.CANCEL, UiSkin.SECONDARY, () -> {
                 choosingFishFor = null;
                 rebuild();
@@ -338,8 +385,18 @@ final class InventoryScreen extends BaseScreen {
     }
 
     private void ask(String itemId) {
-        confirming = itemId;
         choosingFishFor = null;
+        if (mode == Mode.SHOP) {
+            // "Buy Hat for 40 coins?" ekranın ortasında sorulur (UC-5, adım 3-4); "No" hiçbir şeyi değiştirmez.
+            String name = CAPACITY.equals(itemId) ? InventoryStrings.NEW_PLACE : InventoryStrings.name(itemId);
+            ConfirmPopup.show(stage, skin, ui.shapes(), String.format(InventoryStrings.CONFIRM, name, priceOf(itemId)),
+                    () -> {
+                        confirming = itemId;
+                        confirmPurchase();
+                    });
+            return;
+        }
+        confirming = itemId;
         rebuild();
     }
 
@@ -369,6 +426,46 @@ final class InventoryScreen extends BaseScreen {
     // ------------------------------------------------------------ my things
 
     /** Every fish, swimming or resting, in a fixed order so "Fish 2" stays "Fish 2" (D-090). */
+    /**
+     * The fish to choose for an accessory, as cards with the whole fish (the question bar only
+     * asks "Who gets the Bow?"). Every fish, swimming or resting (D-090), except the one that
+     * already wears it; the list scrolls, so any number of fish fits.
+     */
+    private void fillChooseFish() {
+        List<String> fish = inventory.allFishIds();
+        String wearer = inventory.wearerOf(choosingFishFor).orElse(null);
+        for (int i = 0; i < fish.size(); i++) {
+            String fishId = fish.get(i);
+            if (fishId.equals(wearer)) {
+                continue;   // it already wears it
+            }
+            String accessory = inventory.accessoryOf(fishId).orElse(null);
+            Table card = bowlCard(inventory.fishTypeOf(fishId), accessory, fishName(i),
+                    accessory == null ? InventoryStrings.NO_ACCESSORY : InventoryStrings.name(accessory));
+            addCardButton(card, InventoryStrings.CHOOSE, UiSkin.REWARD, () -> chooseFish(fishId, accessory));
+            addCard(card);
+        }
+    }
+
+    /**
+     * Puts the accessory on the chosen fish. If the fish already wears another one, a popup asks
+     * first; "Yes" swaps them (the old one goes back into the inventory), "No" changes nothing.
+     */
+    private void chooseFish(String fishId, String wornNow) {
+        String accessory = choosingFishFor;
+        Runnable wear = () -> {
+            inventory.wear(accessory, fishId);
+            choosingFishFor = null;
+            rebuild();
+        };
+        if (wornNow == null) {
+            wear.run();
+        } else {
+            ConfirmPopup.show(stage, skin, ui.shapes(), String.format(InventoryStrings.SWAP_ACCESSORY,
+                    InventoryStrings.name(wornNow), InventoryStrings.name(accessory)), wear);
+        }
+    }
+
     private void fillMyFish() {
         List<String> fish = inventory.allFishIds();
         List<String> resting = inventory.restingFishIds();
@@ -381,7 +478,7 @@ final class InventoryScreen extends BaseScreen {
                     + (inBag ? InventoryStrings.RESTING : InventoryStrings.SWIMMING) + " - "
                     + (accessory == null ? InventoryStrings.NO_ACCESSORY : InventoryStrings.name(accessory));
             // A set fish (D-091) is a fish of its set's kind (D-104), so every card draws the fish's own kind.
-            Table card = fishCard(inventory.fishTypeOf(fishId), fishName(i), info);
+            Table card = bowlCard(inventory.fishTypeOf(fishId), accessory, fishName(i), info);
             if (fishId.equals(highlightFish)) {
                 highlightFish = null;
                 showNewFish(card);
@@ -402,7 +499,9 @@ final class InventoryScreen extends BaseScreen {
                 });
             }
             if (accessory != null) {
-                addCardButton(card, InventoryStrings.TAKE_OFF, UiSkin.SECONDARY, () -> {
+                // Düğme neyi çıkaracağını söyler: "Take off Bow".
+                addCardButton(card, String.format(InventoryStrings.TAKE_OFF, InventoryStrings.name(accessory)),
+                        UiSkin.SECONDARY, () -> {
                     inventory.takeOff(fishId);
                     rebuild();
                 });
@@ -428,7 +527,8 @@ final class InventoryScreen extends BaseScreen {
                 rebuild();
             });
             if (wearer != null) {
-                addCardButton(card, InventoryStrings.TAKE_OFF, UiSkin.SECONDARY, () -> {
+                addCardButton(card, String.format(InventoryStrings.TAKE_OFF, InventoryStrings.name(accessory)),
+                        UiSkin.SECONDARY, () -> {
                     inventory.takeOff(wearer);
                     rebuild();
                 });
@@ -502,6 +602,16 @@ final class InventoryScreen extends BaseScreen {
         return fishCard(type, name, info, NO_PRICE);
     }
 
+    /**
+     * A fish of the inventory in its own little fishbowl (D-118), wearing its accessory, so the
+     * child sees the hat also while the fish rests in the bag.
+     */
+    private Table bowlCard(FishType type, String accessory, String name, String info) {
+        float bowlWidth = PICTURE_SIZE * FishBowlPicture.ASPECT;
+        return card(new FishBowlPicture(ui.shapes(), pictures, type, accessory, bowlWidth, PICTURE_SIZE), bowlWidth,
+                name, info, NO_PRICE);
+    }
+
     private Table fishCard(FishType type, String name, String info, long price) {
         return card(new FishPicture(ui.shapes(), type, FISH_PICTURE_WIDTH, PICTURE_SIZE), FISH_PICTURE_WIDTH, name, info,
                 price);
@@ -510,12 +620,29 @@ final class InventoryScreen extends BaseScreen {
     /** @param price shown as the coin picture and a number, or {@link #NO_PRICE} */
     private Table card(Actor picture, float pictureWidth, String name, String info, long price) {
         Table card = new Table();
-        card.setBackground(UiSkin.card(skin));
         card.top().pad(UiConfig.GAP);
-        card.add(picture).size(pictureWidth, PICTURE_SIZE).padBottom(UiConfig.GAP / 2).row();
+        // Kutucuklu kart: krem kart, resim bir kutunun içinde; dükkânda turuncu ve parlayan,
+        // çantada açık mavi (D-117, D-118).
+        card.setBackground(UiSkin.rounded(skin, SHOP_CARD, 16));
+        card.pad(UiConfig.GAP / 2f);
+        Table box = new Table();
+        box.setBackground(UiSkin.rounded(skin, SHOP_BOX_EDGE, 12));
+        Table inner = new Table();
+        inner.setBackground(UiSkin.rounded(skin, mode == Mode.SHOP ? SHOP_BOX : BAG_BOX, 10));
+        Table holder = new Table();
+        holder.add(picture).size(pictureWidth, PICTURE_SIZE);
+        if (mode == Mode.SHOP) {
+            Image glow = new Image(pictures.glow());
+            glow.setScaling(Scaling.fit);
+            inner.add(new Stack(glow, holder)).grow();
+        } else {
+            inner.add(holder).grow();
+        }
+        box.add(inner).grow().pad(3f);
+        card.add(box).size(cardWidth - UiConfig.GAP, SHOP_BOX_HEIGHT).padBottom(UiConfig.GAP / 2).row();
         Label title = new Label(name, skin, UiSkin.HEADING);
         title.setAlignment(Align.center);
-        card.add(title).width(CARD_WIDTH - UiConfig.GAP * 2).row();
+        card.add(title).width(cardWidth - UiConfig.GAP * 2).row();
         if (price != NO_PRICE) {
             card.add(Amount.of(skin, ui.shapes(), Amount.Kind.COIN, price, PRICE_ICON)).padTop(UiConfig.GAP / 4).row();
         }
@@ -525,18 +652,30 @@ final class InventoryScreen extends BaseScreen {
         Label line = new Label(info, skin, UiSkin.SOFT);
         line.setAlignment(Align.center);
         line.setWrap(true);
-        card.add(line).width(CARD_WIDTH - UiConfig.GAP * 2).padBottom(UiConfig.GAP / 2).row();
+        card.add(line).width(cardWidth - UiConfig.GAP * 2).padBottom(UiConfig.GAP / 2).row();
         return card;
     }
 
     private void addCardButton(Table card, String text, String style, Runnable action) {
-        card.add(style == null ? button(text, action) : button(text, style, action))
-                .width(CARD_WIDTH - UiConfig.GAP * 2).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP / 2).row();
+        // Dükkânda "Buy" kırmızı tezgâh düğmesidir.
+        TextButton button = mode == Mode.SHOP && InventoryStrings.BUY.equals(text) ? styled(text.toUpperCase(), buyStyle, action)
+                : style == null ? button(text, action) : button(text, style, action);
+        // Uzun yazılar ("Into the aquarium", "Take off Top hat") düğmeden taşmasın diye küçültülür.
+        float room = cardWidth - UiConfig.GAP * 2 - BUTTON_TEXT_MARGIN;
+        float wide = button.getLabel().getPrefWidth();
+        if (wide > room) {
+            // Dikkat: yazı tiplerinin kendi ölçeği var (UiFonts) ve Label.setFontScale onu
+            // çarpmaz, yerine geçer. Bu yüzden yeni ölçek, yazı tipinin ölçeğinden hesaplanır.
+            float fontScale = button.getLabel().getStyle().font.getData().scaleX;
+            button.getLabel().setFontScale(fontScale * room / wide);
+        }
+        card.add(button)
+                .width(cardWidth - UiConfig.GAP * 2).height(UiConfig.MIN_TOUCH_SIZE).padTop(UiConfig.GAP / 2).row();
     }
 
     // ------------------------------------------------------------ part sets (D-091)
 
-    /** Puts the set together, then shows the big unlock moment; afterwards My things, Fish is open. */
+    /** Puts the set together, then shows the big unlock moment; afterwards Inventory, Fish is open. */
     private void combine(String set) {
         SetFish made = inventory.combine(set);
         sounds.play("ui/win");
@@ -546,7 +685,6 @@ final class InventoryScreen extends BaseScreen {
                 String.format(InventoryStrings.UNLOCKED, name),
                 made.inBag() ? InventoryStrings.NOW_IN_BAG : InventoryStrings.NOW_SWIMMING,
                 () -> {
-                    mode = Mode.MY_THINGS;
                     highlightFish = made.fishId();
                     switchTab(ItemCategory.FISH);
                 }));
@@ -583,11 +721,36 @@ final class InventoryScreen extends BaseScreen {
         super.dispose();
     }
 
+    /** A text button with its own style (the shop's wooden tabs and red "Buy", D-117). */
+    private TextButton styled(String text, TextButton.TextButtonStyle style, Runnable action) {
+        TextButton button = new TextButton(text, style);
+        button.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                guarded(action);
+            }
+        });
+        return button;
+    }
+
+    /** A rounded button style in the given colors, with the text font of the normal buttons. */
+    private TextButton.TextButtonStyle tabStyle(Color up, Color down, Color over, Color text) {
+        TextButton.TextButtonStyle style = new TextButton.TextButtonStyle(skin.get(TextButton.TextButtonStyle.class));
+        style.up = UiSkin.rounded(skin, up);
+        style.down = UiSkin.rounded(skin, down);
+        style.over = UiSkin.rounded(skin, over);
+        style.checked = null;
+        style.fontColor = text;
+        style.downFontColor = text;
+        style.overFontColor = text;
+        return style;
+    }
+
     private void addCard(Table card) {
         if (cardCount > 0 && cardCount % COLUMNS == 0) {
             cards.row();
         }
-        cards.add(card).width(CARD_WIDTH).fillY().pad(UiConfig.GAP / 2).top();
+        cards.add(card).width(cardWidth).fillY().pad(UiConfig.GAP / 2).top();
         cardCount++;
     }
 

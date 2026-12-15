@@ -43,6 +43,30 @@ final class InventoryPictures {
                 () -> shapes.circle(PLACEHOLDER, new Color(1f, 1f, 1f, 0.35f))));
     }
 
+    /** The coins of the trophy road, on the shop door (D-116). */
+    Texture coins() {
+        return items.computeIfAbsent("coins", key -> shapes.smoothFileOr("trophies/coins.png",
+                () -> shapes.circle(PLACEHOLDER, Color.GOLD)));
+    }
+
+    /** The blue backpack on the "Inventory" door (D-118); the open chest if the picture is missing. */
+    Texture backpack() {
+        return items.computeIfAbsent("backpack", key -> shapes.smoothFileOr("inventory/backpack.png",
+                () -> item("deco.chest-open")));
+    }
+
+    /** The back of a fishbowl: water, sand and a plant (D-118). */
+    Texture bowlBack() {
+        return items.computeIfAbsent("bowl-back", key -> shapes.smoothFileOr("inventory/bowl-back.png",
+                () -> shapes.circle(PLACEHOLDER, new Color(0.6f, 0.85f, 0.96f, 1f))));
+    }
+
+    /** The glass front of a fishbowl: edge, rim and shine (D-118); nothing if the picture is missing. */
+    Texture bowlFront() {
+        return items.computeIfAbsent("bowl-front", key -> shapes.smoothFileOr("inventory/bowl-front.png",
+                () -> shapes.circle(PLACEHOLDER, new Color(1f, 1f, 1f, 0f))));
+    }
+
     /** Picture of the button in the top bar: the treasure chest. */
     Texture button() {
         // The chest cut to its own size (the item picture has empty space above it), so it fills

@@ -5,11 +5,14 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
@@ -29,7 +32,7 @@ import java.util.List;
  * <pre>
  *  [Done]        Drag your decorations onto the sand!
  *        +-------------------------------------------+
- *        |  bag:  [rock x2] [plant x1] [shell x1]    |   drag from here onto the sand
+ *        | <  [rock x2] [plant x1] [shell x1] ...  > |   drag from here onto the sand
  *        +-------------------------------------------+
  *
  *                       (water)
@@ -40,6 +43,10 @@ import java.util.List;
  * The screen uses the fixed 1280 x 720 view, so its coordinates are the world coordinates of the
  * aquarium and a decoration stands here exactly where it stands in the aquarium. Where it stands
  * is the middle of its bottom edge; a decoration let go above the sand slides down onto it.
+ *
+ * <p>The bag shows only decorations that are still in it (none "x 0") and at most as many as fit
+ * on the screen; the arrows and the mouse wheel move through the rest (D-116). It is no scroll
+ * pane, because a scroll pane would take the drags that are meant for the decorations.
  */
 final class DecorateScreen extends BaseScreen {
 
@@ -51,6 +58,8 @@ final class DecorateScreen extends BaseScreen {
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final float EMPTY_ALPHA = 0.3f;
     private static final Color SAND_HINT = new Color(1f, 1f, 1f, 0.12f);
+    private static final float BAG_SIDE_MARGIN = 40f;
+    private static final float ARROW_WIDTH = 64f;
 
     private final InventoryPictures pictures;
     private final InventoryService inventory;
@@ -60,6 +69,8 @@ final class DecorateScreen extends BaseScreen {
     private final Group scene = new Group();
     /** The bag at the top, rebuilt after every change. */
     private final Group bag = new Group();
+    /** Index of the first decoration shown in the bag; the arrows move it. */
+    private int bagStart;
 
     DecorateScreen(UiContext ui, InventoryPictures pictures) {
         super(ui.skin(), false);
@@ -86,7 +97,7 @@ final class DecorateScreen extends BaseScreen {
         Table top = new Table();
         top.setFillParent(true);
         top.top().pad(UiConfig.GAP * 1.5f);
-        top.add(button(InventoryStrings.DONE, UiSkin.SECONDARY, () -> ui.nav().show(InventoryGameFeature.SCREEN)))
+        top.add(button(InventoryStrings.DONE, UiSkin.SECONDARY, () -> ui.nav().show(InventoryGameFeature.MY_THINGS_SCREEN)))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
         top.add(new Label(InventoryStrings.DECORATE_HINT, skin, UiSkin.HEADING)).expandX();
         stage.addActor(top);
@@ -124,8 +135,16 @@ final class DecorateScreen extends BaseScreen {
             drag.addItem(image);
         }
 
-        List<String> owned = inventory.owned(ItemCategory.DECORATION);
-        float bagWidth = Math.max(owned.size(), 1) * (BAG_ITEM_SIZE + UiConfig.GAP) + UiConfig.GAP * 3;
+        // Sadece çantada hâlâ olan dekorlar gösterilir ("x 0" olanlar gizli).
+        List<String> owned = inventory.owned(ItemCategory.DECORATION).stream()
+                .filter(decoration -> inventory.inBag(decoration) > 0).toList();
+        float step = BAG_ITEM_SIZE + UiConfig.GAP;
+        int fit = (int) ((UiConfig.VIEW_WIDTH - BAG_SIDE_MARGIN * 2 - ARROW_WIDTH * 2 - UiConfig.GAP * 3) / step);
+        boolean paged = owned.size() > fit;
+        bagStart = Math.max(0, Math.min(bagStart, owned.size() - fit));
+        List<String> shown = paged ? owned.subList(bagStart, bagStart + fit) : owned;
+        float arrows = paged ? ARROW_WIDTH * 2 : 0f;
+        float bagWidth = Math.max(shown.size(), 1) * step + UiConfig.GAP * 3 + arrows;
         float bagX = (UiConfig.VIEW_WIDTH - bagWidth) / 2;
         float bagY = UiConfig.VIEW_HEIGHT - BAG_TOP_MARGIN - BAG_HEIGHT;
         Image bagBackground = new Image(UiSkin.card(skin));
@@ -138,8 +157,26 @@ final class DecorateScreen extends BaseScreen {
             empty.setBounds(bagX, bagY, bagWidth, BAG_HEIGHT);
             bag.addActor(empty);
         }
-        float x = bagX + UiConfig.GAP * 2;
-        for (String decoration : owned) {
+        if (paged) {
+            addArrow("<", bagX, bagY, bagStart > 0, -fit);
+            addArrow(">", bagX + bagWidth - ARROW_WIDTH, bagY, bagStart + fit < owned.size(), fit);
+            // Fare tekerleği de çantayı kaydırır; fare çantanın üstüne gelince odağı alır.
+            bagBackground.addListener(new InputListener() {
+                @Override
+                public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
+                    stage.setScrollFocus(bagBackground);
+                }
+
+                @Override
+                public boolean scrolled(InputEvent event, float x, float y, float amountX, float amountY) {
+                    float amount = amountY != 0 ? amountY : amountX;
+                    moveBag(amount > 0 ? 1 : -1);
+                    return true;
+                }
+            });
+        }
+        float x = bagX + UiConfig.GAP * 2 + (paged ? ARROW_WIDTH : 0f);
+        for (String decoration : shown) {
             int left = inventory.inBag(decoration);
             Image item = new Image(pictures.item(decoration));
             item.setScaling(Scaling.fit);
@@ -159,6 +196,24 @@ final class DecorateScreen extends BaseScreen {
             }
             x += BAG_ITEM_SIZE + UiConfig.GAP;
         }
+    }
+
+    /** One arrow at the side of the bag; it moves the bag by a whole row of decorations. */
+    private void addArrow(String text, float x, float bagY, boolean enabled, int by) {
+        TextButton arrow = button(text, UiSkin.SECONDARY, () -> moveBag(by));
+        arrow.setBounds(x + UiConfig.GAP / 2, bagY + (BAG_HEIGHT - UiConfig.MIN_TOUCH_SIZE) / 2,
+                ARROW_WIDTH - UiConfig.GAP, UiConfig.MIN_TOUCH_SIZE);
+        if (!enabled) {
+            arrow.setColor(1f, 1f, 1f, EMPTY_ALPHA);
+            arrow.setTouchable(Touchable.disabled);
+        }
+        bag.addActor(arrow);
+    }
+
+    /** Moves the first shown decoration; the bag is rebuilt after the click or wheel event. */
+    private void moveBag(int by) {
+        bagStart += by;
+        stage.addAction(Actions.run(this::rebuild));
     }
 
     // ------------------------------------------------------------ drop
