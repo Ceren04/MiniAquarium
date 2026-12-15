@@ -40,9 +40,13 @@ final class CountGameScreen extends PlayScreen {
     private static final float WATER_X1 = 0.89f;
     private static final float WATER_Y0 = 0.27f;
     private static final float WATER_Y1 = 0.83f;
-    /** The white label on the jar. */
+    /** The white label on the jar: its center and size, as parts of the jar picture. */
     private static final float LABEL_X = 0.5f;
-    private static final float LABEL_Y = 0.20f;
+    private static final float LABEL_Y = 0.175f;
+    private static final float LABEL_W = 0.30f;
+    private static final float LABEL_H = 0.14f;
+    /** Height of a digit of the 44 px number font, in pixels. */
+    private static final float DIGIT_HEIGHT = 32f;
     private static final float BUBBLE = 92f;
     private static final float BUBBLE_Y = 100f;
     private static final Color GLOW = new Color(1f, 0.92f, 0.3f, 1f);
@@ -193,7 +197,11 @@ final class CountGameScreen extends PlayScreen {
         inside.setPosition(0, 0);
         Vector2 label = jar.localToActorCoordinates(play, new Vector2(LABEL_X * jar.getWidth(),
                 LABEL_Y * jar.getHeight()));
-        float scale = Math.min(0.8f, jar.getWidth() * 0.32f / BUBBLE);
+        // The number fits inside the label, also two digits on a small jar (D-131).
+        Label number = (Label) inside.getChildren().get(1);
+        float fitHeight = jar.getHeight() * LABEL_H * 0.72f / DIGIT_HEIGHT;
+        float fitWidth = jar.getWidth() * LABEL_W * 0.8f / Math.max(1f, number.getPrefWidth());
+        float scale = Math.min(0.8f, Math.min(fitHeight, fitWidth));
         bubble.setOrigin(Align.center);
         bubble.addAction(Actions.parallel(
                 Actions.moveToAligned(label.x, label.y, Align.center, 0.25f),

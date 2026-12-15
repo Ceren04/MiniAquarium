@@ -36,9 +36,9 @@ class GamesRulesTest {
             assertThat(GameId.of(group)).hasSize(3).allMatch(g -> g.group() == group);
         }
         assertThat(GameId.of(AgeGroup.OCEAN_SCIENTISTS)).first().isEqualTo(GameId.SPOT_THE_DIFFERENCE);
-        assertThat(Level.EASY.coins()).isEqualTo(1);
-        assertThat(Level.MEDIUM.coins()).isEqualTo(2);
-        assertThat(Level.HARD.coins()).isEqualTo(3);
+        assertThat(Level.EASY.coins()).isEqualTo(2);
+        assertThat(Level.MEDIUM.coins()).isEqualTo(4);
+        assertThat(Level.HARD.coins()).isEqualTo(6);
     }
 
     @Test

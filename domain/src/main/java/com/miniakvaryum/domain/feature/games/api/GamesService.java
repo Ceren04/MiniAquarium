@@ -4,22 +4,22 @@ import com.miniakvaryum.domain.core.events.EventBus;
 import com.miniakvaryum.domain.core.util.RandomSource;
 import com.miniakvaryum.domain.feature.bedtime.api.BedtimeService;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
-import com.miniakvaryum.domain.feature.games.count.CountGenerator;
-import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
-import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
-import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
-import com.miniakvaryum.domain.feature.games.animals.AnimalGenerator;
-import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator;
-import com.miniakvaryum.domain.feature.games.maze.MazeGenerator;
-import com.miniakvaryum.domain.feature.games.monsters.MonsterGenerator;
-import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
-import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
-import com.miniakvaryum.domain.feature.games.pixelart.PixelContent;
-import com.miniakvaryum.domain.feature.games.pixelart.PixelPicker;
 import com.miniakvaryum.domain.feature.economy.api.TxResult;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.domain.feature.energy.api.SpendResult;
+import com.miniakvaryum.domain.feature.games.animals.AnimalGenerator;
+import com.miniakvaryum.domain.feature.games.count.CountGenerator;
+import com.miniakvaryum.domain.feature.games.crossword.CrosswordGenerator;
+import com.miniakvaryum.domain.feature.games.crossword.CrosswordLayouts;
+import com.miniakvaryum.domain.feature.games.difference.DifferenceContent;
+import com.miniakvaryum.domain.feature.games.difference.DifferenceGenerator;
+import com.miniakvaryum.domain.feature.games.fishhome.FishHomeGenerator;
+import com.miniakvaryum.domain.feature.games.maze.MazeGenerator;
+import com.miniakvaryum.domain.feature.games.monsters.MonsterGenerator;
+import com.miniakvaryum.domain.feature.games.pixelart.PixelContent;
+import com.miniakvaryum.domain.feature.games.pixelart.PixelPicker;
+import com.miniakvaryum.domain.feature.games.sums.SumsGenerator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -33,7 +33,7 @@ import java.util.function.LongSupplier;
  * small things the games screens remember (tutorial seen, last age group).
  *
  * <p>Rules of the games plan: a game costs the energy of one game and does not start between
- * 21:00 and 07:00; it cannot be lost and gives 1 to 3 stars by mistakes; it pays 1, 2 or 3 coins
+ * 21:00 and 07:00; it cannot be lost and gives 1 to 3 stars by mistakes; it pays 2, 4 or 6 coins
  * by level, once; quitting gives nothing back. The puzzles themselves are made by each game's
  * generator with {@link #random()}.
  */

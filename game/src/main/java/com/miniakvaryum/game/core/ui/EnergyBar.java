@@ -65,8 +65,8 @@ public final class EnergyBar extends Table {
         }
     }
 
-    /** The lightning bolt: the image file if present, otherwise two triangles. */
-    private static Actor bolt(ShapeTextures shapes) {
+    /** The lightning bolt: the image file if present, otherwise two triangles. Also next to an energy cost. */
+    public static Actor bolt(ShapeTextures shapes) {
         Texture file = shapes.fileOr("icons/energy.png", () -> null);
         if (file != null) {
             return new Image(file);

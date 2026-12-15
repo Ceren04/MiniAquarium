@@ -11,13 +11,9 @@ import java.util.Map;
 /** All texts of the trophy road in one place. */
 final class TrophyStrings {
 
-    static final String TROPHIES = "Trophies";
     static final String TROPHIES_READY = "Trophies (%d)";
     static final String NEW_TROPHY = "New trophy!";
     static final String TITLE = "Trophy road";
-    static final String PROGRESS = "%s  -  %d / %d tasks to the next trophy";
-    static final String ALL_REACHED = "All trophies reached! Open your presents.";
-    static final String ALL_COLLECTED = "All trophies collected!";
     static final String SECTION = "Part %d\n%s";
     static final String YOU = "You: %d";
     static final String TASKS = "%d tasks";

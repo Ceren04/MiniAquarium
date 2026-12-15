@@ -1,9 +1,7 @@
 package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.utils.Align;
 import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
@@ -20,7 +18,10 @@ import com.miniakvaryum.game.core.ui.UiTheme;
 final class GroupScreen extends BaseScreen {
 
     private static final float TILE_WIDTH = 340f;
-    private static final float TILE_HEIGHT = 360f;
+    private static final float TILE_HEIGHT = 380f;
+    private static final float BUBBLE = 270f;
+    /** Height of the ribbon picture for each unit of its width. */
+    private static final float RIBBON_RATIO = 223f / 900f;
     private static final float BUTTON_WIDTH = 240f;
 
     private final GamesFlow flow;
@@ -96,19 +97,18 @@ final class GroupScreen extends BaseScreen {
     }
 
     private Table tile(GameId game) {
+        // The game in a bubble with its name on a ribbon, then its stars (D-131): no white card.
         Table tile = new Table();
-        tile.setBackground(GamesLook.card(skin));
-        tile.pad(UiConfig.GAP);
-        tile.add(GamesLook.picture(pictures.tile(game))).size(TILE_WIDTH - 40, 210).row();
-        Label name = GamesLook.label(skin, GamesStrings.game(game), GamesLook.TEXT, GamesLook.NAVY);
-        name.setWrap(true);
-        name.setAlignment(Align.center);
-        tile.add(name).width(TILE_WIDTH - 30).padTop(UiConfig.GAP / 2f).row();
+        tile.add(GamesLook.inBubble(pictures, pictures.tile(game), BUBBLE, 0.2f)).size(BUBBLE).row();
+        tile.add(GamesLook.ribbon(skin, pictures, GamesStrings.game(game), TILE_WIDTH, GamesLook.TEXT))
+                .size(TILE_WIDTH, TILE_WIDTH * RIBBON_RATIO).padTop(-BUBBLE * 0.14f).row();
         Table stars = new Table();
-        stars.add(GamesLook.picture(pictures.starFull)).size(40).padRight(6);
+        stars.setBackground(GamesLook.pill(skin));
+        stars.pad(2, 14, 2, 16);
+        stars.add(GamesLook.picture(pictures.starFull)).size(36).padRight(6);
         stars.add(GamesLook.label(skin, String.format(GamesStrings.STARS_OF, flow.stars(game), 9),
-                GamesLook.TEXT, GamesLook.SOFT));
-        tile.add(stars).padTop(4);
+                GamesLook.TEXT, Color.WHITE));
+        tile.add(stars).padTop(2);
         return GamesLook.onTap(tile, () -> {
             flow.pickGame(game);
             flow.ui().nav().show(GamesFlow.LEVELS);

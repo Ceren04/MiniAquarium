@@ -67,4 +67,27 @@ class MazePathsTest {
             assertThat(p.x).isBetween(Math.min(a, b) - TOLERANCE, Math.max(a, b) + TOLERANCE);
         }
     }
+
+    @Test
+    void windingPathsStillStartAndEndWhereThePlanSays() {
+        List<Vector2> plan = line(0, 1, 2, 2, 1);
+        Vector2 first = new Vector2(plan.get(0));
+        Vector2 last = new Vector2(plan.get(plan.size() - 1));
+        for (int loops = 0; loops <= 2; loops++) {
+            List<Vector2> wound = MazePaths.winding(plan, LANE_X, 0.5f, loops, new MazePaths.Shapes(7L));
+            assertThat(wound.get(0).dst(first)).isLessThan(TOLERANCE);
+            assertThat(wound.get(wound.size() - 1).dst(last)).isLessThan(TOLERANCE);
+            assertThat(wound.size()).isGreaterThan(plan.size());
+            for (int i = 1; i < wound.size(); i++) {
+                assertThat(wound.get(i).dst(wound.get(i - 1))).as("no jumps").isLessThan(60f);
+            }
+        }
+    }
+
+    @Test
+    void theSameSeedDrawsTheSamePath() {
+        List<Vector2> plan = line(0, 1, 2, 1);
+        assertThat(MazePaths.winding(plan, LANE_X, 0.4f, 1, new MazePaths.Shapes(3L)))
+                .isEqualTo(MazePaths.winding(plan, LANE_X, 0.4f, 1, new MazePaths.Shapes(3L)));
+    }
 }

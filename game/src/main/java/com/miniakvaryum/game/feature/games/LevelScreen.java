@@ -2,10 +2,11 @@ package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.miniakvaryum.domain.feature.energy.api.EnergyService;
 import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.domain.feature.games.api.Level;
 import com.miniakvaryum.game.core.ui.BaseScreen;
-import com.miniakvaryum.game.core.ui.SharpFont;
+import com.miniakvaryum.game.core.ui.EnergyBar;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 
@@ -14,6 +15,12 @@ final class LevelScreen extends BaseScreen {
 
     private static final float LEVEL_WIDTH = 600f;
     private static final float LEVEL_HEIGHT = 140f;
+    private static final float BUBBLE = 400f;
+    private static final float RIBBON_WIDTH = 460f;
+    /** Height of the ribbon picture for each unit of its width. */
+    private static final float RIBBON_RATIO = 223f / 900f;
+    private static final float BOLT_WIDTH = 20f;
+    private static final float BOLT_HEIGHT = 27f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
@@ -47,13 +54,12 @@ final class LevelScreen extends BaseScreen {
         stage.getRoot().addActorAt(0, scene);
         content.clearChildren();
 
+        // The game in a big bubble with its name on a ribbon (D-131): no white card.
         Table left = new Table();
-        left.setBackground(GamesLook.card(skin));
-        left.pad(UiConfig.GAP * 2);
-        left.add(GamesLook.picture(pictures.tile(game))).size(400, 300).row();
-        left.add(SharpFont.fitting(skin, GamesStrings.game(game), GamesLook.TITLE, GamesLook.NAVY, 410f))
-                .padTop(UiConfig.GAP);
-        content.add(left).width(460).expand();
+        left.add(GamesLook.inBubble(pictures, pictures.tile(game), BUBBLE, 0.2f)).size(BUBBLE).row();
+        left.add(GamesLook.ribbon(skin, pictures, GamesStrings.game(game), RIBBON_WIDTH, GamesLook.BIG))
+                .size(RIBBON_WIDTH, RIBBON_WIDTH * RIBBON_RATIO).padTop(-BUBBLE * 0.14f);
+        content.add(left).width(RIBBON_WIDTH).expand();
 
         Table levels = new Table();
         for (Level level : Level.values()) {
@@ -65,9 +71,10 @@ final class LevelScreen extends BaseScreen {
     }
 
     private Table level(GameId game, Level level) {
+        // A long see-through bubble instead of a white card (D-131); its round ends need more room.
         Table card = new Table();
-        card.setBackground(GamesLook.card(skin));
-        card.pad(UiConfig.GAP, UiConfig.GAP * 2, UiConfig.GAP, UiConfig.GAP * 2);
+        card.setBackground(GamesLook.capsule(pictures, LEVEL_HEIGHT));
+        card.pad(UiConfig.GAP, UiConfig.GAP * 4, UiConfig.GAP, UiConfig.GAP * 4);
         card.add(GamesLook.label(skin, GamesStrings.level(level), GamesLook.BIG, GamesLook.NAVY)).width(150).left();
         card.add(GamesLook.stars(pictures, flow.games().record(game, level).bestStars(), 56)).expandX();
         Table cost = new Table();
@@ -75,11 +82,21 @@ final class LevelScreen extends BaseScreen {
         coin.add(GamesLook.picture(pictures.coins)).size(34).padRight(6);
         coin.add(GamesLook.label(skin, GamesStrings.coins(level.coins()), GamesLook.TEXT, GamesLook.NAVY));
         cost.add(coin).right().row();
-        cost.add(GamesLook.label(skin, String.format(GamesStrings.ENERGY_COST, flow.games().energyCost()),
-                GamesLook.TEXT, GamesLook.SOFT)).right();
-        card.add(cost).width(150).right();
+        // The energy as a share, like the energy bar: the bolt and "-20%" (D-131).
+        Table energy = new Table();
+        energy.add(EnergyBar.bolt(flow.ui().shapes())).size(BOLT_WIDTH, BOLT_HEIGHT).padRight(6);
+        energy.add(GamesLook.label(skin, String.format(GamesStrings.ENERGY_COST, energyPercent()),
+                GamesLook.TEXT, GamesLook.NAVY));
+        cost.add(energy).right();
+        card.add(cost).width(130).right();
         return GamesLook.onTap(card, () -> guarded(() -> flow.start(game, level).ifPresentOrElse(
                 text -> showMessage(text, 3f),
                 () -> flow.ui().nav().show(GamesFlow.playScreen(game)))));
+    }
+
+    /** The energy one game costs, as a share of the most energy there can be. */
+    private int energyPercent() {
+        int max = flow.ui().session().get(EnergyService.class).max();
+        return Math.round(flow.games().energyCost() * 100f / max);
     }
 }

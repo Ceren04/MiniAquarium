@@ -53,6 +53,10 @@ final class MazeGameScreen extends PlayScreen {
     private MazePaths paths;
     private Image treasure;
     private boolean swimming;
+    /** How much the paths wind and curl on Easy, Medium and Hard (D-131). */
+    private static final float[] WIND = {0.25f, 0.35f, 0.40f};
+    private static final int[] LOOPS = {0, 1, 1};
+
     private Level level;
 
     MazeGameScreen(GamesFlow flow, GamesPictures pictures, Sounds sounds) {
@@ -104,7 +108,8 @@ final class MazeGameScreen extends PlayScreen {
             colors.add(level == Level.EASY ? FISH_COLORS[f % FISH_COLORS.length] : SAME_PATH);
         }
         paths = new MazePaths(strips, pictures.file("games/maze/path-profile.png"),
-                pictures.file("games/maze/path-glow.png"), map, laneX, PATH_FROM, PATH_TO, colors);
+                pictures.file("games/maze/path-glow.png"), map, laneX, PATH_FROM, PATH_TO, colors,
+                WIND[level.ordinal()], LOOPS[level.ordinal()]);
         paths.setSize(UiConfig.VIEW_WIDTH, PlayScreen.PLAY_HEIGHT);
         paths.setTouchable(Touchable.disabled);
         play.addActor(paths);

@@ -2,9 +2,9 @@ package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
 import com.miniakvaryum.domain.feature.games.api.GameId;
-import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import java.util.EnumMap;
 import java.util.Map;
@@ -36,6 +36,12 @@ final class GamesPictures {
     final Texture beam;
     /** A white pixel, tinted to fill areas. */
     final Texture white;
+    /** The big see-through bubble a game or a group sits in (D-131). */
+    final Texture bigBubble;
+    /** The turquoise ribbon with a shell for a game's or group's name (D-131). */
+    final Texture titleRibbon;
+    /** A long see-through bubble behind a level row (D-131). */
+    final Texture capsule;
 
     GamesPictures(ShapeTextures shapes, Skin skin) {
         this.shapes = shapes;
@@ -51,15 +57,22 @@ final class GamesPictures {
         glow = shapes.smoothFileOr("games/scenes/glow.png", () -> shapes.circle(32, new Color(1f, 1f, 1f, 0.3f)));
         ray = shapes.smoothFileOr("games/scenes/ray.png", () -> shapes.rect(4, 16, new Color(1f, 1f, 1f, 0.1f)));
         beam = shapes.smoothFileOr("games/scenes/beam.png", () -> shapes.rect(16, 8, new Color(1f, 1f, 1f, 0.1f)));
+        bigBubble = shapes.smoothFileOr("games/common/bubble.png", () -> shapes.circle(128, new Color(1f, 1f, 1f, 0.35f)));
+        titleRibbon = shapes.smoothFileOr("games/common/title-ribbon.png", () -> shapes.rect(16, 4, Color.TEAL));
+        capsule = shapes.smoothFileOr("games/common/capsule.png", () -> shapes.rect(16, 4, new Color(0.8f, 0.93f, 0.97f, 0.65f)));
         white = shapes.rect(1, 1, Color.WHITE);
     }
 
     Texture header(AgeGroup group) {
-        return headers.computeIfAbsent(group, g -> shapes.smoothFileOr("games/common/header-" + switch (g) {
+        return headers.computeIfAbsent(group, g -> shapes.smoothFileOr(headerPath(g), () -> shapes.rect(16, 9, NAVY)));
+    }
+
+    private static String headerPath(AgeGroup group) {
+        return "games/common/header-" + switch (group) {
             case LITTLE_EXPLORERS -> "little";
             case SMART_FISH -> "smart";
             case OCEAN_SCIENTISTS -> "ocean";
-        } + ".jpg", () -> shapes.rect(16, 9, NAVY)));
+        } + ".jpg";
     }
 
     /** The background of the sea scene of a group: water and ground only. */

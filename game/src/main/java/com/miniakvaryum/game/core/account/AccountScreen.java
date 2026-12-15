@@ -50,6 +50,7 @@ abstract class AccountScreen extends BaseScreen {
     AccountScreen(AccountUi ui, boolean fillWindow) {
         super(ui.skin(), fillWindow);
         this.ui = ui;
+        setBackdrop(ui.pictures().backdrop(), Color.WHITE);
     }
 
     @Override

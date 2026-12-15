@@ -1,9 +1,10 @@
 package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.miniakvaryum.domain.feature.games.api.AgeGroup;
+import com.miniakvaryum.domain.feature.games.api.GameId;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
@@ -13,7 +14,10 @@ import com.miniakvaryum.game.core.ui.UiTheme;
 final class OtherGamesScreen extends BaseScreen {
 
     private static final float CARD_WIDTH = 380f;
-    private static final float CARD_HEIGHT = 340f;
+    private static final float CARD_HEIGHT = 380f;
+    private static final float BUBBLE = 260f;
+    /** Height of the ribbon picture for each unit of its width. */
+    private static final float RIBBON_RATIO = 223f / 900f;
 
     private final GamesFlow flow;
     private final GamesPictures pictures;
@@ -61,13 +65,21 @@ final class OtherGamesScreen extends BaseScreen {
     }
 
     private Table card(AgeGroup group, boolean own) {
+        // The group's first game in a bubble, the group's name on a ribbon (D-131): no white card.
         Table card = new Table();
-        card.setBackground(GamesLook.card(skin));
-        card.pad(UiConfig.GAP);
-        card.add(GamesLook.picture(pictures.header(group))).size(CARD_WIDTH - 30, 160).row();
-        card.add(GamesLook.label(skin, GamesStrings.group(group), GamesLook.BIG, GamesLook.NAVY)).padTop(UiConfig.GAP).row();
-        Label mark = GamesLook.label(skin, own ? GamesStrings.YOUR_GAMES : "", GamesLook.TEXT, UiTheme.WARNING);
-        card.add(mark).padTop(4);
+        Texture first = pictures.tile(GameId.of(group).get(0));
+        card.add(GamesLook.inBubble(pictures, first, BUBBLE, 0.2f)).size(BUBBLE).row();
+        card.add(GamesLook.ribbon(skin, pictures, GamesStrings.group(group), CARD_WIDTH, GamesLook.BIG))
+                .size(CARD_WIDTH, CARD_WIDTH * RIBBON_RATIO).padTop(-BUBBLE * 0.14f).row();
+        if (own) {
+            Table mark = new Table();
+            mark.setBackground(GamesLook.pill(skin));
+            mark.pad(2, 16, 2, 16);
+            mark.add(GamesLook.label(skin, GamesStrings.YOUR_GAMES, GamesLook.TEXT, UiTheme.REWARD));
+            card.add(mark).padTop(2);
+        } else {
+            card.add().height(GamesLook.TEXT + 8);
+        }
         return GamesLook.onTap(card, () -> {
             flow.pickGroup(group);
             flow.ui().nav().back();

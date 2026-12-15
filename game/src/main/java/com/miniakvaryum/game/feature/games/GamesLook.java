@@ -2,15 +2,19 @@ package com.miniakvaryum.game.feature.games;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiSkin;
@@ -79,6 +83,53 @@ final class GamesLook {
             row.add(picture(i < filled ? pictures.starFull : pictures.starEmpty)).size(size).pad(2);
         }
         return row;
+    }
+
+    /**
+     * A picture inside the big see-through bubble (D-131): the sea shows through, nothing is
+     * white. {@code inset} is the space between the bubble's edge and the picture, as a part of
+     * {@code size}.
+     */
+    static Stack inBubble(GamesPictures pictures, Texture inside, float size, float inset) {
+        Stack stack = new Stack();
+        Container<Image> picture = new Container<>(picture(inside));
+        picture.fill().pad(size * inset);
+        stack.add(picture);
+        Image bubble = new Image(pictures.bigBubble);
+        bubble.setScaling(Scaling.fit);
+        stack.add(bubble);
+        stack.setSize(size, size);
+        return stack;
+    }
+
+    /** A name on the turquoise ribbon, in white, made smaller if it is long (D-131). */
+    static Stack ribbon(Skin skin, GamesPictures pictures, String text, float width, float textSize) {
+        Stack stack = new Stack();
+        Image band = new Image(pictures.titleRibbon);
+        band.setScaling(Scaling.stretch);
+        stack.add(band);
+        float height = width * pictures.titleRibbon.getHeight() / pictures.titleRibbon.getWidth();
+        Container<Label> name = new Container<>(SharpFont.fitting(skin, text, textSize, Color.WHITE, width * 0.62f));
+        // The front of the band is a little above the middle of the picture.
+        name.padBottom(height * 0.10f);
+        stack.add(name);
+        stack.setSize(width, height);
+        return stack;
+    }
+
+    /** A long see-through bubble behind a row; its round ends keep their shape at any width. */
+    static Drawable capsule(GamesPictures pictures, float height) {
+        Texture texture = pictures.capsule;
+        int end = Math.round(texture.getHeight() * 0.5f);
+        NinePatch patch = new NinePatch(texture, end, end, 0, 0);
+        float scale = height / texture.getHeight();
+        patch.scale(scale, scale);
+        return new NinePatchDrawable(patch);
+    }
+
+    /** A small see-through dark pill, so white text stays readable on the light sea. */
+    static Drawable pill(Skin skin) {
+        return UiSkin.rounded(skin, UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.55f));
     }
 
     /** Makes any actor react to a tap. */

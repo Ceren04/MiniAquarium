@@ -46,10 +46,10 @@ class GamesFeatureTest {
         FinishResult result = games.finish(run, 0, 30_000);
 
         assertThat(result.stars()).isEqualTo(3);
-        assertThat(result.coins()).isEqualTo(3);
-        assertThat(wallet.balance(Currency.COIN)).isEqualTo(coins + 3);
+        assertThat(result.coins()).isEqualTo(Level.HARD.coins());
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(coins + Level.HARD.coins());
         assertThatThrownBy(() -> games.finish(run, 0, 30_000)).isInstanceOf(IllegalStateException.class);
-        assertThat(wallet.balance(Currency.COIN)).isEqualTo(coins + 3);
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(coins + Level.HARD.coins());
     }
 
     @Test

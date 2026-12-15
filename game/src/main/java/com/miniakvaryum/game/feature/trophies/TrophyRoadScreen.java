@@ -3,8 +3,8 @@ package com.miniakvaryum.game.feature.trophies;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
@@ -27,7 +27,6 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The trophy road ("Pokalstrasse"): the section and progress at the top, the road with all 39
@@ -48,7 +47,6 @@ final class TrophyRoadScreen extends BaseScreen {
     private static final float DIVIDER = 140f;
     private static final float BUTTON_WIDTH = 176f;
     private static final int SET_SIZE = 4;
-    private static final Color YOU_COLOR = UiTheme.REWARD;
     private static final Color NAVY = UiTheme.TEXT;
     /** Behind the title and the trophy count over the road picture, as on the games screens. */
     private static final Color TITLE_BOX = UiTheme.withAlpha(UiTheme.PRIMARY_DARK, 0.88f);
@@ -88,8 +86,8 @@ final class TrophyRoadScreen extends BaseScreen {
         Table head = new Table();
         head.setBackground(UiSkin.rounded(skin, TITLE_BOX));
         head.pad(6, 18, 8, 18);
-        head.add(SharpFont.label(skin, TrophyStrings.TITLE, TITLE_SIZE, Color.WHITE)).left().row();
-        head.add(SharpFont.label(skin, progressText(), TEXT_SIZE, YOU_COLOR)).left();
+        // Only the title (D-131): the cards themselves say how many tasks are still missing.
+        head.add(SharpFont.label(skin, TrophyStrings.TITLE, TITLE_SIZE, Color.WHITE)).left();
         content.add(head).left().row();
 
         Table road = new Table();
@@ -120,20 +118,10 @@ final class TrophyRoadScreen extends BaseScreen {
         Table count = new Table();
         count.setBackground(UiSkin.rounded(skin, TITLE_BOX));
         count.pad(6, 16, 6, 16);
-        count.add(SharpFont.label(skin, String.format("%s: %d / %d", TrophyStrings.TROPHIES, trophies.claimedCount(),
+        count.add(SharpFont.label(skin, String.format("%d / %d", trophies.claimedCount(),
                 trophies.milestones().size()), TEXT_SIZE, Color.WHITE));
         buttons.add(count);
         content.add(buttons).growX().bottom();
-    }
-
-    /** "Pond - 7 / 8 tasks to the next trophy", or a text for the end of the road. */
-    private String progressText() {
-        Optional<Milestone> next = trophies.nextMilestone();
-        if (next.isPresent()) {
-            return String.format(TrophyStrings.PROGRESS, TrophyStrings.section(next.get().section()),
-                    trophies.approvedCount(), next.get().threshold());
-        }
-        return trophies.readyCount() > 0 ? TrophyStrings.ALL_REACHED : TrophyStrings.ALL_COLLECTED;
     }
 
     /**

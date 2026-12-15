@@ -27,6 +27,7 @@ import com.miniakvaryum.domain.feature.stats.api.StatsService;
 import com.miniakvaryum.domain.feature.trophies.api.TrophyService;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.account.AccountScreens;
+import com.miniakvaryum.game.core.ui.Backdrops;
 import com.miniakvaryum.game.core.ui.BaseScreen;
 import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiConfig;
@@ -86,6 +87,11 @@ final class ProfileScreen extends BaseScreen {
         this.trophies = ui.session().get(TrophyService.class);
         this.games = ui.session().get(GamesService.class);
         this.birthdayFrame = ui.shapes().fileOr(BirthdayFrame.FILE, () -> null);
+        // The calm sea of the account screens behind the profile (D-131); plain color if missing.
+        Texture sea = ui.shapes().smoothFileOr(Backdrops.CALM_SEA, () -> null);
+        if (sea != null) {
+            setBackdrop(sea, Color.WHITE);
+        }
         Table root = newRootTable();
         root.add(content).grow();
     }

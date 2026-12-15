@@ -14,8 +14,10 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.Picture;
+import com.miniakvaryum.game.core.ui.Backdrops;
 import com.miniakvaryum.game.core.ui.ShapeTextures;
 import com.miniakvaryum.game.core.ui.SharpFont;
+import com.miniakvaryum.game.core.ui.UiTheme;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -55,6 +57,15 @@ public final class AccountPictures implements Disposable {
 
     public AccountPictures(Skin skin) {
         this.skin = Objects.requireNonNull(skin, "skin");
+    }
+
+    /**
+     * The calm sea behind every account and profile screen ({@code assets/backdrops/calm-sea.jpg},
+     * D-131); the plain background color if the file is missing.
+     */
+    public Texture backdrop() {
+        return cache.computeIfAbsent("backdrop", key -> shapes.smoothFileOr(Backdrops.CALM_SEA,
+                () -> shapes.rect(4, 4, UiTheme.BACKGROUND)));
     }
 
     /** The picture of an account, {@code size} pixels wide and high. */
