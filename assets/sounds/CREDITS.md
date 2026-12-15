@@ -38,4 +38,4 @@ From the Kenney "Interface Sounds" pack (CC0), https://kenney.nl
 
 | File | Source | Original |
 |---|---|---|
-| background.wav | Generated for Mini-Aquarium by Copilot in 2026 | A 12-second synthesized looping tone |
+| background.wav | Sufjan Stevens – „Mystery of love" (Spotify), first ~17 seconds | Excerpt used only for the university demo; not licensed for redistribution |
