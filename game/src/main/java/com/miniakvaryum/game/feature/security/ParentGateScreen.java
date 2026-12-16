@@ -10,10 +10,12 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
@@ -22,6 +24,7 @@ import com.miniakvaryum.domain.feature.security.SecurityConfig;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
 import com.miniakvaryum.domain.feature.security.api.PinService;
 import com.miniakvaryum.domain.feature.security.api.PinState;
+import com.miniakvaryum.domain.feature.security.api.RecoveryState;
 import com.miniakvaryum.domain.feature.security.api.VerifyResult;
 import com.miniakvaryum.game.core.CoreStrings;
 import com.miniakvaryum.game.core.UiContext;
@@ -32,6 +35,8 @@ import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiMotion;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -49,37 +54,57 @@ import java.util.List;
  *       slot.</li>
  *   <li>A wrong PIN shows the attempts left; a lockout shows the remaining seconds and counts
  *       down with game time.</li>
- *   <li>A correct PIN opens the screen whose id was passed in.</li>
+ *   <li>A correct PIN opens the screen whose id was passed in. Without a secret date yet (new
+ *       game, or a save from before D-140) the parent first chooses one, typed as DD/MM/YYYY.</li>
+ *   <li>"Forgot PIN?" (top right, only when a secret date exists) asks for the secret date; the
+ *       right date lets the parent choose a new PIN twice, a wrong one locks for 30 seconds.</li>
  * </ul>
  */
 final class ParentGateScreen extends BaseScreen {
 
     /** Steps of the gate. */
-    private enum Mode { SET_FIRST, SET_CONFIRM, ENTER }
+    private enum Mode {
+        SET_FIRST, SET_CONFIRM, ENTER,
+        /** Choose the secret date for a forgotten PIN (new game, or an old one at its next entry). */
+        SET_DATE,
+        /** "Forgot PIN?": type the secret date. */
+        RECOVER,
+        /** After the right date: the new PIN, twice. */
+        NEW_FIRST, NEW_CONFIRM
+    }
 
     /** Size of the porthole picture; the navy inside is a circle of 572 px around its middle. */
     private static final float PORTHOLE = 660f;
     private static final float KEY = 66f;
     private static final float KEY_GAP_X = 22f;
-    private static final float KEY_GAP_Y = 6f;
+    /** Tuşlar arası boşluk biraz dar: açıklamanın aşağı inmesi başlığı ve tuşları kaydırmasın. */
+    private static final float KEY_GAP_Y = 4f;
+    private static final float PROMPT_DROP = 16f;
     private static final float SLOT_WIDTH = 44f;
     private static final float SLOT_HEIGHT = 54f;
     private static final float DOT = 20f;
     private static final float MESSAGE_SECONDS = 2.5f;
     private static final float SUBTITLE_SCALE = 0.85f;
     private static final long MILLIS_PER_SECOND = 1_000L;
+    /** A date is typed as DDMMYYYY. */
+    private static final int DATE_DIGITS = 8;
+    /** British order, day first, like in Turkish: D = day, M = month, Y = year. */
+    private static final String DATE_PATTERN = "DD/MM/YYYY";
+    private static final float DATE_DIGIT_WIDTH = 24f;
+    private static final float DATE_SLASH_WIDTH = 16f;
+    private static final float DATE_HINT_SCALE = 0.7f;
     /** Size of the sea backdrop and where the lid of its treasure chest is (0..1, from the lower left). */
     private static final float BACKDROP_WIDTH = 1920f;
     private static final float BACKDROP_HEIGHT = 1080f;
     private static final float CHEST_X = 0.845f;
     private static final float CHEST_Y = 0.25f;
-    private static final float TAIL_WIDTH = 40f;
-    private static final float TAIL_HEIGHT = 34f;
+    private static final float TAIL_WIDTH = 56f;
+    private static final float TAIL_HEIGHT = 36f;
     /** The tail lies this far over the box, so it covers the box's lower edge. */
-    private static final float TAIL_OVERLAP = 3f;
-    private static final float TAIL_LEFT = 22f;
+    private static final float TAIL_OVERLAP = 6f;
+    private static final float TAIL_LEFT = 20f;
     /** x of the tail's tip inside the tail picture. */
-    private static final float TAIL_TIP = 9f;
+    private static final float TAIL_TIP = 17f;
     private static final float POP_FROM = 0.3f;
     private static final float POP_DELAY = 0.35f;
     private static final float POP_SECONDS = 0.35f;
@@ -97,6 +122,12 @@ final class ParentGateScreen extends BaseScreen {
     private final Label prompt;
     private final Label status;
     private final Image[] dots;
+    /** The PIN slots, or in their place the typed date "21.06.20__" (D-140). */
+    private final Table pinSlots;
+    private final Table dateBox;
+    private final Label[] dateDigits;
+    private final Cell<?> slotsCell;
+    private final TextButton forgot;
     private final Label speechText;
     private final Group speech;
     /** A smooth white circle, tinted for the keys and the dots. */
@@ -129,6 +160,10 @@ final class ParentGateScreen extends BaseScreen {
         top.top().left();
         top.add(button(CoreStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE);
+        top.add().expandX();
+        // "Forgot PIN?" sağ üstte; tarih sorulurken "Back to PIN" olur (D-140).
+        forgot = button(SecurityStrings.FORGOT_PIN, UiSkin.SECONDARY, () -> guarded(this::toggleRecover));
+        top.add(forgot).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE).top();
 
         // Lomboz: pirinç halka resmi, içinde başlık, PIN yuvaları ve tuşlar.
         Texture ring = ui.shapes().smoothFileOr("security/porthole.png", () -> ui.shapes().circle(660, CabinLook.NAVY));
@@ -141,7 +176,8 @@ final class ParentGateScreen extends BaseScreen {
         inside.add(title).row();
         prompt = label("", "default", SUBTITLE);
         prompt.setFontScale(prompt.getStyle().font.getData().scaleX * SUBTITLE_SCALE);
-        inside.add(prompt).padBottom(UiConfig.GAP).row();
+        // Açıklama biraz aşağıda: halka orada daha geniş, uzun yazı çerçeveye değmez.
+        inside.add(prompt).padTop(PROMPT_DROP).padBottom(UiConfig.GAP).row();
 
         Table slots = new Table();
         dots = new Image[pinLength];
@@ -154,7 +190,28 @@ final class ParentGateScreen extends BaseScreen {
             box.add(dots[i]).size(DOT);
             slots.add(box).size(SLOT_WIDTH, SLOT_HEIGHT).pad(0, UiConfig.GAP / 2f, 0, UiConfig.GAP / 2f);
         }
-        inside.add(slots).padBottom(UiConfig.GAP / 2f).row();
+        // Tarih: her rakamın kendi sütunu, altında D, M ya da Y; böylece harfler tam boşlukların altına denk gelir.
+        dateBox = new Table();
+        dateDigits = new Label[DATE_DIGITS];
+        int digit = 0;
+        for (char c : DATE_PATTERN.toCharArray()) {
+            boolean slash = c == '/';
+            Label shown = label(slash ? "/" : "_", UiSkin.HEADING, CabinLook.BRASS_LIGHT);
+            shown.setAlignment(Align.center);
+            Label hint = label(slash ? "" : String.valueOf(c), "default", SUBTITLE);
+            hint.setFontScale(hint.getStyle().font.getData().scaleX * DATE_HINT_SCALE);
+            hint.setAlignment(Align.center);
+            Table column = new Table();
+            column.add(shown).row();
+            column.add(hint);
+            dateBox.add(column).width(slash ? DATE_SLASH_WIDTH : DATE_DIGIT_WIDTH);
+            if (!slash) {
+                dateDigits[digit++] = shown;
+            }
+        }
+        pinSlots = slots;
+        slotsCell = inside.add(slots).height(SLOT_HEIGHT).padBottom(UiConfig.GAP / 2f);
+        inside.row();
 
         status = label("", "default", STATUS);
         status.setFontScale(status.getStyle().font.getData().scaleX * SUBTITLE_SCALE);
@@ -308,6 +365,15 @@ final class ParentGateScreen extends BaseScreen {
         refreshPrompt();
     }
 
+    /** Leaving while the secret date is asked closes the parent area again: it opens only after the date. */
+    @Override
+    public void hide() {
+        if (mode == Mode.SET_DATE) {
+            parent.lock();
+        }
+        mode = Mode.ENTER;
+    }
+
     @Override
     protected void update(float delta) {
         if (lockedUntilGameMillis <= 0) {
@@ -325,8 +391,12 @@ final class ParentGateScreen extends BaseScreen {
 
     // ------------------------------------------------------------ input
 
+    private boolean dateMode() {
+        return mode == Mode.SET_DATE || mode == Mode.RECOVER;
+    }
+
     private void typeDigit(char digit) {
-        if (typed.length() < pinLength) {
+        if (typed.length() < (dateMode() ? DATE_DIGITS : pinLength)) {
             typed.append(digit);
             refreshDots();
         }
@@ -346,6 +416,10 @@ final class ParentGateScreen extends BaseScreen {
 
     /** OK button or Enter key. */
     private void submit() {
+        if (dateMode()) {
+            submitDate();
+            return;
+        }
         if (typed.length() != pinLength) {
             showMessage(String.format(SecurityStrings.WRONG_LENGTH, pinLength), MESSAGE_SECONDS);
             return;
@@ -372,7 +446,101 @@ final class ParentGateScreen extends BaseScreen {
                 refreshPrompt();
             }
             case ENTER -> handle(parent.unlock(pin));
+            case NEW_FIRST -> {
+                firstEntry = pin;
+                mode = Mode.NEW_CONFIRM;
+                refreshPrompt();
+            }
+            case NEW_CONFIRM -> {
+                String first = firstEntry;
+                firstEntry = null;
+                if (first.equals(pin)) {
+                    pins.replacePinAfterRecovery(pin);
+                    showMessage(SecurityStrings.NEW_PIN_SAVED, MESSAGE_SECONDS);
+                    mode = Mode.ENTER;
+                    handle(parent.unlock(pin));
+                } else {
+                    mode = Mode.NEW_FIRST;
+                    showMessage(SecurityStrings.PINS_DIFFERENT, MESSAGE_SECONDS);
+                }
+                refreshPrompt();
+            }
+            default -> {
+            }
         }
+    }
+
+    /** OK on a date: set the secret date, or check it for a forgotten PIN. */
+    private void submitDate() {
+        LocalDate date = typedDate();
+        if (date == null) {
+            showMessage(SecurityStrings.NOT_A_DATE, MESSAGE_SECONDS);
+            return;
+        }
+        clearTyped();
+        if (mode == Mode.SET_DATE) {
+            parent.setRecovery(date);
+            showMessage(SecurityStrings.DATE_SAVED, MESSAGE_SECONDS);
+            mode = Mode.ENTER;
+            ui.nav().show(afterUnlockScreenId);
+            return;
+        }
+        VerifyResult result = pins.checkRecovery(date);
+        switch (result.status()) {
+            case OK -> {
+                // Doğru tarih: yeni PIN iki kez girilir.
+                status.setText("");
+                mode = Mode.NEW_FIRST;
+                refreshPrompt();
+            }
+            case LOCKED -> {
+                lockedUntilGameMillis = ui.session().time().nowMillis() + result.lockedRemainingMillis();
+                update(0f);
+            }
+            default -> {
+                mode = Mode.ENTER;
+                refreshPrompt();
+            }
+        }
+    }
+
+    /** The typed DDMMYYYY as a date, or null if it is not a real date. */
+    private LocalDate typedDate() {
+        if (typed.length() != DATE_DIGITS) {
+            return null;
+        }
+        try {
+            int day = Integer.parseInt(typed.substring(0, 2));
+            int month = Integer.parseInt(typed.substring(2, 4));
+            int year = Integer.parseInt(typed.substring(4, 8));
+            return LocalDate.of(year, month, day);
+        } catch (DateTimeException | NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** "Forgot PIN?" asks for the secret date; "Back to PIN" goes back. */
+    private void toggleRecover() {
+        clearTyped();
+        status.setText("");
+        lockedUntilGameMillis = 0;
+        if (mode == Mode.RECOVER || mode == Mode.NEW_FIRST || mode == Mode.NEW_CONFIRM) {
+            mode = Mode.ENTER;
+            // PIN kilidi hâlâ sürüyorsa yeniden gösterilir.
+            long now = ui.session().time().nowMillis();
+            lockedUntilGameMillis = pins.state().map(PinState::lockedUntilGameMillis)
+                    .filter(until -> until > now).orElse(0L);
+            update(0f);
+        } else {
+            mode = Mode.RECOVER;
+            // Bir yanlış tarihten sonraki kilit, yeniden başlatınca da gösterilir.
+            long now = ui.session().time().nowMillis();
+            lockedUntilGameMillis = pins.recoveryState().map(RecoveryState::lockedUntilGameMillis)
+                    .filter(until -> until > now).orElse(0L);
+            update(0f);
+        }
+        firstEntry = null;
+        refreshPrompt();
     }
 
     /** Shows the outcome of a PIN check, or opens the protected screen. */
@@ -380,6 +548,12 @@ final class ParentGateScreen extends BaseScreen {
         switch (result.status()) {
             case OK -> {
                 status.setText("");
+                if (!pins.hasRecovery()) {
+                    // Gizli tarih henüz yok (yeni oyun ya da eski kayıt): önce o sorulur (D-140).
+                    mode = Mode.SET_DATE;
+                    refreshPrompt();
+                    return;
+                }
                 ui.nav().show(afterUnlockScreenId);
             }
             case WRONG -> status.setText(String.format(SecurityStrings.WRONG_PIN, result.attemptsLeft()));
@@ -401,10 +575,26 @@ final class ParentGateScreen extends BaseScreen {
             case SET_FIRST -> SecurityStrings.SET_PIN;
             case SET_CONFIRM -> SecurityStrings.REPEAT_PIN;
             case ENTER -> SecurityStrings.ENTER_PIN;
+            case SET_DATE -> SecurityStrings.SET_DATE;
+            case RECOVER -> SecurityStrings.ENTER_DATE;
+            case NEW_FIRST -> SecurityStrings.NEW_PIN;
+            case NEW_CONFIRM -> SecurityStrings.REPEAT_PIN;
         });
+        // Tarih sorulurken PIN yuvaları yerine "DD.MM.YYYY" yazısı.
+        slotsCell.setActor(dateMode() ? dateBox : pinSlots);
+        boolean recovering = mode == Mode.RECOVER || mode == Mode.NEW_FIRST || mode == Mode.NEW_CONFIRM;
+        forgot.setText(recovering ? SecurityStrings.BACK_TO_PIN : SecurityStrings.FORGOT_PIN);
+        forgot.setVisible(recovering || (mode == Mode.ENTER && pins.hasRecovery()));
+        refreshDots();
     }
 
     private void refreshDots() {
+        if (dateMode()) {
+            // "21/06/20__": yazılan rakamlar sırayla boşlukların yerine oturur.
+            for (int i = 0; i < dateDigits.length; i++) {
+                dateDigits[i].setText(i < typed.length() ? String.valueOf(typed.charAt(i)) : "_");
+            }
+        }
         for (int i = 0; i < dots.length; i++) {
             dots[i].setVisible(i < typed.length());   // yazılan her rakam yuvasında bir pirinç nokta yakar
         }

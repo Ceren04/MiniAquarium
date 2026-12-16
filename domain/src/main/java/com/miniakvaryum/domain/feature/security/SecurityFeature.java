@@ -8,6 +8,7 @@ import com.miniakvaryum.domain.core.save.SaveSection;
 import com.miniakvaryum.domain.feature.security.api.ParentSession;
 import com.miniakvaryum.domain.feature.security.api.PinService;
 import com.miniakvaryum.domain.feature.security.api.PinState;
+import com.miniakvaryum.domain.feature.security.api.RecoveryState;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -41,24 +42,28 @@ public final class SecurityFeature implements DomainFeature {
 
     @Override
     public void install(FeatureContext ctx) {
-        PinState saved = ctx.savedSection().map(this::readSection).orElse(null);
-        pins = new PinService(saved, ctx.time(), config, ctx::requestSave);
+        Section saved = ctx.savedSection().map(this::readSection).orElse(new Section(null, null));
+        pins = new PinService(saved.pin(), saved.recovery(), ctx.time(), config, ctx::requestSave);
         ctx.provide(PinService.class, pins);
         ctx.provide(ParentSession.class, new ParentSession(pins));
     }
 
     @Override
     public Optional<SaveSection> save() {
-        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(new Section(pins.state().orElse(null)))));
+        return Optional.of(new SaveSection(SECTION_VERSION, gson.toJsonTree(
+                new Section(pins.state().orElse(null), pins.recoveryState().orElse(null)))));
     }
 
-    private PinState readSection(SaveSection section) {
+    private Section readSection(SaveSection section) {
         Section parsed = gson.fromJson(new SaveMigrator(SECTION_VERSION).migrate(section.version(), section.data()),
                 Section.class);
-        return parsed == null ? null : parsed.pin();
+        return parsed == null ? new Section(null, null) : parsed;
     }
 
-    /** Shape of the save section: {@code { "pin": { ... } }}, or {@code {}} while no PIN is set. */
-    private record Section(PinState pin) {
+    /**
+     * Shape of the save section: {@code { "pin": { ... }, "recovery": { ... } }}; a part that is not
+     * set is left out ({@code {}} while no PIN is set). "recovery" is the secret date (D-140).
+     */
+    private record Section(PinState pin, RecoveryState recovery) {
     }
 }
