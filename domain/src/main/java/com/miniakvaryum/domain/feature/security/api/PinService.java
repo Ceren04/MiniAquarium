@@ -29,7 +29,7 @@ import javax.crypto.spec.PBEKeySpec;
  *   <li>Never store, log or print the PIN.</li>
  *   <li>All times are game time ({@link GameTime#nowMillis()}), never the device clock.</li>
  *   <li>Call {@code onChange.run()} after every change of the state, so that it gets saved.</li>
- *   <li><b>Forgotten PIN</b> (D-140): parents keep a secret date (for example their wedding day),
+ *   <li><b>Forgotten PIN</b> (D-142): parents keep a secret date (for example their wedding day),
  *       hashed like the PIN. {@link #checkRecovery} with the right date allows one
  *       {@link #replacePinAfterRecovery}; a wrong date locks the next try for
  *       {@link #RECOVERY_LOCK_SECONDS} seconds.</li>
@@ -41,7 +41,7 @@ public final class PinService {
     private static final int SALT_BYTES = 16;
     private static final int KEY_BITS = 256;
     private static final long MILLIS_PER_SECOND = 1_000L;
-    /** A wrong secret date locks the next try this long (D-140). */
+    /** A wrong secret date locks the next try this long (D-142). */
     public static final int RECOVERY_LOCK_SECONDS = 30;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -72,7 +72,7 @@ public final class PinService {
     }
 
     /**
-     * @param recoveryOrNull saved secret date, or null if none has been set (D-140)
+     * @param recoveryOrNull saved secret date, or null if none has been set (D-142)
      */
     public PinService(PinState stateOrNull, RecoveryState recoveryOrNull, GameTime time, SecurityConfig config,
             Runnable onChange) {
@@ -174,7 +174,7 @@ public final class PinService {
         return new VerifyResult(VerifyStatus.WRONG, config.pinMaxAttempts() - failed, 0L);
     }
 
-    // ------------------------------------------------------------ forgotten PIN (D-140)
+    // ------------------------------------------------------------ forgotten PIN (D-142)
 
     /** Returns true if a secret date for a forgotten PIN has been set. */
     public boolean hasRecovery() {

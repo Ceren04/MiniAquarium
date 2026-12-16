@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** A forgotten PIN: the secret date lets parents set a new PIN (D-137). */
+/** A forgotten PIN: the secret date lets parents set a new PIN (D-142). */
 class RecoveryTest {
 
     private static final SecurityConfig CONFIG = new SecurityConfig(4, 5, 1_000, List.of(30, 60, 300, 900));

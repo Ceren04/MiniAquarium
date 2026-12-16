@@ -166,11 +166,8 @@ final class ChildTasksScreen extends BaseScreen {
         List<Task> open = tasks.list(TaskStatus.ACTIVE);
         List<Task> waiting = tasks.list(TaskStatus.PENDING);
         int colour = 0;
-        if (open.isEmpty()) {
-            Table empty = new Table();
-            empty.add(new Label(waiting.isEmpty() ? TasksStrings.NO_TASKS : TasksStrings.ALL_DONE, skin, UiSkin.SOFT));
-            openRow.add(note(empty, OPEN_NOTE_WIDTH, OPEN_NOTE_HEIGHT, colour++));
-        }
+        // Yapılacak görev yoksa not da yok: "To do" başlığı kalır, altı boş durur ve
+        // "Waiting for parents" yerinden kaymaz (D-144).
         float openRowHeight = OPEN_NOTE_HEIGHT;
         // Aynı rutinin görevleri tek not: "Brush teeth ×3", Done birini bildirir.
         for (TaskGroups.Group group : TaskGroups.of(open)) {

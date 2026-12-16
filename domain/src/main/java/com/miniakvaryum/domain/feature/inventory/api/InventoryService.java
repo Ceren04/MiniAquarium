@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.IntUnaryOperator;
 import java.util.function.LongSupplier;
 
 /**
@@ -63,6 +64,8 @@ public final class InventoryService {
     private final Map<String, CatalogItem> catalog = new LinkedHashMap<>();
 
     private int capacity;
+    /** nextInt(bound) of the session's random source, for the surprise boxes. */
+    private final IntUnaryOperator random;
     private int purchases;
     /** Accessories, trophy fish and fish parts that are owned (each id once). */
     private final Set<String> owned = new LinkedHashSet<>();
@@ -88,6 +91,16 @@ public final class InventoryService {
      */
     public InventoryService(InventoryConfig config, Wallet wallet, FishTank tank, SandArea sand,
             LongSupplier nowMillis, EventBus events, InventoryState saved, Runnable onChange) {
+        this(config, wallet, tank, sand, nowMillis, events, saved, onChange, bound -> 0);
+    }
+
+    /**
+     * @param random picks what comes out of a surprise box (D-145)
+     */
+    public InventoryService(InventoryConfig config, Wallet wallet, FishTank tank, SandArea sand,
+            LongSupplier nowMillis, EventBus events, InventoryState saved, Runnable onChange,
+            IntUnaryOperator random) {
+        this.random = Objects.requireNonNull(random, "random");
         this.config = Objects.requireNonNull(config, "config");
         this.wallet = Objects.requireNonNull(wallet, "wallet");
         this.tank = Objects.requireNonNull(tank, "tank");
@@ -269,16 +282,14 @@ public final class InventoryService {
 
     /**
      * Buys one thing (UC-5). Checks in this order: sold at all, already owned (accessories only),
-     * a free place (fish), enough coins. Only a {@link PurchaseStatus#BOUGHT} result changes anything.
-     * Decorations can be bought again and again; each purchase adds one to the bag.
+     * enough coins. Only a {@link PurchaseStatus#BOUGHT} result changes anything. A new fish swims
+     * if a place is free, otherwise it waits in the bag (D-148); a full aquarium does not stop the
+     * purchase. Decorations can be bought again and again; each purchase adds one to the bag.
      */
     public PurchaseResult buy(String itemId) {
         CatalogItem item = catalog.get(itemId);
         if (item == null || !item.forSale()) {
             return PurchaseResult.of(PurchaseStatus.NOT_FOR_SALE);
-        }
-        if (item.category() == ItemCategory.FISH && aquariumFull()) {
-            return PurchaseResult.of(PurchaseStatus.AQUARIUM_FULL);
         }
         if (item.category() == ItemCategory.ACCESSORY && accessoryCount(itemId) >= accessoryLimit()) {
             return PurchaseResult.of(PurchaseStatus.ACCESSORY_LIMIT);
@@ -288,7 +299,7 @@ public final class InventoryService {
             return paid;
         }
         switch (item.category()) {
-            case FISH -> tank.addFish(item.fishType());
+            case FISH -> addFishOrRest(item.fishType());   // yer yoksa çantaya (D-148)
             case DECORATION -> decorations.merge(itemId, 1, Integer::sum);
             case ACCESSORY -> addAccessoryCopy(itemId);
             default -> owned.add(itemId);
@@ -315,6 +326,99 @@ public final class InventoryService {
     }
 
     /** Takes the coins; a refId that was already used means this purchase was paid before. */
+    // ------------------------------------------------------------ surprise boxes (D-145)
+
+    /** Price of the fish box, chosen by the product owner. */
+    public static final long SURPRISE_FISH_PRICE = 110;
+    /** Prices of the accessory and decoration box: the average worth of what comes out, plus 7 %, like the fish box. */
+    public static final long SURPRISE_ACCESSORY_PRICE = 55;
+    public static final long SURPRISE_DECORATION_PRICE = 45;
+    /** Weights are counted in steps this fine, so 1/price stays exact enough. */
+    private static final long WEIGHT_SCALE = 1_000_000L;
+
+    /** Price of the surprise box of a category (fish, accessories or decorations). */
+    public static long surprisePrice(ItemCategory category) {
+        return switch (category) {
+            case FISH -> SURPRISE_FISH_PRICE;
+            case ACCESSORY -> SURPRISE_ACCESSORY_PRICE;
+            case DECORATION -> SURPRISE_DECORATION_PRICE;
+            default -> throw new IllegalArgumentException("No surprise box for " + category);
+        };
+    }
+
+    /**
+     * What can come out of the surprise box of a category right now, with each chance. Every thing
+     * that the shop sells in that category can come out; the more it costs, the rarer it is (the
+     * weight is 1 / price). Accessories that the child already has once for every place are left
+     * out. Sorted from the most to the least likely.
+     */
+    public List<SurpriseChance> surpriseChances(ItemCategory category) {
+        Map<String, Long> weights = surpriseWeights(category);
+        long total = weights.values().stream().mapToLong(Long::longValue).sum();
+        List<SurpriseChance> chances = new ArrayList<>();
+        weights.forEach((id, weight) -> chances.add(new SurpriseChance(id, 100.0 * weight / total)));
+        chances.sort((a, b) -> Double.compare(b.percent(), a.percent()));
+        return chances;
+    }
+
+    /**
+     * Buys and opens the surprise box of a category: pays its price, picks one thing by the
+     * chances of {@link #surpriseChances} and adds it like a bought one (a fish swims in, or waits
+     * in the bag while the aquarium is full (D-148); an accessory or decoration goes into the bag).
+     * Refused without a change, like {@link #buy}, if there is no accessory left to get or if the
+     * coins are not enough.
+     */
+    public SurpriseResult openSurpriseBox(ItemCategory category) {
+        long price = surprisePrice(category);
+        Map<String, Long> weights = surpriseWeights(category);
+        if (weights.isEmpty()) {
+            return SurpriseResult.refused(PurchaseStatus.ACCESSORY_LIMIT);
+        }
+        PurchaseResult paid = pay(price);
+        if (!paid.bought()) {
+            return SurpriseResult.refused(paid.status());
+        }
+        String itemId = pick(weights);
+        CatalogItem item = catalog.get(itemId);
+        String fishId = null;
+        switch (category) {
+            case FISH -> fishId = addFishOrRest(item.fishType());
+            case DECORATION -> decorations.merge(itemId, 1, Integer::sum);
+            default -> addAccessoryCopy(itemId);
+        }
+        events.publish(new ItemBought(itemId, price));
+        onChange.run();
+        return new SurpriseResult(PurchaseStatus.BOUGHT, itemId, fishId);
+    }
+
+    /** Weight of everything that can come out: WEIGHT_SCALE / price, in catalog order. */
+    private Map<String, Long> surpriseWeights(ItemCategory category) {
+        surprisePrice(category);   // only fish, accessories and decorations have a box
+        Map<String, Long> weights = new LinkedHashMap<>();
+        for (CatalogItem item : catalog.values()) {
+            if (item.category() != category || !item.forSale()) {
+                continue;
+            }
+            if (category == ItemCategory.ACCESSORY && accessoryCount(item.id()) >= accessoryLimit()) {
+                continue;   // her yer için bir tane zaten var
+            }
+            weights.put(item.id(), WEIGHT_SCALE / item.price());
+        }
+        return weights;
+    }
+
+    private String pick(Map<String, Long> weights) {
+        long total = weights.values().stream().mapToLong(Long::longValue).sum();
+        long roll = random.applyAsInt((int) total);
+        for (Map.Entry<String, Long> entry : weights.entrySet()) {
+            roll -= entry.getValue();
+            if (roll < 0) {
+                return entry.getKey();
+            }
+        }
+        throw new IllegalStateException("No surprise picked");
+    }
+
     private PurchaseResult pay(long price) {
         long balance = wallet.balance(Currency.COIN);
         if (balance < price) {

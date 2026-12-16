@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
@@ -29,14 +30,19 @@ import com.miniakvaryum.domain.feature.inventory.api.ItemCategory;
 import com.miniakvaryum.domain.feature.inventory.api.MoveResult;
 import com.miniakvaryum.domain.feature.inventory.api.PurchaseResult;
 import com.miniakvaryum.domain.feature.inventory.api.SetFish;
+import com.miniakvaryum.domain.feature.inventory.api.SurpriseChance;
+import com.miniakvaryum.domain.feature.inventory.api.SurpriseResult;
 import com.miniakvaryum.game.core.UiContext;
 import com.miniakvaryum.game.core.ui.Amount;
 import com.miniakvaryum.game.core.ui.BaseScreen;
+import com.miniakvaryum.game.core.ui.GiftPicture;
+import com.miniakvaryum.game.core.ui.PressButton;
 import com.miniakvaryum.game.core.ui.Sounds;
 import com.miniakvaryum.game.core.ui.UiConfig;
 import com.miniakvaryum.game.core.ui.UiMotion;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
+import java.util.Comparator;
 import java.util.List;
 import java.util.OptionalLong;
 
@@ -65,6 +71,9 @@ final class InventoryScreen extends BaseScreen {
 
     private static final int COLUMNS = 4;
     private static final float PICTURE_SIZE = 96f;
+    /** The round "?" on a surprise box card and the pictures in its list of chances (D-145). */
+    private static final float SURPRISE_HELP = 40f;
+    private static final float CHANCE_PICTURE = 40f;
     private static final float HEADER_ICON = 40f;
     private static final float PRICE_ICON = 26f;
     /** No price line on a card. */
@@ -118,7 +127,11 @@ final class InventoryScreen extends BaseScreen {
     /** A fish whose card is scrolled into view and shown with a short pulse at the next rebuild, or null. */
     private String highlightFish;
     private final InventoryPictures pictures;
+    /** The box pictures of the three shelves, loaded once (D-145). */
     private Texture lockedTrophy;
+    /** The present of the surprise boxes (D-147), loaded on first use. */
+    private Texture giftBox;
+    private Texture giftLid;
     private final InventoryService inventory;
     private final AquariumWorld world;
     private final Wallet wallet;
@@ -158,7 +171,7 @@ final class InventoryScreen extends BaseScreen {
         header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, () -> ui.nav().show(InventoryGameFeature.SCREEN)))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
         // Başlık yok: dükkânda tezgâhın "SHOP" tabelası, envanterde sırt çantası ne olduğunu söyler.
-        // Tabelasız tezgâh sadece kapıdaki küçük resimde (D-139).
+        // Tabelasız tezgâh sadece kapıdaki küçük resimde (D-141).
         header.add().expandX();
         // The balance as the coin picture and a number (D-111).
         coins = new Amount(skin, ui.shapes(), Amount.Kind.COIN, () -> String.valueOf(wallet.balance(Currency.COIN)),
@@ -405,7 +418,12 @@ final class InventoryScreen extends BaseScreen {
             }
             addCard(card);
         }
-        List<CatalogItem> forSale = inventory.forSale(tab);
+        // Sürpriz kutu rafın ilk kartı; balıkta "+1 place" kartından hemen sonra gelir (D-145, D-147).
+        addSurpriseCard();
+        // Kartlar ucuzdan pahalıya dizilir; aynı fiyattakiler katalog sırasını korur (sıralama kararlı).
+        List<CatalogItem> forSale = inventory.forSale(tab).stream()
+                .sorted(Comparator.comparingLong(CatalogItem::price))
+                .toList();
         for (CatalogItem item : forSale) {
             // Aksesuar her balık yeri için bir kez alınabilir (D-123); sınırda "Buy" düğmesi yok.
             boolean accessory = item.category() == ItemCategory.ACCESSORY;
@@ -433,6 +451,110 @@ final class InventoryScreen extends BaseScreen {
         }
     }
 
+    // ------------------------------------------------------------ surprise boxes (D-145)
+
+    /** The surprise box of this shelf: its picture, name, price, "Buy" and a round "?" in the corner. */
+    private void addSurpriseCard() {
+        // Resim kupa yolundaki kapalı hediye kutusu; ad iki satır: "Surprise" üstte, rafın adı altta.
+        Table card = card(gift(), PICTURE_SIZE, surpriseName(tab).replaceFirst(" ", "\n"),
+                InventoryStrings.SURPRISE_INFO, InventoryService.surprisePrice(tab));
+        addCardButton(card, InventoryStrings.BUY, UiSkin.REWARD, this::askSurprise);
+        // Sağ üst köşede sarı "?" : kutudan neyin hangi şansla çıkacağı.
+        Texture round = ui.shapes().smoothFileOr("icons/circle.png", () -> ui.shapes().circle(128, Color.WHITE));
+        TextureRegionDrawable circle = new TextureRegionDrawable(round);
+        Color face = Color.valueOf("F5B820");
+        PressButton help = new PressButton("?", skin.getFont(UiSkin.HEADING), Color.WHITE,
+                circle.tint(Color.valueOf("C98A12")), circle.tint(face), circle.tint(PressButton.lighter(face)),
+                SURPRISE_HELP, SURPRISE_HELP + PressButton.DEPTH, this::showChances);
+        Table corner = new Table();
+        corner.top().right();
+        corner.add(help).size(SURPRISE_HELP, SURPRISE_HELP + PressButton.DEPTH).pad(UiConfig.GAP / 2f);
+        Table both = new Table();
+        both.stack(card, corner).grow();
+        addCard(both);
+    }
+
+    /** A new closed present of the trophy road (its open box and its lid, D-147). */
+    private GiftPicture gift() {
+        // Resimler bir kez yüklenir; her kart ve her açılış kendi kutu-kapak ikilisini alır.
+        if (giftBox == null) {
+            giftBox = ui.shapes().smoothFileOr("trophies/gift-box-open.png", () -> ui.shapes().rect(64, 64, Color.PINK));
+            giftLid = ui.shapes().smoothFileOr("trophies/gift-lid.png", () -> ui.shapes().rect(64, 32, Color.PINK));
+        }
+        return new GiftPicture(giftBox, giftLid);
+    }
+
+    private static String surpriseName(ItemCategory category) {
+        return switch (category) {
+            case FISH -> InventoryStrings.SURPRISE_FISH;
+            case ACCESSORY -> InventoryStrings.SURPRISE_ACCESSORY;
+            default -> InventoryStrings.SURPRISE_DECORATION;
+        };
+    }
+
+    private void askSurprise() {
+        ItemCategory shelf = tab;
+        ConfirmPopup.show(stage, skin, ui.shapes(), String.format(InventoryStrings.CONFIRM, surpriseName(shelf),
+                InventoryService.surprisePrice(shelf)), () -> openSurprise(shelf));
+    }
+
+    /** Pays and opens the box; then the child taps it open three times (SurpriseBoxOpening). */
+    private void openSurprise(ItemCategory shelf) {
+        SurpriseResult result = inventory.openSurpriseBox(shelf);
+        if (!result.opened()) {
+            showMessage(switch (result.status()) {
+                case NOT_ENOUGH_COINS -> String.format(InventoryStrings.MISSING,
+                        InventoryService.surprisePrice(shelf) - ui.session().get(Wallet.class).balance(Currency.COIN));
+                case AQUARIUM_FULL -> InventoryStrings.FULL;
+                case ACCESSORY_LIMIT -> InventoryStrings.NO_ACCESSORY_LEFT;
+                default -> InventoryStrings.NOT_FOR_SALE;
+            }, MESSAGE_SECONDS);
+            rebuild();
+            return;
+        }
+        String itemId = result.itemId();
+        String name = InventoryStrings.name(itemId);
+        Table reveal = shelf == ItemCategory.FISH
+                ? fishCard(inventory.item(itemId).orElseThrow().fishType(), name,
+                        inventory.restingFishIds().contains(result.fishId()) ? InventoryStrings.NOW_IN_BAG
+                                : InventoryStrings.NOW_SWIMMING)
+                : card(pictures.item(itemId), name, "", false);
+        rebuild();   // coin ve kartlar arkada hemen güncellenir
+        SurpriseBoxOpening.show(stage, skin, ui.shapes(), gift(), reveal,
+                String.format(InventoryStrings.YOU_GOT, name), () -> sounds.play("ui/pop"), () -> {
+                    sounds.play("ui/win");
+                    rebuild();
+                });
+    }
+
+    /** The list of what can come out, with each chance, most likely first. */
+    private void showChances() {
+        Table rows = new Table();
+        for (SurpriseChance chance : inventory.surpriseChances(tab)) {
+            Actor picture;
+            if (tab == ItemCategory.FISH) {
+                picture = new FishPicture(ui.shapes(), inventory.item(chance.itemId()).orElseThrow().fishType(),
+                        CHANCE_PICTURE * 1.5f, CHANCE_PICTURE);
+            } else {
+                Image image = new Image(pictures.item(chance.itemId()));
+                image.setScaling(Scaling.fit);
+                picture = image;
+            }
+            rows.add(picture).size(CHANCE_PICTURE * 1.5f, CHANCE_PICTURE).padRight(UiConfig.GAP);
+            rows.add(new Label(InventoryStrings.name(chance.itemId()), skin)).expandX().left();
+            rows.add(new Label(String.format(InventoryStrings.CHANCE, percent(chance.percent())), skin, UiSkin.HEADING))
+                    .right().padRight(UiConfig.GAP).row();
+        }
+        ChancesPopup.show(stage, skin, ui.shapes(), String.format(InventoryStrings.CHANCES_TITLE, surpriseName(tab)),
+                rows);
+    }
+
+    /** "9.2" for small chances, "12" from 10 on: easy to read and still exact enough. */
+    private static String percent(double value) {
+        return value < 10 ? String.format(java.util.Locale.ROOT, "%.1f", value)
+                : String.valueOf(Math.round(value));
+    }
+
     private void ask(String itemId) {
         choosingFishFor = null;
         if (mode == Mode.SHOP) {
@@ -452,10 +574,14 @@ final class InventoryScreen extends BaseScreen {
     private void confirmPurchase() {
         String itemId = confirming;
         confirming = null;
+        // Yer yoksa balık yine alınır ve çantaya gider (D-148); mesaj nereye gittiğini söyler.
+        boolean fish = inventory.item(itemId).map(i -> i.category() == ItemCategory.FISH).orElse(false);
+        boolean toBag = fish && inventory.aquariumFull();
         PurchaseResult result = CAPACITY.equals(itemId) ? inventory.buyCapacity() : inventory.buy(itemId);
         String name = CAPACITY.equals(itemId) ? InventoryStrings.NEW_PLACE : InventoryStrings.name(itemId);
         showMessage(switch (result.status()) {
-            case BOUGHT -> String.format(InventoryStrings.BOUGHT, name);
+            case BOUGHT -> String.format(!fish ? InventoryStrings.BOUGHT
+                    : toBag ? InventoryStrings.FISH_TO_BAG : InventoryStrings.FISH_ADDED, name);
             case NOT_ENOUGH_COINS -> String.format(InventoryStrings.MISSING, result.missingCoins());
             case AQUARIUM_FULL -> InventoryStrings.FULL;
             case ALREADY_OWNED -> InventoryStrings.ALREADY_OWNED;

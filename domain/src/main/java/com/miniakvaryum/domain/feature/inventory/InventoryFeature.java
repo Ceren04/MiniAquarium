@@ -112,7 +112,7 @@ public final class InventoryFeature implements DomainFeature {
         };
         service = new InventoryService(config, ctx.require(Wallet.class), tank, sandOf(world), ctx.time()::nowMillis,
                 ctx.events(),
-                saved == null ? InventoryState.empty() : saved, ctx::requestSave);
+                saved == null ? InventoryState.empty() : saved, ctx::requestSave, ctx.random()::nextInt);
         for (ItemReward item : trophies.earnedItems()) {
             service.receive(item.itemId());
         }

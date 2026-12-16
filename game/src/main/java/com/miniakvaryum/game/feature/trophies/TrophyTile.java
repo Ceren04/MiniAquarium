@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.feature.trophies;
 
-import com.miniakvaryum.game.core.ui.SharpFont;
+import com.miniakvaryum.domain.feature.trophies.api.Milestone;
+import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -15,8 +16,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
-import com.miniakvaryum.domain.feature.trophies.api.Milestone;
-import com.miniakvaryum.domain.feature.trophies.api.TrophyState;
+import com.miniakvaryum.game.core.ui.GiftPicture;
+import com.miniakvaryum.game.core.ui.SharpFont;
 import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**

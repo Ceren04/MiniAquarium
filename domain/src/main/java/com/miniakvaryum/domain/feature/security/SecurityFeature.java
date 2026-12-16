@@ -62,7 +62,7 @@ public final class SecurityFeature implements DomainFeature {
 
     /**
      * Shape of the save section: {@code { "pin": { ... }, "recovery": { ... } }}; a part that is not
-     * set is left out ({@code {}} while no PIN is set). "recovery" is the secret date (D-140).
+     * set is left out ({@code {}} while no PIN is set). "recovery" is the secret date (D-142).
      */
     private record Section(PinState pin, RecoveryState recovery) {
     }

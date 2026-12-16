@@ -226,22 +226,24 @@ class InventoryServiceTest {
     }
 
     @Test
-    void aFishNeedsAFreePlace() {
+    void aFishSwimsInAFreePlaceAndOtherwiseWaitsInTheBag() {
         giveCoins(1000);
-        AquariumWorld world = session.get(AquariumWorld.class);
 
-        assertThat(inventory.buy("fish.anchovy").status()).isEqualTo(PurchaseStatus.AQUARIUM_FULL);
-        assertThat(world.fish()).hasSize(3);
-        assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000);
+        // Akvaryum dolu (3/3): balık yine alınır, çantada bekler (D-148).
+        assertThat(inventory.buy("fish.anchovy").bought()).isTrue();
+        assertThat(inventory.fishIds()).hasSize(3);
+        assertThat(inventory.restingFishIds()).hasSize(1);
+        assertThat(inventory.fishTypeOf(inventory.restingFishIds().get(0))).isEqualTo(FishType.ANCHOVY);
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000 - 80);
 
         assertThat(inventory.buyCapacity().bought()).isTrue();
         assertThat(inventory.capacity()).isEqualTo(4);
-        assertThat(inventory.buy("fish.anchovy").bought()).isTrue();
+        assertThat(inventory.buy("fish.mackerel").bought()).isTrue();
 
-        assertThat(world.fish()).hasSize(4);
-        assertThat(inventory.fishTypeOf(inventory.allFishIds().get(3))).isEqualTo(FishType.ANCHOVY);
+        assertThat(inventory.fishIds()).hasSize(4);
+        assertThat(inventory.restingFishIds()).hasSize(1);
         assertThat(inventory.aquariumFull()).isTrue();
-        assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000 - 100 - 80);
+        assertThat(wallet.balance(Currency.COIN)).isEqualTo(1000 - 80 - 100 - 80);
     }
 
     @Test
