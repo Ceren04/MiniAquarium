@@ -30,7 +30,8 @@ public final class GamesConfig implements StarRules {
         put(rules, GameId.MATH_CROSSWORD, 1, 3, 1, 4, 2, 6);
         put(rules, GameId.COUNT_THE_FISH, 1, 3, 1, 4, 2, 5);
         put(rules, GameId.SEA_SUMS, 1, 3, 1, 3, 2, 4);
-        put(rules, GameId.FIND_THE_WAY, 1, 3, 1, 4, 2, 5);
+        // Fish rescue (D-139): a mistake is pushing the net into a wall.
+        put(rules, GameId.FIND_THE_WAY, 2, 5, 3, 7, 4, 9);
         put(rules, GameId.WHO_SAYS_THAT, 1, 3, 1, 4, 2, 5);
         put(rules, GameId.HUNGRY_SEA_MONSTERS, 1, 3, 2, 6, 4, 9);
         put(rules, GameId.FISH_HOME, 1, 3, 2, 5, 3, 7);

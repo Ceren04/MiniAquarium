@@ -122,7 +122,7 @@ public final class GamesService {
         return sums;
     }
 
-    /** Makes the maps of "Find the way". */
+    /** Makes the mazes of "Fish rescue" (the game was "Find the way" before D-139). */
     public MazeGenerator mazes() {
         return mazes;
     }

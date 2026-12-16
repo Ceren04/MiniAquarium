@@ -75,12 +75,17 @@ final class Scene extends Group {
         return scene;
     }
 
-    /** Shallow water seen from above (the sand of "Find the way"): sun glitter and a few bubbles. */
+    /** Shallow water seen from above (the sand of "Fish rescue"): sun glitter and a few bubbles. */
     static Scene sand(GamesPictures pictures, BooleanSupplier bedtime) {
         Scene scene = new Scene(pictures, bedtime);
         scene.addActor(new Sparkles(pictures.glow, new Color(1f, 1f, 0.9f, 0.45f), 30, 6f, 9f, 0f, 1f));
         scene.addActor(new Bubbles(pictures.bubble, 6));
         return scene;
+    }
+
+    /** Plain sand with nothing moving on it (the floor of "Fish rescue", D-139). */
+    static Scene plain(GamesPictures pictures, BooleanSupplier bedtime) {
+        return new Scene(pictures, bedtime);
     }
 
     // ------------------------------------------------------------ the three seas

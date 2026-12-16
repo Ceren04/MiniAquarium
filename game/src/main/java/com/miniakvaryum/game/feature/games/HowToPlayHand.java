@@ -130,7 +130,13 @@ final class HowToPlayHand extends Actor {
         float w = handWidth * scale;
         float h = HAND_HEIGHT * scale;
         batch.setColor(1f, 1f, 1f, alpha * parentAlpha);
-        batch.draw(hand, x - w * TIP_X, y - h * TIP_Y, w, h);
+        if (Math.min(from.y, to.y) < LOW) {
+            // Near the bottom edge the hand comes from above (upside down), so it stays on the screen.
+            batch.draw(hand, x - w * (1f - TIP_X), y - h * (1f - TIP_Y), w, h, 0, 0, hand.getWidth(),
+                    hand.getHeight(), true, true);
+        } else {
+            batch.draw(hand, x - w * TIP_X, y - h * TIP_Y, w, h);
+        }
         batch.setColor(1f, 1f, 1f, 1f);
     }
 

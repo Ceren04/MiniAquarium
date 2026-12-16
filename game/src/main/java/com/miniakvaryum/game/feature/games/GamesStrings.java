@@ -30,7 +30,8 @@ final class GamesStrings {
     static final String TIME = "Time %s";
     static final String PLAY_AGAIN = "Play again";
     static final String HINT = "Hint";
-    static final String WHICH_FISH = "Which fish finds the treasure?";
+    static final String RESCUE_HINT = "Catch the fish with the net and bring them to the bowl!";
+    static final String SAVE_ME = "Save me!";
     static final String ERASER = "Eraser";
     static final String CHECK = "Check";
     static final String NO_WRONG_SQUARES = "No wrong squares so far!";
@@ -55,7 +56,7 @@ final class GamesStrings {
             case MATH_CROSSWORD -> "Math crossword";
             case COUNT_THE_FISH -> "Count the fish";
             case SEA_SUMS -> "Sea sums";
-            case FIND_THE_WAY -> "Find the way";
+            case FIND_THE_WAY -> "Fish rescue";
             case WHO_SAYS_THAT -> "Who says that?";
             case HUNGRY_SEA_MONSTERS -> "Hungry sea monsters";
             case FISH_HOME -> "Fish home";
