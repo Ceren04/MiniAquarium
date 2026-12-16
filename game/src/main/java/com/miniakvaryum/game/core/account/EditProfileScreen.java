@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.core.account;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Container;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -34,7 +35,7 @@ final class EditProfileScreen extends AccountScreen {
     private final TextField current;
     private final TextField password;
     private final TextField repeat;
-    private final TextButton showPassword;
+    private final Button showPassword;
     private final TextButton saveNames;
     private final TextButton changePassword;
     private final Label namesStatus;
@@ -78,8 +79,7 @@ final class EditProfileScreen extends AccountScreen {
         Table right = new Table();
         right.add(small(AccountStrings.CURRENT_PASSWORD, HINT)).left().row();
         Table currentRow = new Table();
-        currentRow.add(current).size(FIELD_WIDTH - 110, FIELD_HEIGHT);
-        currentRow.add(showPassword).size(100, FIELD_HEIGHT).padLeft(10);
+        currentRow.add(withEye(current, showPassword)).size(FIELD_WIDTH, FIELD_HEIGHT);
         right.add(currentRow).left().padBottom(UiConfig.GAP).row();
         right.add(small(AccountStrings.NEW_PASSWORD, HINT)).left().row();
         right.add(password).size(FIELD_WIDTH, FIELD_HEIGHT).left().padBottom(UiConfig.GAP).row();

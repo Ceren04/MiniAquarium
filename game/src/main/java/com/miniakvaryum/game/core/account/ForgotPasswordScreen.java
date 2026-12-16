@@ -1,5 +1,6 @@
 package com.miniakvaryum.game.core.account;
 
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -31,7 +32,7 @@ final class ForgotPasswordScreen extends FlowScreen {
     private final Choice[] colors = new Choice[SafetyColor.values().length];
     private final TextField password;
     private final TextField repeat;
-    private final TextButton showPassword;
+    private final Button showPassword;
     private final TextButton save;
     private final Label status;
 
@@ -55,8 +56,7 @@ final class ForgotPasswordScreen extends FlowScreen {
         passwordStep = new Table();
         passwordStep.add(small(AccountStrings.NEW_PASSWORD, HINT)).left().row();
         Table passwordRow = new Table();
-        passwordRow.add(password).size(FIELD_WIDTH, FIELD_HEIGHT);
-        passwordRow.add(showPassword).size(100, FIELD_HEIGHT).padLeft(10);
+        passwordRow.add(withEye(password, showPassword)).size(FIELD_WIDTH, FIELD_HEIGHT);
         passwordStep.add(passwordRow).left().padBottom(UiConfig.GAP).row();
         passwordStep.add(small(AccountStrings.REPEAT_PASSWORD, HINT)).left().row();
         passwordStep.add(repeat).size(FIELD_WIDTH, FIELD_HEIGHT).left().padBottom(UiConfig.GAP * 2).row();

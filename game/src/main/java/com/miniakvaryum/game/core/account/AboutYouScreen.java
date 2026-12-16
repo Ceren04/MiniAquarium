@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.core.account;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -31,7 +32,7 @@ final class AboutYouScreen extends FlowScreen {
     private final TextField username;
     private final TextField password;
     private final TextField repeat;
-    private final TextButton showPassword;
+    private final Button showPassword;
     private final Label firstNameError;
     private final Label lastNameError;
     private final Label usernameError;
@@ -78,8 +79,7 @@ final class AboutYouScreen extends FlowScreen {
 
         Table right = new Table();
         Table passwordRow = new Table();
-        passwordRow.add(password).size(FIELD_WIDTH - 110, FIELD_HEIGHT);
-        passwordRow.add(showPassword).size(100, FIELD_HEIGHT).padLeft(10);
+        passwordRow.add(withEye(password, showPassword)).size(FIELD_WIDTH, FIELD_HEIGHT);
         addField(right, AccountStrings.PASSWORD, passwordRow, passwordError);
         addField(right, AccountStrings.REPEAT_PASSWORD, repeat, repeatError);
         right.add(small(AccountStrings.BIRTHDAY, HINT)).left().row();

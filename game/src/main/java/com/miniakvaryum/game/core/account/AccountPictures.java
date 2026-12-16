@@ -41,6 +41,8 @@ public final class AccountPictures implements Disposable {
     public static final String PHOTO_FILE = "photo.png";
 
     private static final String GLASS_PANEL = "account/glass-panel.png";
+    private static final String EYE_OPEN = "account/eye-open.png";
+    private static final String EYE_CLOSED = "account/eye-closed.png";
 
     private static final Logger LOG = Logger.getLogger(AccountPictures.class.getName());
 
@@ -76,6 +78,15 @@ public final class AccountPictures implements Disposable {
      */
     public Texture glassPanel() {
         return cache.computeIfAbsent("glass-panel", key -> shapes.smoothFileOr(GLASS_PANEL, () -> null));
+    }
+
+    /**
+     * The eye on the show-password button (D-136): closed while the password is hidden, open while
+     * it is shown. Null if the file is missing.
+     */
+    public Texture eye(boolean open) {
+        String path = open ? EYE_OPEN : EYE_CLOSED;
+        return cache.computeIfAbsent(path, key -> shapes.smoothFileOr(path, () -> null));
     }
 
     /** The picture of an account, {@code size} pixels wide and high. */

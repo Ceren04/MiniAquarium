@@ -1,6 +1,7 @@
 package com.miniakvaryum.game.core.account;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -21,7 +22,7 @@ final class DeleteProfileScreen extends AccountScreen {
 
     private final UiContext game;
     private final TextField password;
-    private final TextButton showPassword;
+    private final Button showPassword;
     private final TextButton delete;
     private final Label warning;
     private final Label status;
@@ -42,8 +43,7 @@ final class DeleteProfileScreen extends AccountScreen {
         root.add(small(AccountStrings.DELETE_PROFILE_HOW, HINT)).padBottom(UiConfig.GAP * 2).row();
         Table passwordRow = new Table();
         passwordRow.add(small(AccountStrings.CURRENT_PASSWORD, HINT)).padRight(UiConfig.GAP);
-        passwordRow.add(password).size(FIELD_WIDTH, FIELD_HEIGHT);
-        passwordRow.add(showPassword).size(100, FIELD_HEIGHT).padLeft(10);
+        passwordRow.add(withEye(password, showPassword)).size(FIELD_WIDTH, FIELD_HEIGHT);
         root.add(passwordRow).padBottom(UiConfig.GAP).row();
         root.add(status).height(30).row();
 

@@ -1,10 +1,13 @@
 package com.miniakvaryum.game.core.account;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
@@ -13,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.miniakvaryum.domain.core.account.Account;
@@ -39,6 +43,13 @@ abstract class AccountScreen extends BaseScreen {
         Color.valueOf("1DB9B0"), Color.valueOf("1E88E5"), Color.valueOf("8E24AA"), Color.valueOf("F06292"),
         Color.valueOf("8D6E63"), Color.valueOf("9E9E9E"),
     };
+
+    /** Size of the eye on the show-password button. */
+    private static final float EYE_SIZE = 30f;
+    private static final float EYE_MARGIN = 8f;
+    /** Room for the words "Show" / "Hide" when the eye pictures are missing. */
+    private static final float EYE_WORDS = 90f;
+    private static final float FIELD_EYE_HEIGHT = 36f;
 
     protected final AccountUi ui;
 
@@ -100,29 +111,98 @@ abstract class AccountScreen extends BaseScreen {
         return field;
     }
 
-    /** A small "Show" / "Hide" button that toggles the password mode of the given fields. */
-    TextButton showHide(TextField... fields) {
-        TextButton toggle = new TextButton(AccountStrings.SHOW, skin, UiSkin.SECONDARY);
-        toggle.pad(0, UiConfig.GAP, 0, UiConfig.GAP);
+    /**
+     * The eye that toggles the password mode of the given fields (D-136): a closed eye while the
+     * password is hidden, an open eye while it is shown. It has no button frame; put it into
+     * the first field with {@link #withEye}. Without the eye pictures the words "Show" / "Hide".
+     */
+    Button showHide(TextField... fields) {
+        Texture open = ui.pictures().eye(true);
+        Texture closed = ui.pictures().eye(false);
+        Button toggle;
+        if (open == null || closed == null) {
+            toggle = new TextButton(AccountStrings.SHOW, skin, UiSkin.SECONDARY);
+            toggle.pad(0, UiConfig.GAP, 0, UiConfig.GAP);
+        } else {
+            ImageButton.ImageButtonStyle style = new ImageButton.ImageButtonStyle();
+            style.imageUp = new TextureRegionDrawable(closed);
+            ImageButton eye = new ImageButton(style);
+            eye.getImageCell().size(EYE_SIZE);
+            eye.setUserObject(new Texture[] {open, closed});
+            toggle = eye;
+        }
         toggle.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
+                // Nothing typed yet: there is nothing to show, the eye stays closed (D-136).
+                if (allEmpty(fields)) {
+                    return;
+                }
                 boolean hidden = fields[0].isPasswordMode();
                 for (TextField field : fields) {
                     field.setPasswordMode(!hidden);
                 }
-                toggle.setText(hidden ? AccountStrings.HIDE : AccountStrings.SHOW);
+                showAsHidden(toggle, !hidden);
             }
         });
+        // Emptied again: hide again, so the next password starts hidden.
+        for (TextField field : fields) {
+            field.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    if (allEmpty(fields) && !fields[0].isPasswordMode()) {
+                        hide(toggle, fields);
+                    }
+                }
+            });
+        }
         return toggle;
     }
 
-    /** Resets a "Show" / "Hide" button and its fields to hidden. */
-    static void hide(TextButton toggle, TextField... fields) {
+    /**
+     * A password field with its eye at the right end, inside the field (D-136); the typed text
+     * stops before the eye.
+     */
+    Actor withEye(TextField field, Button eye) {
+        float room = eye instanceof ImageButton ? EYE_SIZE + EYE_MARGIN * 2 : EYE_WORDS;
+        TextField.TextFieldStyle style = new TextField.TextFieldStyle(field.getStyle());
+        style.background = RoomForEye.of(style.background, room);
+        style.focusedBackground = RoomForEye.of(style.focusedBackground, room);
+        style.disabledBackground = RoomForEye.of(style.disabledBackground, room);
+        field.setStyle(style);
+        Table end = new Table();
+        end.add(eye).size(room - EYE_MARGIN, eye instanceof ImageButton ? EYE_SIZE + EYE_MARGIN : FIELD_EYE_HEIGHT)
+                .expand().right().padRight(EYE_MARGIN);
+        Stack stack = new Stack();
+        stack.add(field);
+        stack.add(end);
+        return stack;
+    }
+
+    private static boolean allEmpty(TextField... fields) {
+        for (TextField field : fields) {
+            if (!field.getText().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Resets a show-password button and its fields to hidden. */
+    static void hide(Button toggle, TextField... fields) {
         for (TextField field : fields) {
             field.setPasswordMode(true);
         }
-        toggle.setText(AccountStrings.SHOW);
+        showAsHidden(toggle, true);
+    }
+
+    /** The closed eye (or "Show") while hidden, the open eye (or "Hide") while shown. */
+    private static void showAsHidden(Button toggle, boolean hidden) {
+        if (toggle instanceof TextButton text) {
+            text.setText(hidden ? AccountStrings.SHOW : AccountStrings.HIDE);
+        } else if (toggle instanceof ImageButton eye && eye.getUserObject() instanceof Texture[] eyes) {
+            eye.getStyle().imageUp = new TextureRegionDrawable(hidden ? eyes[1] : eyes[0]);
+        }
     }
 
     /** Enables or disables a button; the skin draws the disabled look. */

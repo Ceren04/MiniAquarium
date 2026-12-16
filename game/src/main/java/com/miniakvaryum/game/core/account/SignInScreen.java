@@ -1,21 +1,22 @@
 package com.miniakvaryum.game.core.account;
 
-import com.miniakvaryum.game.core.ui.UiSkin;
-import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.miniakvaryum.domain.core.account.Account;
 import com.miniakvaryum.domain.core.account.SignInResult;
 import com.miniakvaryum.game.core.ui.UiConfig;
+import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
 
 /**
@@ -32,7 +33,7 @@ final class SignInScreen extends FlowScreen {
     private final Table accountRow = new Table();
     private final TextField username;
     private final TextField password;
-    private final TextButton showPassword;
+    private final Button showPassword;
     private final TextButton remember;
     private final Label status;
     /** Remaining lock time counted down with the frame time; 0 when not locked. */
@@ -59,8 +60,7 @@ final class SignInScreen extends FlowScreen {
         form.add(username).size(FIELD_WIDTH, FIELD_HEIGHT).left().padBottom(UiConfig.GAP).row();
         form.add(small(AccountStrings.PASSWORD, HINT)).left().row();
         Table passwordRow = new Table();
-        passwordRow.add(password).size(FIELD_WIDTH, FIELD_HEIGHT);
-        passwordRow.add(showPassword).size(100, FIELD_HEIGHT).padLeft(10);
+        passwordRow.add(withEye(password, showPassword)).size(FIELD_WIDTH, FIELD_HEIGHT);
         form.add(passwordRow).left().row();
         form.add(status).left().height(30).row();
         form.add(remember).size(WIDE_BUTTON * 1.5f, UiConfig.MIN_TOUCH_SIZE).left().padBottom(UiConfig.GAP).row();
