@@ -153,13 +153,9 @@ final class InventoryScreen extends BaseScreen {
         // Geri, iki kapılı giriş ekranına döner.
         header.add(button(InventoryStrings.BACK, UiSkin.SECONDARY, () -> ui.nav().show(InventoryGameFeature.SCREEN)))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE).left();
-        // Dükkânda tabela yerine kapıdaki gibi düz beyaz "Shop" yazısı; envanterde başlık yok,
-        // sırt çantası ne olduğunu söyler.
-        if (mode == Mode.SHOP) {
-            header.add(new Label(InventoryStrings.SHOP, skin, UiSkin.TITLE_LIGHT)).expandX();
-        } else {
-            header.add().expandX();
-        }
+        // Başlık yok: dükkânda tezgâhın "SHOP" tabelası, envanterde sırt çantası ne olduğunu söyler.
+        // Tabelasız tezgâh sadece kapıdaki küçük resimde (D-139).
+        header.add().expandX();
         // The balance as the coin picture and a number (D-111).
         coins = new Amount(skin, ui.shapes(), Amount.Kind.COIN, () -> String.valueOf(wallet.balance(Currency.COIN)),
                 HEADER_ICON);
@@ -202,7 +198,7 @@ final class InventoryScreen extends BaseScreen {
             content.add(scroll).width(listWidth).growY();
             content.pad(ShopStall.CONTENT_TOP, ShopStall.CONTENT_SIDE, ShopStall.CONTENT_BOTTOM,
                     ShopStall.CONTENT_SIDE);
-            Stack stall = new Stack(new ShopStall(skin, ui.shapes(), pictures, false), content);
+            Stack stall = new Stack(new ShopStall(skin, ui.shapes(), pictures, true), content);
             // Tezgâh kartların genişliği kadar olur, pencere genişlese de yayılmaz; yanlarda akvaryum görünür.
             float stallWidth = listWidth + ShopStall.CONTENT_SIDE * 2 + UiConfig.GAP * 2;
             root.add(stall).width(stallWidth).growY().padTop(UiConfig.GAP * 2.5f);

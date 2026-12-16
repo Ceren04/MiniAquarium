@@ -21,6 +21,16 @@ final class SecurityStrings {
     /** Use with String.format: seconds until the lock ends. */
     static final String LOCKED = "Locked, %d seconds left";
 
+    /** Forgotten PIN (D-140). */
+    static final String FORGOT_PIN = "Forgot PIN?";
+    static final String BACK_TO_PIN = "Back to PIN";
+    static final String SET_DATE = "Choose a secret date to reset your PIN";
+    static final String ENTER_DATE = "Enter your secret date to reset your PIN";
+    static final String NEW_PIN = "Choose a new PIN";
+    static final String NOT_A_DATE = "Not a real date. Type it as DD/MM/YYYY";
+    static final String DATE_SAVED = "Remember this date: it resets a forgotten PIN.";
+    static final String NEW_PIN_SAVED = "New PIN saved";
+
     /** What the treasure chest behind the PIN gate says; one is picked each time the gate opens. */
     static final List<String> KEEP_OUT = List.of(
             "I can see you, kid!",

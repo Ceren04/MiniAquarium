@@ -1,5 +1,6 @@
 package com.miniakvaryum.domain.feature.security.api;
 
+import java.time.LocalDate;
 import java.util.Objects;
 
 /**
@@ -32,6 +33,17 @@ public final class ParentSession {
         VerifyResult result = pins.verify(pin);
         unlocked = result.status() == VerifyStatus.OK;
         return result;
+    }
+
+    /**
+     * Parent only. Sets or replaces the secret date for a forgotten PIN (D-140).
+     *
+     * @throws ParentAccessException if the parent area is locked
+     * @throws IllegalStateException if no PIN is set
+     */
+    public void setRecovery(LocalDate date) {
+        requireUnlocked();
+        pins.setRecovery(date);
     }
 
     /** Returns true while the parent area is open. */
