@@ -120,6 +120,23 @@ class AquariumFeatureTest {
                 .containsExactly(FishType.BLUE, FishType.SALMON, FishType.KOI);
     }
 
+    @Test
+    void aNameGivenToAFishSurvivesARestartAlsoWhileItRests() {
+        GameSession session = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+        AquariumWorld world = session.get(AquariumWorld.class);
+        world.restFish("id-2");
+
+        assertThat(world.renameFish("id-1", " Nemo ")).isTrue();
+        assertThat(world.renameFish("id-2", "Dory")).isTrue();
+        assertThat(world.renameFish("id-2", "Dory")).isFalse();
+        assertThat(world.renameFish("nobody", "Bob")).isFalse();
+        session.saveNow();
+
+        AquariumWorld reloaded = start(0.5, 0.5, 0.5, 0.5, 0.5, 0.5).get(AquariumWorld.class);
+
+        assertThat(reloaded.allFish()).extracting(FishEntity::name).containsExactly("Nemo", "Dory", null);
+    }
+
     /** Enough random values for the fish to pick their next actions in a few frames. */
     private void scriptFishChoices() {
         for (int i = 0; i < 60; i++) {

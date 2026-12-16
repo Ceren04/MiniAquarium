@@ -18,7 +18,9 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
+import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishType;
+import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.economy.api.Currency;
 import com.miniakvaryum.domain.feature.economy.api.Wallet;
 import com.miniakvaryum.domain.feature.inventory.api.CatalogItem;
@@ -118,6 +120,7 @@ final class InventoryScreen extends BaseScreen {
     private final InventoryPictures pictures;
     private Texture lockedTrophy;
     private final InventoryService inventory;
+    private final AquariumWorld world;
     private final Wallet wallet;
 
     private final Amount coins;
@@ -143,6 +146,7 @@ final class InventoryScreen extends BaseScreen {
         this.cardWidth = mode == Mode.SHOP ? SHOP_CARD_WIDTH : BAG_CARD_WIDTH;
         this.pictures = pictures;
         this.inventory = ui.session().get(InventoryService.class);
+        this.world = ui.session().get(AquariumWorld.class);
         this.wallet = ui.session().get(Wallet.class);
         sounds.preload("ui/win");
 
@@ -807,7 +811,18 @@ final class InventoryScreen extends BaseScreen {
         cardCount++;
     }
 
-    private static String fishName(int index) {
-        return String.format(InventoryStrings.FISH_NAME, index + 1);
+    /**
+     * The name the child gave the fish (D-140), or "Fish 2" by its place in the fixed order. The
+     * fish is found by its id, so the name stays right even if the two lists differ.
+     */
+    private String fishName(int index) {
+        List<String> ids = inventory.allFishIds();
+        String fishId = index >= 0 && index < ids.size() ? ids.get(index) : null;
+        String given = world.allFish().stream()
+                .filter(fish -> fish.id().equals(fishId))
+                .map(FishEntity::name)
+                .filter(name -> name != null)
+                .findFirst().orElse(null);
+        return given != null ? given : String.format(InventoryStrings.FISH_NAME, index + 1);
     }
 }
