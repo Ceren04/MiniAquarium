@@ -3,10 +3,13 @@ package com.miniakvaryum.game.feature.aquarium;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.miniakvaryum.domain.core.util.Vec2;
@@ -15,21 +18,26 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.mood.api.MoodService;
 import com.miniakvaryum.game.core.ui.UiSkin;
 import com.miniakvaryum.game.core.ui.UiTheme;
+import java.util.Objects;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 /**
- * The info card of one fish (D-097, D-098): shown only after a tap on that fish, it floats next to it
- * and follows it. It is small and shows everything as bars, so a child who cannot read numbers yet
+ * The info card of one fish (D-097, D-098): shown only after a tap on that fish, it opens next to it
+ * and then stays where it is, so its buttons hold still under a small finger (D-140). It is small and shows everything as bars, so a child who cannot read numbers yet
  * still sees it: the mood (the score that combines the fish's own hunger and the dirt of the
  * aquarium), how full this fish is (D-101: full when just fed, empty after 24 h without food), and how good
  * the water is. Each bar is green, yellow or red,
  * and its percentage stands next to it.
  *
- * <p>It is a world layer in front of the dirt and is not touchable: a tap on it falls through to the
- * aquarium, which closes it.
+ * <p>Under the bars there are two buttons (D-140): "Name" opens the naming screen and "Into the bag"
+ * lets the fish rest in the inventory (only when the inventory is installed).
+ *
+ * <p>It is a world layer in front of the dirt. World layers are never touched directly: the
+ * aquarium's tap handler asks {@link #buttonAt} whether a tap hit one of the buttons; any other tap
+ * on the card falls through to the aquarium, which closes it.
  */
 final class FishInfoPanel extends Table {
 
@@ -43,6 +51,14 @@ final class FishInfoPanel extends Table {
     private static final Color GOOD = UiTheme.SUCCESS;
     private static final Color OK = UiTheme.REWARD;
     private static final Color BAD = Color.valueOf("F07C6C");
+    private static final float BUTTON_HEIGHT = 44f;
+    private static final float BUTTON_TEXT_SCALE = 0.72f;
+
+    /** What a tap on one of the card's buttons asks for. */
+    enum CardButton {
+        NAME,
+        BAG
+    }
 
     private final MoodService moods;
     private final WorldConfig world;
@@ -53,6 +69,10 @@ final class FishInfoPanel extends Table {
     private final Label moodNumber;
     private final Label fullnessNumber;
     private final Label waterNumber;
+    private final Table buttons = new Table();
+    private final TextButton nameButton;
+    /** Null when there is no inventory to rest in. */
+    private final TextButton bagButton;
 
     private FishEntity fish;
 
@@ -62,13 +82,15 @@ final class FishInfoPanel extends Table {
     private int shownMood = -1;
     private int shownFullness = -1;
     private int shownWater = -1;
+    private String shownName;
 
     /**
      * @param levels level of a fish
      * @param names  the name shown for a fish ("Fish 1" without a name)
+     * @param canRest whether the "Into the bag" button is shown
      */
     FishInfoPanel(Skin skin, MoodService moods, WorldConfig world, ToIntFunction<FishEntity> levels,
-            Function<FishEntity, String> names) {
+            Function<FishEntity, String> names, boolean canRest) {
         this.moods = moods;
         this.world = world;
         this.levels = levels;
@@ -89,6 +111,47 @@ final class FishInfoPanel extends Table {
         addRow(skin, AquariumStrings.MOOD, this::moodRatio, this::moodColor, moodNumber);
         addRow(skin, AquariumStrings.FULLNESS, this::fullnessRatio, this::fullnessColor, fullnessNumber);
         addRow(skin, AquariumStrings.WATER, this::waterRatio, this::waterColor, waterNumber);
+
+        nameButton = smallButton(skin, AquariumStrings.NAME_BUTTON, UiSkin.SECONDARY);
+        buttons.add(nameButton).height(BUTTON_HEIGHT).growX();
+        bagButton = canRest ? smallButton(skin, AquariumStrings.BAG_BUTTON, "default") : null;
+        if (bagButton != null) {
+            buttons.add(bagButton).height(BUTTON_HEIGHT).growX().padLeft(6);
+        }
+        add(buttons).colspan(3).growX().padTop(8).row();
+    }
+
+    private static TextButton smallButton(Skin skin, String text, String style) {
+        TextButton button = new TextButton(text, skin, style);
+        Label label = button.getLabel();
+        label.setFontScale(label.getStyle().font.getScaleX() * BUTTON_TEXT_SCALE);
+        button.pad(0, 10, 0, 10);
+        button.setTouchable(Touchable.disabled);
+        return button;
+    }
+
+    /**
+     * The button under a tap, or null. The point is in world units, like the card's position.
+     */
+    CardButton buttonAt(float x, float y) {
+        if (fish == null || !isVisible()) {
+            return null;
+        }
+        float localX = x - getX();
+        float localY = y - getY();
+        if (inside(nameButton, localX, localY)) {
+            return CardButton.NAME;
+        }
+        if (bagButton != null && inside(bagButton, localX, localY)) {
+            return CardButton.BAG;
+        }
+        return null;
+    }
+
+    private boolean inside(Actor button, float localX, float localY) {
+        Vector2 corner = button.localToActorCoordinates(this, new Vector2(0, 0));
+        return localX >= corner.x && localX < corner.x + button.getWidth()
+                && localY >= corner.y && localY < corner.y + button.getHeight();
     }
 
     private void addRow(Skin skin, String name, DoubleSupplier ratio, Supplier<Color> color, Label number) {
@@ -104,9 +167,10 @@ final class FishInfoPanel extends Table {
         shownMood = -1;
         shownFullness = -1;
         shownWater = -1;
+        shownName = null;
         refresh();
         setVisible(true);
-        follow();
+        placeNextToFish();
     }
 
     void hide() {
@@ -124,7 +188,6 @@ final class FishInfoPanel extends Table {
         super.act(delta);
         if (fish != null) {
             refresh();
-            follow();
         }
     }
 
@@ -132,9 +195,11 @@ final class FishInfoPanel extends Table {
     private void refresh() {
         boolean changed = false;
         int level = levels.applyAsInt(fish);
-        if (level != shownLevel) {
+        String name = names.apply(fish);
+        if (level != shownLevel || !Objects.equals(name, shownName)) {
             shownLevel = level;
-            title.setText(String.format(AquariumStrings.CARD_TITLE, names.apply(fish), level));
+            shownName = name;
+            title.setText(String.format(AquariumStrings.CARD_TITLE, name, level));
             changed = true;
         }
         int mood = FishInfoMath.percent(moodRatio());
@@ -160,7 +225,8 @@ final class FishInfoPanel extends Table {
         }
     }
 
-    private void follow() {
+    /** Places the card next to the fish, where it was when the card opened. */
+    private void placeNextToFish() {
         Vec2 at = fish.state().position();
         float size = FishAnimationMath.levelScale(levels.applyAsInt(fish));
         FishInfoMath.Spot spot = FishInfoMath.place(at.x(), at.y(), size, getWidth(), getHeight(),

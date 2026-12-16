@@ -6,13 +6,13 @@ import java.util.Objects;
 /**
  * One fish: its saved facts (id, name, feed count, age) plus its runtime {@link FishState}.
  *
- * <p>The facts change only through the two methods {@link #recordFeeding()} and
- * {@link #addAquariumMillis(long)}.
+ * <p>The facts change only through {@link #recordFeeding()}, {@link #addAquariumMillis(long)},
+ * {@link #setFishType(FishType)} and {@link #rename(String)}.
  */
 public final class FishEntity {
 
     private final String id;
-    private final String name;
+    private String name;
     private int feedCount;
     private long aquariumMillis;
     private FishType fishType;
@@ -59,6 +59,20 @@ public final class FishEntity {
     /** Makes this fish another kind of fish; nothing else about it changes. */
     public void setFishType(FishType fishType) {
         this.fishType = Objects.requireNonNull(fishType, "fishType");
+    }
+
+    /**
+     * Gives the fish a name (D-140), cleaned by {@link FishNames#clean}; an empty name removes it.
+     *
+     * @return true if the name changed
+     */
+    public boolean rename(String typed) {
+        String cleaned = FishNames.clean(typed);
+        if (Objects.equals(cleaned, name)) {
+            return false;
+        }
+        name = cleaned;
+        return true;
     }
 
     /** Runtime state: position, action, facing. */

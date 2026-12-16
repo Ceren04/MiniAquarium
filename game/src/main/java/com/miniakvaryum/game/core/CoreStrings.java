@@ -12,6 +12,9 @@ public final class CoreStrings {
     /** Label of the button that leads back to the main screen. */
     public static final String BACK = "Back";
 
+    /** The button that opens the list of the other buttons on the main screen (D-140). */
+    public static final String MENU = "Menu";
+
     /** Shown when the player triggers something whose rules are not written yet. */
     public static final String NOT_IMPLEMENTED = "Not implemented yet";
 

@@ -9,6 +9,8 @@ import com.miniakvaryum.domain.feature.aquarium.api.fish.FishEntity;
 import com.miniakvaryum.domain.feature.aquarium.api.fish.FishLeveledUp;
 import com.miniakvaryum.domain.feature.aquarium.api.world.AquariumWorld;
 import com.miniakvaryum.domain.feature.dirt.api.DirtService;
+import com.miniakvaryum.domain.feature.inventory.api.InventoryService;
+import com.miniakvaryum.domain.feature.inventory.api.MoveResult;
 import com.miniakvaryum.domain.feature.mood.api.Mood;
 import com.miniakvaryum.domain.feature.mood.api.MoodService;
 import com.miniakvaryum.game.core.GameFeature;
@@ -30,10 +32,13 @@ public final class AquariumGameFeature implements GameFeature {
     private static final int TAP_BUBBLES_MIN = 3;
     private static final int TAP_BUBBLES_MAX = 5;
     private static final float LEVEL_UP_MESSAGE_SECONDS = 3f;
+    private static final float BAG_MESSAGE_SECONDS = 2.5f;
     /** In front of the dirt on the glass (20). */
     private static final int INFO_CARD_Z = 30;
 
     private boolean feedMode;
+    /** The fish the naming screen is for (D-140). */
+    private FishEntity naming;
 
     @Override
     public String id() {
@@ -61,8 +66,12 @@ public final class AquariumGameFeature implements GameFeature {
         ui.main().addWorldLayer(10, new FishGroup(world, moods, textures, ui.main().fishHeads()));
         // The info card of one fish, only when the mood feature is there (D-097).
         Optional<MoodService> moodService = ui.session().find(MoodService.class);
+        // "Into the bag" needs the inventory, which decides whether a fish may rest (D-090, D-140).
+        Optional<InventoryService> inventory = ui.session().find(InventoryService.class);
         Optional<FishInfoPanel> card = moodService.map(service -> new FishInfoPanel(ui.skin(), service, size,
-                world::levelOf, fish -> nameOf(world, fish.id())));
+                world::levelOf, fish -> nameOf(world, fish.id()), inventory.isPresent()));
+        ui.nav().register(FishNameScreen.ID, () -> new FishNameScreen(ui, () -> naming,
+                fish -> numberName(world, fish.id())));
         card.ifPresent(panel -> ui.main().addWorldLayer(INFO_CARD_Z, panel));
         Optional<DirtService> dirt = ui.session().find(DirtService.class);
         ui.session().events().subscribe(FishLeveledUp.class, e -> ui.main().showMessage(
@@ -74,6 +83,12 @@ public final class AquariumGameFeature implements GameFeature {
         });
         ui.main().addWorldTapHandler((x, y) -> {
             if (!feedMode) {
+                // The card is in front of the dirt, so its buttons come first.
+                FishInfoPanel.CardButton pressed = card.map(panel -> panel.buttonAt(x, y)).orElse(null);
+                if (pressed != null) {
+                    useCardButton(ui, world, card.get(), inventory, pressed);
+                    return true;
+                }
                 boolean onDirt = dirt.isPresent() && dirt.get().hasSpotAt(x, y);
                 if (card.isPresent() && tapOnFishCard(card.get(), world, onDirt, x, y)) {
                     return true; // a tap on a fish opens (or closes) its card, without bubbles
@@ -94,6 +109,31 @@ public final class AquariumGameFeature implements GameFeature {
         });
 
         ui.main().addDebugLine(() -> "Fish: " + world.fish().size() + ", pellets: " + world.food().pellets().size());
+    }
+
+    /** "Name" opens the naming screen; "Into the bag" lets the fish rest if it may (D-140). */
+    private void useCardButton(UiContext ui, AquariumWorld world, FishInfoPanel card,
+            Optional<InventoryService> inventory, FishInfoPanel.CardButton pressed) {
+        FishEntity fish = card.shownFish();
+        switch (pressed) {
+            case NAME -> {
+                naming = fish;
+                ui.nav().show(FishNameScreen.ID);
+            }
+            case BAG -> {
+                if (inventory.isEmpty() || !inventory.get().fishIds().contains(fish.id())) {
+                    card.hide();
+                    return;
+                }
+                if (inventory.get().putInBag(fish.id()) == MoveResult.LAST_FISH) {
+                    ui.main().showMessage(AquariumStrings.LAST_FISH, BAG_MESSAGE_SECONDS);
+                    return;
+                }
+                card.hide();
+                ui.main().showMessage(String.format(AquariumStrings.IN_THE_BAG, nameOf(world, fish.id())),
+                        BAG_MESSAGE_SECONDS);
+            }
+        }
     }
 
     /**
@@ -165,13 +205,22 @@ public final class AquariumGameFeature implements GameFeature {
 
     /** The fish's name, or "Fish 1", "Fish 2" ... by its place in the aquarium, like the profile. */
     private static String nameOf(AquariumWorld world, String fishId) {
-        // "Fish 2" is the number in the fixed order of all fish, swimming or resting (D-090), like
-        // in the inventory, so a name does not change when another fish rests.
+        for (FishEntity fish : world.allFish()) {
+            if (fish.id().equals(fishId) && fish.name() != null && !fish.name().isBlank()) {
+                return fish.name();
+            }
+        }
+        return numberName(world, fishId);
+    }
+
+    /**
+     * "Fish 2": the number in the fixed order of all fish, swimming or resting (D-090), like in the
+     * inventory, so it does not change when another fish rests.
+     */
+    private static String numberName(AquariumWorld world, String fishId) {
         for (int i = 0; i < world.allFish().size(); i++) {
-            FishEntity fish = world.allFish().get(i);
-            if (fish.id().equals(fishId)) {
-                String name = fish.toData().name();
-                return name != null && !name.isBlank() ? name : String.format(AquariumStrings.FISH_NUMBER, i + 1);
+            if (world.allFish().get(i).id().equals(fishId)) {
+                return String.format(AquariumStrings.FISH_NUMBER, i + 1);
             }
         }
         return String.format(AquariumStrings.FISH_NUMBER, 0);

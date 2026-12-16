@@ -15,6 +15,18 @@ final class AquariumStrings {
     /** How full the fish is (the opposite of hungry), easier for children to read (D-101). */
     static final String FULLNESS = "Fullness";
     static final String WATER = "Water";
+    static final String NAME_BUTTON = "Name";
+    static final String BAG_BUTTON = "Into the bag";
+
+    // After "Into the bag" on the card (D-140)
+    static final String IN_THE_BAG = "%s is resting in the bag.";
+    static final String LAST_FISH = "One fish must stay in the aquarium!";
+
+    // The naming screen (FishNameScreen, D-140)
+    static final String NAME_TITLE = "Name your fish";
+    static final String NAME_HINT = "Up to %d letters. Leave it empty for \"%s\".";
+    static final String NAME_SAVE = "Save";
+    static final String NAME_BACK = "Back";
 
     private AquariumStrings() {
     }

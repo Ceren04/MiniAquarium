@@ -13,9 +13,10 @@ import java.util.function.Supplier;
  *
  * <pre>
  *  +--------------------------------------------------------------+
- *  | status  status            [toggle] [button] [button]         |  top bar
+ *  | status  status                       [toggle] [= Menu]       |  top bar
  *  +--------------------------------------------------------------+
- *  |                                                              |
+ *  |                                                  | button  | |  the menu, open after
+ *  |                                                  | button  | |  a tap on "Menu" (D-140)
  *  |                    world layers (by z)                       |  taps and drags go to
  *  |                                                              |  the World...Handlers
  *  +--------------------------------------------------------------+
@@ -48,14 +49,15 @@ public interface MainLayout {
     void addStatusWidget(Actor widget);
 
     /**
-     * Adds a button to the top bar.
+     * Adds a button to the menu: the list that opens under the "Menu" button at the right end of
+     * the top bar (D-140). The menu closes when one of its buttons is used.
      *
      * @return the button, in case the feature wants to change its label later
      */
     TextButton addButton(String label, Runnable onClick);
 
     /**
-     * Adds a button with a picture instead of a text to the top bar, for children who cannot read
+     * Adds a button with a picture instead of a text to the menu, for children who cannot read
      * yet (for example the games fish). The picture keeps its proportions.
      *
      * @param height height of the picture inside the button
@@ -63,7 +65,8 @@ public interface MainLayout {
     Button addPictureButton(Texture picture, float height, Runnable onClick);
 
     /**
-     * Adds a button that stays highlighted while switched on, for example "feed mode".
+     * Adds a button that stays highlighted while switched on, for example "feed mode". Toggles stay
+     * in the top bar itself, in front of the "Menu" button, so they are one tap away.
      *
      * @param onToggle receives the new state after every click
      */

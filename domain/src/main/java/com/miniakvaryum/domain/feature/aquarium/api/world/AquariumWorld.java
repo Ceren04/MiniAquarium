@@ -218,6 +218,22 @@ public final class AquariumWorld {
         return false;
     }
 
+    /**
+     * Gives a fish, swimming or resting, a name the child typed (D-140). The name is cleaned by
+     * {@code FishNames.clean}; an empty one removes the name. The change is saved with the next save;
+     * call {@code requestSave} for an immediate one.
+     *
+     * @return true if the fish exists and its name changed
+     */
+    public boolean renameFish(String fishId, String typed) {
+        for (FishEntity one : all) {
+            if (one.id().equals(fishId)) {
+                return one.rename(typed);
+            }
+        }
+        return false;
+    }
+
     /** Returns the bubbles in the water (the renderer reads them every frame). */
     public BubbleField bubbles() {
         return bubbles;
