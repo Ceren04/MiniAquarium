@@ -21,7 +21,7 @@ final class SecurityStrings {
     /** Use with String.format: seconds until the lock ends. */
     static final String LOCKED = "Locked, %d seconds left";
 
-    /** Forgotten PIN (D-140). */
+    /** Forgotten PIN (D-142). */
     static final String FORGOT_PIN = "Forgot PIN?";
     static final String BACK_TO_PIN = "Back to PIN";
     static final String SET_DATE = "Choose a secret date to reset your PIN";

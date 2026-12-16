@@ -1,4 +1,4 @@
-package com.miniakvaryum.game.feature.trophies;
+package com.miniakvaryum.game.core.ui;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -7,9 +7,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup;
 
 /**
  * A closed present made of two pictures, the open box and its lid, so the lid can fly off when
- * the present opens. The lid is a bit wider than the box, like a real lid.
+ * the present opens. The lid is a bit wider than the box, like a real lid. Used by the trophy road
+ * and by the surprise boxes of the shop (D-147).
  */
-final class GiftPicture extends WidgetGroup {
+public final class GiftPicture extends WidgetGroup {
 
     /** Where the lid's bottom edge sits, as a part of the box height measured from the top. */
     private static final float LID_COVERS = 0.36f;
@@ -20,7 +21,7 @@ final class GiftPicture extends WidgetGroup {
     private final float lidRatio;
     private final float lidWidthFactor;
 
-    GiftPicture(Texture openBox, Texture lidTexture) {
+    public GiftPicture(Texture openBox, Texture lidTexture) {
         this.box = new Image(openBox);
         this.lid = new Image(lidTexture);
         this.boxRatio = openBox.getHeight() / (float) openBox.getWidth();
@@ -32,17 +33,17 @@ final class GiftPicture extends WidgetGroup {
     }
 
     /** The lid, to animate it. */
-    Image lid() {
+    public Image lid() {
         return lid;
     }
 
     /** The box, to animate it. */
-    Image box() {
+    public Image box() {
         return box;
     }
 
     /** Height of the whole present for a given width. */
-    float heightFor(float width) {
+    public float heightFor(float width) {
         float boxHeight = width * boxRatio;
         return boxHeight * (1f - LID_COVERS) + width * lidWidthFactor * lidRatio;
     }

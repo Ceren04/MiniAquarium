@@ -36,7 +36,7 @@ public final class ParentSession {
     }
 
     /**
-     * Parent only. Sets or replaces the secret date for a forgotten PIN (D-140).
+     * Parent only. Sets or replaces the secret date for a forgotten PIN (D-142).
      *
      * @throws ParentAccessException if the parent area is locked
      * @throws IllegalStateException if no PIN is set

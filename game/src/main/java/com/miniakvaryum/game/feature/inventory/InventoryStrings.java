@@ -30,6 +30,20 @@ final class InventoryStrings {
     static final String TROPHY_ONLY = "Trophy road";
     /** Use with String.format: item name, price. */
     static final String CONFIRM = "Buy %s for %d coins?";
+    /** Surprise boxes (D-145). */
+    static final String SURPRISE_FISH = "Surprise Fish";
+    static final String SURPRISE_ACCESSORY = "Surprise Accessory";
+    static final String SURPRISE_DECORATION = "Surprise Decoration";
+    static final String SURPRISE_INFO = "What is inside?";
+    static final String TAP_THE_BOX = "Tap the box 3 times!";
+    static final String MORE_TAPS = "%d more taps!";
+    static final String ONE_MORE_TAP = "One more tap!";
+    static final String YOU_GOT = "You got %s!";
+    static final String NICE = "Nice!";
+    static final String CHANCES_TITLE = "%s: what can be inside";
+    static final String CHANCE = "%s %%";
+    static final String CLOSE = "Close";
+    static final String NO_ACCESSORY_LEFT = "You have every accessory once for every fish place";
     static final String YES = "Yes";
     static final String NO = "No";
     /** Use with String.format: item name. */
@@ -37,6 +51,9 @@ final class InventoryStrings {
     /** Use with String.format: coins missing. */
     static final String MISSING = "You need %d more coins";
     static final String FULL = "The aquarium is full. Buy a new place first!";
+    /** A bought fish (D-148): it swims if a place was free, otherwise it waits in the bag. */
+    static final String FISH_ADDED = "Super! Your new fish %s was added to your aquarium.";
+    static final String FISH_TO_BAG = "Super! You got %s. The aquarium is full, so it waits in your bag.";
     static final String ALREADY_OWNED = "You already have it";
     /** Shop: there is already one of this accessory for every fish place (D-123). */
     static final String ACCESSORY_LIMIT = "You have one for every fish place";

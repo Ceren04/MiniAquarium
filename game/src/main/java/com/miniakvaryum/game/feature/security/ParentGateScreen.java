@@ -55,7 +55,7 @@ import java.util.List;
  *   <li>A wrong PIN shows the attempts left; a lockout shows the remaining seconds and counts
  *       down with game time.</li>
  *   <li>A correct PIN opens the screen whose id was passed in. Without a secret date yet (new
- *       game, or a save from before D-140) the parent first chooses one, typed as DD/MM/YYYY.</li>
+ *       game, or a save from before D-142) the parent first chooses one, typed as DD/MM/YYYY.</li>
  *   <li>"Forgot PIN?" (top right, only when a secret date exists) asks for the secret date; the
  *       right date lets the parent choose a new PIN twice, a wrong one locks for 30 seconds.</li>
  * </ul>
@@ -122,7 +122,7 @@ final class ParentGateScreen extends BaseScreen {
     private final Label prompt;
     private final Label status;
     private final Image[] dots;
-    /** The PIN slots, or in their place the typed date "21.06.20__" (D-140). */
+    /** The PIN slots, or in their place the typed date "21.06.20__" (D-142). */
     private final Table pinSlots;
     private final Table dateBox;
     private final Label[] dateDigits;
@@ -161,7 +161,7 @@ final class ParentGateScreen extends BaseScreen {
         top.add(button(CoreStrings.BACK, UiSkin.SECONDARY, ui.nav()::showMain))
                 .minSize(UiConfig.MIN_TOUCH_SIZE * 2, UiConfig.MIN_TOUCH_SIZE);
         top.add().expandX();
-        // "Forgot PIN?" sağ üstte; tarih sorulurken "Back to PIN" olur (D-140).
+        // "Forgot PIN?" sağ üstte; tarih sorulurken "Back to PIN" olur (D-142).
         forgot = button(SecurityStrings.FORGOT_PIN, UiSkin.SECONDARY, () -> guarded(this::toggleRecover));
         top.add(forgot).minSize(UiConfig.MIN_TOUCH_SIZE * 3, UiConfig.MIN_TOUCH_SIZE).top();
 
@@ -549,7 +549,7 @@ final class ParentGateScreen extends BaseScreen {
             case OK -> {
                 status.setText("");
                 if (!pins.hasRecovery()) {
-                    // Gizli tarih henüz yok (yeni oyun ya da eski kayıt): önce o sorulur (D-140).
+                    // Gizli tarih henüz yok (yeni oyun ya da eski kayıt): önce o sorulur (D-142).
                     mode = Mode.SET_DATE;
                     refreshPrompt();
                     return;

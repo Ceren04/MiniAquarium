@@ -11,7 +11,6 @@ final class TasksStrings {
     static final String DONE = "Done";
     static final String TO_DO = "To do";
     static final String WAITING_FOR_PARENTS = "Waiting for parents";
-    static final String ALL_DONE = "All done! Wait for your parents.";
     /** Use with String.format: number of approved tasks. */
     static final String APPROVED_COUNT = "Completed: %d";
     static final String CREATE_TASK = "Create task";
